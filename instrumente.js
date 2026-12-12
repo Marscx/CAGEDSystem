@@ -20,7 +20,13 @@ var FARBEN = {
     stumm: { fill: "#5a6785", name: "Nicht spielen", kreuz: true },
     // nur für Griffbilder per Link (griff.html), nicht als Pinsel im Tool
     schwarz: { fill: "#0b1220", text: "#ffffff", name: "Griffpunkt" },
-    offen:   { fill: "#ffffff", text: "#0b1220", name: "Leersaite" }
+    offen:   { fill: "#ffffff", text: "#0b1220", name: "Leersaite" },
+    // Zusatzfarben aus den früheren Griffbildern (Arpeggien, Spannungstöne)
+    gelb:    { fill: "#f4cc3d", text: "#0b1220", name: "gelb" },
+    orange:  { fill: "#f08c3a", text: "#0b1220", name: "orange" },
+    grau:    { fill: "#a9b1c0", text: "#0b1220", name: "grau" },
+    tuerkis: { fill: "#5fd3c0", text: "#0b1220", name: "türkis" },
+    violett: { fill: "#9b6bd6", text: "#ffffff", name: "violett" }
 };
 var PINSEL = ["akk", "grund", "penta", "leit", "gleit", "stumm"];
 var SCHRIFT = 'font-family="Avenir Next, Helvetica Neue, Arial, sans-serif"';
@@ -61,7 +67,8 @@ function punkt(k, schluessel, x, y, r, tk) {
         // unsichtbar, aber anklickbar
         t.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="transparent"/>');
     } else if (f) {
-        t.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + f.fill + '" stroke="' + FARBEN.linie + '" stroke-width="' + (f.ring ? 3 : 1.4) + '"/>');
+        var ring = f.ring || (z.ringe && z.ringe[schluessel]);   // Ring: Grundton, per Link auch bei anderen Farben
+        t.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + f.fill + '" stroke="' + FARBEN.linie + '" stroke-width="' + (ring ? 3 : 1.4) + '"/>');
     } else {
         t.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + FARBEN.papier + '" stroke="' + FARBEN.linie + '" stroke-width="1.4"/>');
     }
@@ -97,12 +104,12 @@ function griffbrettSvg(k) {
     }
     // Sattel und Bünde
     for (var b2 = 0; b2 <= B; b2++) {
-        var sattel = b2 === 0 && ab === 1;   // ab einer höheren Lage kein Sattel
+        var sattel = b2 === 0 && ab === 1 && !ins.frei;   // ab einer höheren Lage kein Sattel
         t.push('<line x1="' + bx[b2] + '" y1="' + y0 + '" x2="' + bx[b2] + '" y2="' + (y0 + (n - 1) * dy) + '" stroke="' + FARBEN.linie + '" stroke-width="' + (sattel ? 6 : 1.6) + '"' + (sattel ? ' stroke-linecap="round"' : '') + '/>');
     }
     // Bundnummern unten (Lagepunkte wie auf dem Instrument)
-    var marken = [3, 5, 7, 9, 12, 15];
-    if (ab > 1 && marken.indexOf(ab) < 0) marken.unshift(ab);   // erster Bund einer Lage immer beschriftet
+    var marken = ins.frei ? [] : [3, 5, 7, 9, 12, 15];   // frei: verschiebbare Form ohne Lage
+    if (ab > 1 && !ins.frei && marken.indexOf(ab) < 0) marken.unshift(ab);   // erster Bund einer Lage immer beschriftet
     marken.forEach(function (m) {
         var spalte = m - ab + 1;
         if (spalte < 1 || spalte > B) return;
