@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+	<meta charset="utf-8">
+	<title>Griffbild – Marc Scheidegger</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<link rel="icon" href="favicon.svg" type="image/svg+xml">
+	<style>
+		/* Schlicht, damit das Bild auch eingebettet (Moodle, Eleno) gut aussieht */
+		body { margin: 0; padding: 12px; background: #fff; color: #0b1220; font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+		h1 { font-size: 1.1rem; margin: 0 0 8px; }
+		#griff svg { display: block; width: 100%; max-width: 560px; height: auto; }
+		.fuss { margin-top: 10px; font-size: .8rem; }
+		.fuss a { color: #5a6785; }
+		#hilfe { max-width: 720px; line-height: 1.5; }
+		#hilfe code { background: #eef1f7; padding: 1px 4px; border-radius: 3px; }
+		#hilfe li { margin-bottom: 6px; }
+	</style>
+</head>
+
+<body>
+	<main>
+		<div id="griff"></div>
+		<section id="hilfe" hidden>
+			<h1>Griffbild per Link</h1>
+			<p>Diese Seite zeichnet ein Griff- oder Klaviaturbild nur aus der Adresse – ohne Bilddatei.
+				Ein Griffbild lässt sich im Tool <a href="./">Instrumentengrafiken</a> zusammenklicken und mit «Link kopieren» holen.</p>
+			<h2>Beispiele</h2>
+			<ul>
+				<li><a href="?g=x02210&titel=Am">Akkord Am</a> – <code>?g=x02210</code></li>
+				<li><a href="?g=5-7-7-6-5-5&titel=A-Dur%20E-Form%20Barr%C3%A9">A-Dur E-Form (Barré, 5. Lage)</a> – <code>?g=5-7-7-6-5-5</code></li>
+				<li><a href="?t=6-0-akk-3,6-1-gleit-4,6-3-akk-5,5-0-penta-6,5-2-leit-7,5-3-grund-1,4-0-penta-2,4-2-akk-3,4-3-gleit-4,3-0-akk-5,3-2-penta-6,2-0-leit-7,2-1-grund-1,2-3-penta-2,1-0-akk-3,1-1-gleit-4,1-3-akk-5&titel=C-Dur%20Tonleiter%201.%20Lage">C-Dur-Tonleiter 1. Lage mit Stufen</a></li>
+				<li><a href="?i=keyboard&t=C-grund-1,E-akk-3,G-akk-5&titel=C-Dur%20Grundstellung">C-Dur auf dem Keyboard</a> – <code>?i=keyboard&amp;t=C-grund-1,E-akk-3,G-akk-5</code></li>
+				<li><a href="?i=ukulele&g=0003&titel=C%20Ukulele">C auf der Ukulele</a> – <code>?i=ukulele&amp;g=0003</code></li>
+			</ul>
+			<h2>Schreibweise</h2>
+			<ul>
+				<li><code>i=</code> gitarre, ukulele, hals (ganzer Hals) oder keyboard</li>
+				<li><code>g=x02210</code> Akkordgriff wie im Songbook, tiefste Saite zuerst; ab Bund 10 mit Bindestrichen</li>
+				<li><code>t=Saite-Bund-Farbe-Text,…</code> einzelne Töne; Saite 1 = höchste Saite, Bund 0 = Leersaite;
+					Farbe akk, grund, penta, leit, gleit, schwarz, o (leer) oder x (nicht spielen); Text wie 1, b3 oder ein Fingersatz</li>
+				<li>Keyboard: <code>t=C-grund-1,E-akk-3</code>; C ist das tiefe c, C' eine Oktave höher</li>
+				<li><code>ab=5</code> Lage, <code>buende=5</code> Anzahl Bünde, <code>namen=#</code> Tonnamen, <code>titel=…</code> Überschrift</li>
+			</ul>
+		</section>
+		<p class="fuss"><a id="bearbeiten" href="./">Instrumentengrafiken</a> · Marc Scheidegger</p>
+	</main>
+	<script src="instrumente.js?v=6"></script>
+	<script src="griff.js?v=1"></script>
+</body>
+
+</html>

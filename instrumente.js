@@ -17,7 +17,10 @@ var FARBEN = {
     leit:  { fill: "#d9483b", text: "#ffffff", name: "Leitton" },
     gleit: { fill: "#3fae6a", text: "#ffffff", name: "Gleitton" },
     // Saite nicht spielen: × links vom Sattel wie in den Würfel-Akkordbildern (nur Griffbretter)
-    stumm: { fill: "#5a6785", name: "Nicht spielen", kreuz: true }
+    stumm: { fill: "#5a6785", name: "Nicht spielen", kreuz: true },
+    // nur für Griffbilder per Link (griff.html), nicht als Pinsel im Tool
+    schwarz: { fill: "#0b1220", text: "#ffffff", name: "Griffpunkt" },
+    offen:   { fill: "#ffffff", text: "#0b1220", name: "Leersaite" }
 };
 var PINSEL = ["akk", "grund", "penta", "leit", "gleit", "stumm"];
 var SCHRIFT = 'font-family="Avenir Next, Helvetica Neue, Arial, sans-serif"';
@@ -62,8 +65,9 @@ function punkt(k, schluessel, x, y, r, tk) {
     } else {
         t.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + FARBEN.papier + '" stroke="' + FARBEN.linie + '" stroke-width="1.4"/>');
     }
-    if (z.namen !== "aus" && (f || !z.leereAus)) {
-        var name = tonName(tk, z.namen);
+    var eigen = z.texte && z.texte[schluessel];
+    if (eigen || (z.namen !== "aus" && (f || !z.leereAus))) {
+        var name = eigen || tonName(tk, z.namen);
         t.push('<text x="' + x + '" y="' + (y + r * 0.36) + '" text-anchor="middle" ' + SCHRIFT + ' font-size="' + (r * (name.length > 1 ? 0.88 : 1.05)).toFixed(1) + '" font-weight="700" fill="' + (f ? f.text : FARBEN.gedaempft) + '" pointer-events="none">' + name + '</text>');
     }
     return '<g class="ton" data-ton="' + schluessel + '" role="button" aria-label="' + tonName(tk, "#") + '">' + t.join("") + '</g>';
@@ -74,7 +78,7 @@ function punkt(k, schluessel, x, y, r, tk) {
 // leere Saite als kleiner Punkt (r 6.5) links vom Sattel, gleich dicke Saiten, Sattel dick und rund.
 function griffbrettSvg(k) {
     var ins = INSTRUMENTE[k];
-    var n = ins.saiten.length, B = ins.buende;
+    var n = ins.saiten.length, B = ins.buende, ab = ins.ab || 1;   // ab: erster gezeigter Bund (Lage)
     var x0 = 50, y0 = 22, dx = 38, dy = 20;   // x0 etwas grösser als im Würfel: Platz für die Saitennamen
     // Bundpositionen: gleichmässig (1. Lage) oder wie auf einer echten Gitarre (ganzer Hals)
     var bx = [];
@@ -93,13 +97,16 @@ function griffbrettSvg(k) {
     }
     // Sattel und Bünde
     for (var b2 = 0; b2 <= B; b2++) {
-        t.push('<line x1="' + bx[b2] + '" y1="' + y0 + '" x2="' + bx[b2] + '" y2="' + (y0 + (n - 1) * dy) + '" stroke="' + FARBEN.linie + '" stroke-width="' + (b2 === 0 ? 6 : 1.6) + '"' + (b2 === 0 ? ' stroke-linecap="round"' : '') + '/>');
+        var sattel = b2 === 0 && ab === 1;   // ab einer höheren Lage kein Sattel
+        t.push('<line x1="' + bx[b2] + '" y1="' + y0 + '" x2="' + bx[b2] + '" y2="' + (y0 + (n - 1) * dy) + '" stroke="' + FARBEN.linie + '" stroke-width="' + (sattel ? 6 : 1.6) + '"' + (sattel ? ' stroke-linecap="round"' : '') + '/>');
     }
     // Bundnummern unten (Lagepunkte wie auf dem Instrument)
     var marken = [3, 5, 7, 9, 12, 15];
+    if (ab > 1 && marken.indexOf(ab) < 0) marken.unshift(ab);   // erster Bund einer Lage immer beschriftet
     marken.forEach(function (m) {
-        if (m > B) return;
-        var mx = (bx[m - 1] + bx[m]) / 2, my = y0 + (n - 1) * dy + 22;
+        var spalte = m - ab + 1;
+        if (spalte < 1 || spalte > B) return;
+        var mx = (bx[spalte - 1] + bx[spalte]) / 2, my = y0 + (n - 1) * dy + 22;
         t.push('<text x="' + mx + '" y="' + my + '" text-anchor="middle" ' + SCHRIFT + ' font-size="11" font-weight="' + (m === 12 ? 800 : 600) + '" fill="' + FARBEN.gedaempft + '">' + m + '</text>');
     });
     // Töne: Leersaite links vom Sattel, sonst in der Mitte des Bundes
@@ -107,7 +114,7 @@ function griffbrettSvg(k) {
         for (var b3 = 0; b3 <= B; b3++) {
             var x = b3 === 0 ? x0 - 22 : (bx[b3 - 1] + bx[b3]) / 2;
             var r = b3 === 0 ? 6.5 : Math.min(8, (bx[b3] - bx[b3 - 1]) / 2.7);
-            t.push(punkt(k, s2 + "-" + b3, x, y0 + s2 * dy, r, ins.saiten[s2] + b3));
+            t.push(punkt(k, s2 + "-" + b3, x, y0 + s2 * dy, r, ins.saiten[s2] + (b3 === 0 ? 0 : ab - 1 + b3)));
         }
     }
     return svgHuelle(breite, hoehe, ins.titel, t);
@@ -139,8 +146,9 @@ function keyboardSvg() {
 function tastenPunkt(f, z, x, y, tk, schwarz) {
     var t = "";
     if (f) t += '<circle cx="' + x + '" cy="' + y + '" r="10" fill="' + f.fill + '" stroke="' + (schwarz ? FARBEN.papier : FARBEN.linie) + '" stroke-width="' + (f.ring ? 3 : 1.4) + '"/>';
-    if (z.namen !== "aus" && (f || !z.leereAus)) {
-        var name = tonName(tk, z.namen);
+    var eigen = z.texte && z.texte["k" + tk];
+    if (eigen || (z.namen !== "aus" && (f || !z.leereAus))) {
+        var name = eigen || tonName(tk, z.namen);
         var farbe = f ? f.text : (schwarz ? FARBEN.papier : FARBEN.gedaempft);
         t += '<text x="' + x + '" y="' + (y + 3.6) + '" text-anchor="middle" ' + SCHRIFT + ' font-size="' + (name.length > 1 ? 9 : 10.5) + '" font-weight="700" fill="' + farbe + '" pointer-events="none">' + name + '</text>';
     }
@@ -176,6 +184,7 @@ function werkzeuge(k) {
 
         '<button type="button" class="btn" data-aktion="speichern">Bild speichern</button>' +
         '<button type="button" class="btn" data-aktion="kopieren">Kopieren</button>' +
+        '<button type="button" class="btn" data-aktion="link">Link kopieren</button>' +
         (teilenMoeglich() ? '<button type="button" class="btn" data-aktion="teilen">Teilen</button>' : '') +
         '</div>';
     panel.querySelector(".werkzeuge").innerHTML = html;
@@ -210,6 +219,7 @@ function werkzeuge(k) {
             }
             if (a === "speichern") bildSpeichern(grafikSvg(k), datei);
             if (a === "kopieren") bildKopieren(grafikSvg(k), datei, knopf);
+            if (a === "link") linkKopieren(k, knopf);
             if (a === "teilen") bildTeilen(grafikSvg(k), datei, INSTRUMENTE[k].titel);
         });
     });
@@ -261,8 +271,32 @@ function bildKopieren(svg, dateiname, knopf) {
         .then(function () { melden("Kopiert ✓"); }, ersatz);
 }
 
-// ---------- Start: Instrument-Knöpfe ein-/ausblenden ----------
+// ---------- Griffbild als Link (griff.html zeichnet es nach, Schreibweise siehe griff.js) ----------
+var KURZ = { akk: "akk", grund: "grund", penta: "penta", leit: "leit", gleit: "gleit", stumm: "x", schwarz: "schwarz", offen: "o" };
+function tastenName(tk) { return tonName(tk, "#") + "'".repeat(Math.floor(tk / 12)); }
+function griffLink(k) {
+    var z = zustand[k], teile = [];
+    Object.keys(z.farben).forEach(function (s) {
+        var f = KURZ[z.farben[s]];
+        if (k === "keyboard") { teile.push(tastenName(+s.slice(1)) + "-" + f); return; }
+        var sb = s.split("-");
+        teile.push((+sb[0] + 1) + "-" + sb[1] + "-" + f);   // Saite 1 = höchste Saite
+    });
+    var url = new URL("griff.html", location.href);
+    url.search = "i=" + k + "&t=" + teile.join(",") + (z.namen !== "aus" ? "&namen=" + encodeURIComponent(z.namen) : "");
+    return url.href;
+}
+function linkKopieren(k, knopf) {
+    var link = griffLink(k), alt = knopf.dataset.text || knopf.textContent;
+    knopf.dataset.text = alt;
+    function melden(text) { knopf.textContent = text; setTimeout(function () { knopf.textContent = alt; }, 1800); }
+    if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { melden("Link kopiert ✓"); }, function () { window.prompt("Link", link); });
+    else window.prompt("Link", link);
+}
+
+// ---------- Start: Instrument-Knöpfe ein-/ausblenden (nur auf der Hauptseite) ----------
 Object.keys(INSTRUMENTE).forEach(function (k) {
+    if (!document.getElementById(k + "Panel")) return;
     zeichnen(k);
     werkzeuge(k);
     var knopf = document.querySelector('[data-instrument="' + k + '"]');

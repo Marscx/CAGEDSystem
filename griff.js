@@ -1,0 +1,100 @@
+// =============================================================================
+// Griffbild per Link: griff.html?… zeichnet ein Griff- oder Klaviaturbild als SVG
+// =============================================================================
+// Gezeichnet wird mit denselben Funktionen wie in den Instrumentengrafiken (instrumente.js),
+// damit Masse und Farben überall gleich sind. Keine Bilder, keine fremden Dateien.
+//
+// Schreibweise (alles in der Adresse, Gross-/Kleinschreibung egal ausser bei Tonnamen):
+//   i=gitarre | ukulele | hals | keyboard      Instrument (Standard: gitarre)
+//   g=x02210                                    Akkordgriff wie im Songbook, tiefste Saite zuerst
+//                                              (bei Bünden ab 10 mit Bindestrich: g=x-10-12-12-11-x)
+//   t=6-8-grund-1,5-7-akk-3,…                  einzelne Töne: Saite-Bund-Farbe-Text
+//                                              Saite 1 = höchste Saite, Bund 0 = Leersaite
+//                                              Farbe: akk, grund, penta, leit, gleit, schwarz, o (leer), x (nicht spielen)
+//                                              Text (optional): Stufe oder Fingersatz im Punkt, z. B. 1, b3, R
+//   Keyboard: t=C-grund-1,E-akk-3,G-akk-5,C'-akk  (C = tiefes c, C' eine Oktave höher, H oder B = h)
+//   farbe=schwarz                              Farbe der Punkte bei g= (Standard: schwarz)
+//   ab=5                                       erster Bund (Lage); Standard: passend zum Griff
+//   buende=4                                   Anzahl Bünde (Standard 4, ganzer Hals 15)
+//   namen=# | b                                Tonnamen in alle Punkte ohne eigenen Text
+//   titel=A-Form                               Überschrift über dem Bild
+
+(function () {
+    var q = new URLSearchParams(location.search);
+    var ziel = document.getElementById("griff");
+    if (!q.toString()) { document.getElementById("hilfe").hidden = false; return; }
+
+    var k = (q.get("i") || "gitarre").toLowerCase();
+    if (!INSTRUMENTE[k]) k = "gitarre";
+    var z = { farben: {}, texte: {}, pinsel: "akk", namen: q.get("namen") || "aus", leereAus: true };
+    if (["aus", "#", "b"].indexOf(z.namen) < 0) z.namen = "#";
+    var FARB = { akk: "akk", grund: "grund", penta: "penta", leit: "leit", gleit: "gleit", schwarz: "schwarz",
+                 o: "offen", offen: "offen", x: "stumm", stumm: "stumm" };
+
+    if (k === "keyboard") {
+        zustand.keyboard = z;
+        (q.get("t") || "").split(",").filter(Boolean).forEach(function (teil) {
+            var p = teil.split("-"), m = /^([A-Ha-h])([#b]?)('*)$/.exec(p[0].trim());
+            if (!m) return;
+            var tk = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, h: 11, b: 11 }[m[1].toLowerCase()] +
+                     (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + 12 * m[3].length;
+            if (tk < 0 || tk > 28) return;
+            z.farben["k" + tk] = FARB[(p[1] || "akk").toLowerCase()] || "akk";
+            if (p[2]) z.texte["k" + tk] = p.slice(2).join("-");
+        });
+        return zeigen(keyboardSvg());
+    }
+
+    // Griffbrett: Töne sammeln (Saite 1 = oben = höchste Saite, Bund absolut)
+    var basis = INSTRUMENTE[k], n = basis.saiten.length, toene = [];
+    var g = q.get("g");
+    if (g) {
+        var griff = /[-,.]/.test(g) ? g.split(/[-,.]/) : g.split("");
+        griff.slice(0, n).forEach(function (w, i) {
+            var saite = n - i;   // Griffschrift beginnt bei der tiefsten Saite
+            if (/^x$/i.test(w)) toene.push({ s: saite, b: 0, f: "stumm" });
+            else if (w === "0") toene.push({ s: saite, b: 0, f: "offen" });
+            else if (/^\d+$/.test(w)) toene.push({ s: saite, b: +w, f: FARB[(q.get("farbe") || "schwarz").toLowerCase()] || "schwarz" });
+        });
+    }
+    (q.get("t") || "").split(",").filter(Boolean).forEach(function (teil) {
+        var p = teil.split("-");
+        var s = +p[0], b = +p[1];
+        if (!(s >= 1 && s <= n && b >= 0 && b <= 24)) return;
+        toene.push({ s: s, b: b, f: FARB[(p[2] || "akk").toLowerCase()] || "akk", text: p.slice(3).join("-") });
+    });
+
+    // Ausschnitt: ganzer Hals bleibt ganz, sonst ab dem tiefsten gegriffenen Bund (1. Lage, wenn er passt)
+    var ins = { titel: basis.titel, saiten: basis.saiten, saitenNamen: basis.saitenNamen, echt: basis.echt };
+    var gegriffen = toene.filter(function (t) { return t.b > 0; }).map(function (t) { return t.b; });
+    var hoch = gegriffen.length ? Math.max.apply(null, gegriffen) : 1, tief = gegriffen.length ? Math.min.apply(null, gegriffen) : 1;
+    var B = +q.get("buende") || (basis.echt ? basis.buende : Math.max(4, hoch <= 5 ? hoch : hoch - tief + 1));
+    var ab = +q.get("ab") || (basis.echt || hoch <= Math.max(B, 5) ? 1 : tief);
+    ins.buende = B; ins.ab = basis.echt ? 1 : ab;
+    INSTRUMENTE.griff = ins;
+    zustand.griff = z;
+    toene.forEach(function (t) {
+        var spalte = t.b === 0 ? 0 : t.b - ins.ab + 1;
+        if (spalte < 0 || spalte > B) return;
+        var key = (t.s - 1) + "-" + spalte;
+        z.farben[key] = t.f;
+        if (t.text) z.texte[key] = t.text;
+    });
+    zeigen(griffbrettSvg("griff"));
+
+    function zeigen(svg) {
+        var titel = q.get("titel");
+        if (titel) {
+            var h = document.createElement("h1");
+            h.textContent = titel;
+            document.title = titel + " – Griffbild";
+            ziel.before(h);
+        }
+        ziel.innerHTML = svg;
+        // Beschriftung für Screenreader; die Grafik ist nur zum Anschauen (nicht anklickbar)
+        var el = ziel.querySelector("svg");
+        el.setAttribute("aria-label", titel || "Griffbild");
+        el.removeAttribute("width"); el.removeAttribute("height");
+        document.getElementById("bearbeiten").href = "./";
+    }
+})();
