@@ -10,7 +10,8 @@ Jede Grafik kann als PNG gespeichert, kopiert oder (iPad/iPhone) geteilt werden 
 `griff.html` zeichnet ein einzelnes Griff- oder Klaviaturbild nur aus der Adresse, ohne Bilddatei – gedacht für
 Links in der Moodle-Inhaltsdatenbank und in Eleno statt PNG-Griffbildern. Beispiele und Schreibweise zeigt
 `griff.html` ohne Parameter, z. B. `griff.html?g=x02210` (Am) oder `griff.html?t=6-3-grund-1,5-2-akk-3` (Saite-Bund-Farbe-Text).
-Im Tool erzeugt «Link kopieren» den passenden Link zur geklickten Grafik.
+Im Tool erzeugt «Link kopieren» den passenden Link zur geklickten Grafik. Unter jedem Griffbild kopieren
+«Link kopieren» und «Bild kopieren» den Link bzw. das Bild als PNG (falls der Browser das nicht erlaubt, wird das PNG gespeichert).
 
 ## Licence
 
