@@ -13,6 +13,10 @@ Links in der Moodle-Inhaltsdatenbank und in Eleno statt PNG-Griffbildern. Beispi
 Im Tool erzeugt «Link kopieren» den passenden Link zur geklickten Grafik. Unter jedem Griffbild kopieren
 «Link kopieren» und «Bild kopieren» den Link bzw. das Bild als PNG (falls der Browser das nicht erlaubt, wird das PNG gespeichert).
 
+`vorschau/` enthält feste SVG-Vorschaubilder für Orte, die keine eingebetteten Seiten erlauben (Moodle-Feld «Vorschau»).
+Erzeugt mit `node werkzeug/vorschau.js links.txt` (ein griff.html-Link pro Zeile) aus demselben Zeichencode; nach Änderungen an
+instrumente.js oder griff.js neu erzeugen.
+
 ## Licence
 
 Dieses Werk ist lizenziert unter einer Creative Commons Namensnennung - Nicht-kommerziell - Weitergabe unter gleichen Bedingungen 4.0 International Lizenz.
