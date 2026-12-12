@@ -131,7 +131,7 @@ function griffbrettSvg(k) {
 function keyboardSvg() {
     var k = "keyboard", z = zustand[k];
     var weiss = [0, 2, 4, 5, 7, 9, 11], w = 36, h = 150, x0 = 12, y0 = 12;
-    var anzahl = 17, t = [];
+    var anzahl = z.tasten || 17, t = [];   // z.tasten: Anzahl weisse Tasten (nur griff.html)
     var breite = x0 * 2 + anzahl * w, hoehe = y0 + h + 14;
     t.push('<rect width="' + breite + '" height="' + hoehe + '" fill="' + FARBEN.papier + '"/>');
     var schwarze = [];

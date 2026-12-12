@@ -14,6 +14,7 @@
 //                                              weiss, gelb, orange, grau, tuerkis, violett; mit ! am Ende dicker Ring (z. B. gleit!)
 //                                              Text (optional): Stufe oder Fingersatz im Punkt, z. B. 1, b3, R
 //   Keyboard: t=C-grund-1,E-akk-3,G-akk-5,C'-akk  (C = tiefes c, C' eine Oktave höher, H oder B = h)
+//   tasten=19                                  Keyboard: Anzahl weisse Tasten ab C (Standard 17, höchstens 29)
 //   farbe=schwarz                              Farbe der Punkte bei g= (Standard: schwarz)
 //   ab=5                                       erster Bund (Lage); Standard: passend zum Griff
 //   buende=4                                   Anzahl Bünde (Standard 4, ganzer Hals 15)
@@ -37,12 +38,15 @@
 
     if (k === "keyboard") {
         zustand.keyboard = z;
+        var tasten = Math.min(29, Math.max(8, +q.get("tasten") || 17));
+        if (tasten !== 17) z.tasten = tasten;
+        var hoechster = Math.floor((tasten - 1) / 7) * 12 + [0, 2, 4, 5, 7, 9, 11][(tasten - 1) % 7];
         (q.get("t") || "").split(",").filter(Boolean).forEach(function (teil) {
             var p = teil.split("-"), m = /^([A-Ha-h])([#b]?)('*)$/.exec(p[0].trim());
             if (!m) return;
             var tk = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, h: 11, b: 11 }[m[1].toLowerCase()] +
                      (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + 12 * m[3].length;
-            if (tk < 0 || tk > 28) return;
+            if (tk < 0 || tk > hoechster) return;
             z.farben["k" + tk] = FARB[(p[1] || "akk").toLowerCase()] || "akk";
             if (p[2]) z.texte["k" + tk] = p.slice(2).join("-");
         });
