@@ -23,6 +23,8 @@ instrumente.js oder griff.js neu erzeugen.
 (Schlüssel violin/bass/gitarre, Taktart, Töne als Name-Dauer mit deutschen Tonnamen, c4 = c'). Hilfe: `noten.html` ohne Parameter.
 Gezeichnet wird mit [abcjs](https://github.com/paulrosen/abcjs) (MIT-Lizenz, `bibliothek/abcjs-basic-min.js` mit Lizenzdatei),
 die Datei liegt auf diesem Server – es wird weiterhin nichts von fremden Servern geladen.
+Die Schlüssel (Violin-, Gitarren- und Bassschlüssel) haben die Form der SMuFL-Referenzschrift [Bravura](https://github.com/steinbergmedia/bravura)
+(© Steinberg, SIL Open Font License 1.1, `bibliothek/Bravura-LICENSE.txt`); die Umrisse stehen als Pfade in noten.js.
 Vorschau-SVGs: `cd werkzeug && npm install` (einmalig, jsdom), dann `node werkzeug/notenvorschau.js links.txt`.
 
 ## Licence

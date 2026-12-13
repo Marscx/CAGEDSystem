@@ -82,7 +82,7 @@ var NOTEN = (function () {
         // abcjs zeichnet bei «treble-8» die 8 unter den Schlüssel, verschiebt die Noten aber nicht;
         // darum oben schon eine Oktave höher geschrieben.
         var kopf = ["X:1", "M:" + takt, "L:1/16", "K:C clef=" + schluessel];
-        return { text: kopf.join("\n") + "\n" + koerper + "\n", gitarre: schluessel === "treble-8", anzahl: anzahl };
+        return { text: kopf.join("\n") + "\n" + koerper + "\n", gitarre: schluessel === "treble-8", bass: schluessel === "bass", anzahl: anzahl };
     }
 
     // Optionen für abcjs; Breite wächst mit der Anzahl Töne
@@ -102,6 +102,53 @@ var NOTEN = (function () {
         return ys.sort(function (a, b) { return a - b; });
     }
 
+    // Schlüssel in der Form der Notenschrift Bravura (SMuFL-Referenzschrift von Steinberg, SIL Open Font License 1.1,
+    // siehe bibliothek/Bravura-LICENSE.txt). Umrisse in Schrift-Einheiten: 250 = ein Linienabstand,
+    // Nullpunkt links auf der G-Linie (Violinschlüssel) bzw. F-Linie (Bassschlüssel), y nach unten.
+    var BRAVURA = {
+        violin: "M376 -415C374 -427 376 -428 382 -434C398 -449 419 -470 438 -491C522 -583 572 -702 572 -815C572 -902 548 -988 507 -1048C492 -1070 466 -1098 455 -1098C441 -1098 410 -1072 390 -1050C316 -968 292 -843 292 -739C292 -681 299 -616 306 -575C308 -563 309 -561 297 -551C233 -498 164 -437 112 -373C43 -287 0 -194 0 -87C0 87 119 252 364 252C387 252 413 250 433 246C444 244 446 243 448 255C460 322 475 409 475 456C475 604 375 622 316 622C262 622 236 606 236 593C236 586 245 583 268 576C299 567 335 540 335 482C335 427 300 380 239 380C172 380 132 433 132 495C132 560 171 658 322 658C389 658 519 628 519 458C519 401 501 306 490 244C488 232 489 233 503 227C604 187 671 102 671 -11C671 -139 577 -252 430 -252C404 -252 404 -252 401 -270ZM470 -943C503 -943 530 -916 530 -861C530 -792 497 -728 419 -650C403 -634 379 -611 356 -591C349 -585 345 -586 343 -599C339 -625 337 -659 337 -691C337 -847 409 -943 470 -943ZM361 -262C364 -243 364 -244 346 -238C258 -208 201 -129 201 -44C201 46 248 110 316 133C324 136 336 139 343 139C351 139 355 134 355 128C355 121 347 118 340 115C298 97 268 54 268 8C268 -49 307 -92 368 -109C384 -113 386 -112 388 -101L438 197C440 208 439 208 424 211C408 214 388 216 368 216C193 216 80 119 80 -20C80 -79 90 -158 173 -252C233 -319 279 -356 326 -394C336 -402 338 -401 340 -390ZM430 -103C428 -115 429 -118 441 -117C522 -110 589 -42 589 46C589 109 551 160 495 188C483 194 481 194 479 182Z",
+        gitarre: "M376 -415C374 -427 376 -428 382 -434C398 -449 419 -470 438 -491C522 -583 572 -702 572 -815C572 -902 548 -988 507 -1048C492 -1070 466 -1098 455 -1098C441 -1098 410 -1072 390 -1050C316 -968 292 -843 292 -739C292 -681 299 -616 306 -575C308 -563 309 -561 297 -551C233 -498 164 -437 112 -373C43 -287 0 -194 0 -87C0 87 119 252 364 252C387 252 413 250 433 246C444 244 446 243 448 255C460 322 475 409 475 456C475 604 375 622 316 622C262 622 236 606 236 593C236 586 245 583 268 576C299 567 335 540 335 482C335 427 300 380 239 380C172 380 132 433 132 495C132 556 166 645 294 657C276 668 266 686 266 709C266 724 270 736 278 746C283 753 285 755 273 760C241 773 228 795 228 819C228 852 252 878 306 878C355 878 397 853 397 807C397 789 393 776 381 763C374 755 372 753 384 747C411 733 421 712 421 694C421 674 411 657 390 648C452 629 519 579 519 458C519 401 501 306 490 244C488 232 489 233 503 227C604 187 671 102 671 -11C671 -139 577 -252 430 -252C404 -252 404 -252 401 -270ZM470 -943C503 -943 530 -916 530 -861C530 -792 497 -728 419 -650C403 -634 379 -611 356 -591C349 -585 345 -586 343 -599C339 -625 337 -659 337 -691C337 -847 409 -943 470 -943ZM361 -262C364 -243 364 -244 346 -238C258 -208 201 -129 201 -44C201 46 248 110 316 133C324 136 336 139 343 139C351 139 355 134 355 128C355 121 347 118 340 115C298 97 268 54 268 8C268 -49 307 -92 368 -109C384 -113 386 -112 388 -101L438 197C440 208 439 208 424 211C408 214 388 216 368 216C193 216 80 119 80 -20C80 -79 90 -158 173 -252C233 -319 279 -356 326 -394C336 -402 338 -401 340 -390ZM430 -103C428 -115 429 -118 441 -117C522 -110 589 -42 589 46C589 109 551 160 495 188C483 194 481 194 479 182ZM351 657C375 657 383 673 383 689C383 706 376 723 359 735C355 738 352 738 344 733C321 715 313 706 313 692C313 670 329 657 351 657ZM295 773C300 770 303 771 310 776C342 801 350 808 350 823C350 849 331 863 307 863C277 863 267 843 267 825C267 809 274 786 295 773Z",
+        bass: "M252 -262C78 -262 0 -135 0 -39C0 41 42 110 123 110C186 110 229 66 229 4C229 -60 182 -100 133 -100C106 -100 96 -93 83 -93C70 -93 67 -101 67 -111C67 -151 127 -224 229 -224C335 -224 381 -120 381 37C381 140 359 260 297 356C237 449 134 534 10 605C1 610 -5 615 -5 623C-5 629 -1 635 8 635C13 635 19 633 25 630C158 565 286 489 392 375C479 281 531 159 531 28C531 -146 425 -262 252 -262ZM629 -180C598 -180 574 -156 574 -125C574 -94 598 -70 629 -70C660 -70 684 -94 684 -125C684 -156 660 -180 629 -180ZM630 71C599 71 576 94 576 125C576 156 599 179 630 179C661 179 684 156 684 125C684 94 661 71 630 71Z"
+    };
+
+    // kleinstes x eines abcjs-Pfads (absolutes M, danach relative Befehle)
+    function linksAussen(d) {
+        var t = d.match(/[a-zA-Z]|-?[\d.]+(?:e-?\d+)?/g) || [], i = 0, cmd = "", x = 0, y = 0, sx = 0, min = Infinity;
+        var n = { m: 2, l: 2, c: 6, h: 1, v: 1, s: 4, q: 4, t: 2 };
+        while (i < t.length) {
+            if (/[a-zA-Z]/.test(t[i])) { cmd = t[i++]; if (/z/i.test(cmd)) continue; }
+            var k = n[cmd.toLowerCase()]; if (!k) { i++; continue; }
+            var a = t.slice(i, i + k).map(Number); i += k;
+            var rel = cmd === cmd.toLowerCase(), lc = cmd.toLowerCase();
+            for (var j = 0; j < k; j += 2) {
+                if (lc === "h") { sx = rel ? x + a[0] : a[0]; min = Math.min(min, sx); continue; }
+                if (lc === "v") continue;
+                min = Math.min(min, rel ? x + a[j] : a[j]);
+            }
+            if (lc === "h") x = rel ? x + a[0] : a[0];
+            else if (lc !== "v") { x = rel ? x + a[k - 2] : a[k - 2]; y = rel ? y + a[k - 1] : a[k - 1]; }
+            if (lc === "m") cmd = rel ? "l" : "L";
+        }
+        return min;
+    }
+
+    // abcjs-Schlüssel durch Bravura ersetzen (gleiche linke Kante, auf G- bzw. F-Linie)
+    function schluessel(svg, info, ys) {
+        var g = svg.querySelector(".abcjs-clef");
+        if (!g || ys.length < 5) return;
+        var pfade = g.querySelectorAll("path"); if (!pfade.length) return;
+        var x0 = linksAussen(pfade[0].getAttribute("d") || "");
+        if (!isFinite(x0)) return;
+        var art = info.gitarre ? "gitarre" : info.bass ? "bass" : "violin";
+        var abstand = (ys[4] - ys[0]) / 4, f = abstand / 250;
+        var bezug = art === "bass" ? ys[1] : ys[3];
+        var neu = svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
+        neu.setAttribute("d", BRAVURA[art]);
+        neu.setAttribute("transform", "translate(" + +x0.toFixed(2) + " " + +bezug.toFixed(2) + ") scale(" + +f.toFixed(5) + ")");
+        while (g.firstChild) g.removeChild(g.firstChild);
+        g.appendChild(neu);
+    }
+
     // SVG aufräumen: einheitliche Höhe, Titel für Screenreader.
     // Damit alle Notenbilder gleich hoch sind und das System immer an derselben Stelle steht, bekommt jedes Bild
     // über und unter dem System gleich viel Platz (genug für zwei Hilfslinien und die 8 unter dem Gitarrenschlüssel).
@@ -109,6 +156,7 @@ var NOTEN = (function () {
     function nachbearbeiten(svg, info, titel) {
         var w = parseFloat(svg.getAttribute("width")), h = parseFloat(svg.getAttribute("height"));
         var ys = linien(svg);
+        schluessel(svg, info, ys);
         if (w && h && ys.length >= 5) {
             var oben = ys[0], unten = ys[ys.length - 1], abstand = (unten - oben) / 4;
             var y0 = Math.min(oben - 4 * abstand, 0), y1 = Math.max(unten + 4.75 * abstand, h);
