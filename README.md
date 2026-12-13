@@ -17,6 +17,14 @@ Im Tool erzeugt «Link kopieren» den passenden Link zur geklickten Grafik. Unte
 Erzeugt mit `node werkzeug/vorschau.js links.txt` (ein griff.html-Link pro Zeile) aus demselben Zeichencode; nach Änderungen an
 instrumente.js oder griff.js neu erzeugen.
 
+## Notenbild per Link (Pilot)
+
+`noten.html` ist das Gegenstück für kurze Notenbeispiele, z. B. `noten.html?s=gitarre&m=4/4&n=A-1&ende=|`
+(Schlüssel violin/bass/gitarre, Taktart, Töne als Name-Dauer mit deutschen Tonnamen, c4 = c'). Hilfe: `noten.html` ohne Parameter.
+Gezeichnet wird mit [abcjs](https://github.com/paulrosen/abcjs) (MIT-Lizenz, `bibliothek/abcjs-basic-min.js` mit Lizenzdatei),
+die Datei liegt auf diesem Server – es wird weiterhin nichts von fremden Servern geladen.
+Vorschau-SVGs: `cd werkzeug && npm install` (einmalig, jsdom), dann `node werkzeug/notenvorschau.js links.txt`.
+
 ## Licence
 
 Dieses Werk ist lizenziert unter einer Creative Commons Namensnennung - Nicht-kommerziell - Weitergabe unter gleichen Bedingungen 4.0 International Lizenz.
@@ -25,7 +33,7 @@ Dieses Werk ist lizenziert unter einer Creative Commons Namensnennung - Nicht-ko
 
 Online: https://caged.marcscheidegger.ch/ (Instrumentengrafiken)
 
-Reines HTML/CSS/JS ohne Bibliothek – es werden keine Dateien von fremden Servern geladen.
+Reines HTML/CSS/JS ohne Bibliothek (Ausnahme: abcjs für noten.html, liegt im Repo) – es werden keine Dateien von fremden Servern geladen.
 Alle Grafiken zeichnet `instrumente.js` als SVG (Instrumente als Daten: Stimmung, Anzahl Bünde;
 der ganze Hals mit echten Bundabständen). Die frühere Version mit jQuery und `myScript*.js` liegt in der Git-Historie. Bei Änderungen an CSS/JS die Versionsnummer `?v=N` in `index.html` erhöhen.
 

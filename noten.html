@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+	<meta charset="utf-8">
+	<title>Notenbild – Marc Scheidegger</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<link rel="icon" href="favicon.svg" type="image/svg+xml">
+	<style>
+		/* Schlicht wie griff.html, damit das Bild auch eingebettet (Moodle, Eleno) gut aussieht */
+		body { margin: 0; padding: 12px; background: #fff; color: #0b1220; font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+		h1 { font-size: 1.1rem; margin: 0 0 8px; }
+		#noten svg { display: block; width: 100%; max-width: 560px; height: auto; }
+		.fuss { margin-top: 10px; font-size: .8rem; }
+		.fuss a { color: #5a6785; }
+		@media print { .fuss { display: none; } }
+		#hilfe { max-width: 720px; line-height: 1.5; }
+		#hilfe code { background: #eef1f7; padding: 1px 4px; border-radius: 3px; }
+		#hilfe li { margin-bottom: 6px; }
+	</style>
+</head>
+
+<body>
+	<main>
+		<div id="noten"></div>
+		<section id="hilfe" hidden>
+			<h1>Notenbild per Link</h1>
+			<p>Diese Seite zeichnet ein kurzes Notenbeispiel nur aus der Adresse – ohne Bilddatei.</p>
+			<h2>Beispiele</h2>
+			<ul>
+				<li><a href="?s=gitarre&m=4/4&n=A-1&ende=|">A-Saite (Gitarrenschlüssel)</a> – <code>?s=gitarre&amp;m=4/4&amp;n=A-1&amp;ende=|</code></li>
+				<li><a href="?s=bass&m=4/4&n=a2-1">a2 im Bassschlüssel</a> – <code>?s=bass&amp;m=4/4&amp;n=a2-1</code></li>
+				<li><a href="?m=2/4&n=g'-2&ende=|">g' als halbe Note</a> – <code>?m=2/4&amp;n=g'-2&amp;ende=|</code></li>
+				<li><a href="?m=4/4&n=c'-4,d'-4,e'-4,f'-4,|,g'-4,a'-4,h'-4,c''-4">C-Dur-Tonleiter</a></li>
+			</ul>
+			<h2>Schreibweise</h2>
+			<ul>
+				<li><code>s=</code> violin, bass oder gitarre (Violinschlüssel mit 8, klingt eine Oktave tiefer)</li>
+				<li><code>m=4/4</code> Taktart</li>
+				<li><code>n=a'-1,c''-2</code> Töne als Name-Dauer: C c c' c'' (oder c4 = c'), b und h = h, Vorzeichen mit # oder b dahinter (f#', eb');
+					Dauer 1, 2, 4, 8, 16, mit Punkt z. B. 4.; z = Pause; | = Taktstrich</li>
+				<li><code>ende=|</code> einfacher Strich am Schluss (Standard: Schlussstrich)</li>
+				<li><code>abc=…</code> direkt in ABC-Schreibweise, <code>titel=…</code> Überschrift</li>
+			</ul>
+		</section>
+		<p class="fuss"><a href="griff.html">Griffbild per Link</a> · Marc Scheidegger</p>
+	</main>
+	<script src="bibliothek/abcjs-basic-min.js?v=6.7.3"></script>
+	<script src="noten.js?v=1"></script>
+</body>
+
+</html>

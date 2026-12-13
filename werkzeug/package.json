@@ -1,0 +1,8 @@
+{
+  "name": "caged-werkzeug",
+  "private": true,
+  "description": "Nur für notenvorschau.js (Vorschau-SVGs erzeugen); wird nicht ausgeliefert.",
+  "devDependencies": {
+    "jsdom": "^26.0.0"
+  }
+}
