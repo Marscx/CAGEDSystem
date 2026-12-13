@@ -141,4 +141,52 @@ if (typeof document !== "undefined" && document.getElementById("noten")) (functi
         document.title = titel + " – Notenbild";
         ziel.before(h);
     }
+    knoepfe(svg, titel);
+
+    // «Link kopieren» und «Bild kopieren» unter dem Bild, wie in griff.js
+    function knoepfe(svg, titel) {
+        var leiste = document.createElement("div");
+        leiste.className = "knoepfe";
+        leiste.innerHTML = '<button type="button" data-a="link">Link kopieren</button> <button type="button" data-a="bild">Bild kopieren</button>';
+        ziel.after(leiste);
+        function melden(knopf, text) {
+            var alt = knopf.dataset.text || knopf.textContent; knopf.dataset.text = alt;
+            knopf.textContent = text; setTimeout(function () { knopf.textContent = alt; }, 1800);
+        }
+        function png() {
+            return new Promise(function (fertig, fehler) {
+                var box = svg.viewBox.baseVal, f = 3, w = box.width * f, h = box.height * f;
+                var kopie = svg.cloneNode(true);
+                kopie.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+                kopie.setAttribute("width", w); kopie.setAttribute("height", h);
+                var bild = new Image();
+                bild.onload = function () {
+                    var c = document.createElement("canvas"); c.width = w; c.height = h;
+                    var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(bild, 0, 0, w, h);
+                    c.toBlob(function (b) { b ? fertig(b) : fehler(new Error("kein Bild")); }, "image/png");
+                };
+                bild.onerror = fehler;
+                bild.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(kopie));
+            });
+        }
+        function speichern(blob) {   // Ausweg, wenn der Browser keine Bilder in die Zwischenablage lässt
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = (titel || "Notenbild").replace(/[^\wäöüÄÖÜ#' -]+/g, "").trim() + ".png";
+            a.click();
+        }
+        leiste.addEventListener("click", function (e) {
+            var knopf = e.target.closest("button"); if (!knopf) return;
+            if (knopf.dataset.a === "link") {
+                if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () { melden(knopf, "Link kopiert ✓"); }, function () { window.prompt("Link", location.href); });
+                else window.prompt("Link", location.href);
+                return;
+            }
+            if (navigator.clipboard && window.ClipboardItem) {
+                // Safari (iPad) verlangt, dass das Bild als Promise im selben Klick übergeben wird
+                navigator.clipboard.write([new ClipboardItem({ "image/png": png() })])
+                    .then(function () { melden(knopf, "Bild kopiert ✓"); }, function () { png().then(speichern); melden(knopf, "Bild gespeichert"); });
+            } else { png().then(speichern); melden(knopf, "Bild gespeichert"); }
+        });
+    }
 })();

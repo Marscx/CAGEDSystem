@@ -14,7 +14,10 @@
 		#noten svg { display: block; width: 100%; max-width: 560px; height: auto; }
 		.fuss { margin-top: 10px; font-size: .8rem; }
 		.fuss a { color: #5a6785; }
-		@media print { .fuss { display: none; } }
+		.knoepfe { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+		.knoepfe button { font: inherit; font-size: .9rem; padding: 6px 12px; border: 1px solid #c5cddd; border-radius: 6px; background: #f4f6fb; color: #0b1220; cursor: pointer; }
+		.knoepfe button:hover { background: #e7ebf4; }
+		@media print { .knoepfe, .fuss { display: none; } }
 		#hilfe { max-width: 720px; line-height: 1.5; }
 		#hilfe code { background: #eef1f7; padding: 1px 4px; border-radius: 3px; }
 		#hilfe li { margin-bottom: 6px; }
@@ -47,7 +50,7 @@
 		<p class="fuss"><a href="griff.html">Griffbild per Link</a> · Marc Scheidegger</p>
 	</main>
 	<script src="bibliothek/abcjs-basic-min.js?v=6.7.3"></script>
-	<script src="noten.js?v=1"></script>
+	<script src="noten.js?v=2"></script>
 </body>
 
 </html>
