@@ -1,0 +1,6 @@
+# Vorschaubilder (Moodle) nur einen Tag im Browser speichern:
+# Sie werden unter gleichem Namen neu erzeugt, wenn sich griff.js ändert.
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType image/svg+xml "access plus 1 day"
+</IfModule>
