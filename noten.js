@@ -82,13 +82,34 @@ var NOTEN = (function () {
     // Optionen für abcjs; Breite wächst mit der Anzahl Töne
     function optionen(q, info) {
         var breite = +q.get("breite") || Math.min(560, 150 + 45 * info.anzahl);
-        return { staffwidth: breite, paddingtop: 4, paddingbottom: 4, paddingleft: 6, paddingright: 6, scale: 1 };
+        return { staffwidth: breite, paddingtop: 4, paddingbottom: 4, paddingleft: 6, paddingright: 6, scale: 1, add_classes: true };
     }
 
-    // SVG aufräumen: feste Masse als viewBox, Titel für Screenreader
+    // Notenlinien (y-Werte) aus den Pfaden des ersten Systems lesen
+    function linien(svg) {
+        var ys = [];
+        var staff = svg.querySelector(".abcjs-staff");
+        (staff ? staff.querySelectorAll("path") : []).forEach(function (p) {
+            var m = /^M\s*[\d.]+\s+([\d.]+)\s*L\s*[\d.]+\s+([\d.]+)/.exec(p.getAttribute("d") || "");
+            if (m && Math.abs(+m[1] - +m[2]) < 0.01) ys.push(+m[1]);
+        });
+        return ys.sort(function (a, b) { return a - b; });
+    }
+
+    // SVG aufräumen: einheitliche Höhe, Titel für Screenreader.
+    // Damit alle Notenbilder gleich hoch sind und das System immer an derselben Stelle steht, bekommt jedes Bild
+    // über und unter dem System gleich viel Platz (genug für zwei Hilfslinien und die 8 unter dem Gitarrenschlüssel).
+    // Nur was darüber hinausragt, macht das Bild höher.
     function nachbearbeiten(svg, info, titel) {
         var w = parseFloat(svg.getAttribute("width")), h = parseFloat(svg.getAttribute("height"));
-        if (w && h) svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+        var ys = linien(svg);
+        if (w && h && ys.length >= 5) {
+            var oben = ys[0], unten = ys[ys.length - 1], abstand = (unten - oben) / 4;
+            var y0 = Math.min(oben - 4 * abstand, 0), y1 = Math.max(unten + 4.75 * abstand, h);
+            var hoehe = Math.round((y1 - y0) * 100) / 100;
+            svg.setAttribute("viewBox", "0 " + Math.round(y0 * 100) / 100 + " " + w + " " + hoehe);
+            svg.setAttribute("height", hoehe);
+        } else if (w && h) svg.setAttribute("viewBox", "0 0 " + w + " " + h);
         svg.setAttribute("aria-label", titel || "Notenbild");
         svg.removeAttribute("role");
         svg.setAttribute("role", "img");
