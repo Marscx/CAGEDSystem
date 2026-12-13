@@ -73,6 +73,13 @@
         toene.push({ s: s, b: b, f: FARB[fn.replace(/!$/, "")] || "akk", ring: ring, text: p.slice(3).join("-") });
     });
 
+    // Einheitlich wie auf der Website: schwarze Griffpunkte werden blau (Akkordton), mit Ring = Grundton.
+    // Weisse Punkte ebenso, aber nur, wenn der Griff keine anderen Farben hat (sonst tragen sie eine Bedeutung).
+    var nurGriff = !toene.some(function (t) { return t.b > 0 && ["offen", "schwarz", "grund"].indexOf(t.f) < 0; });
+    toene.forEach(function (t) {
+        if (t.f === "schwarz" || (nurGriff && t.b > 0 && t.f === "offen")) { t.f = t.ring ? "grund" : "akk"; t.ring = false; }
+    });
+
     // Ausschnitt: ganzer Hals bleibt ganz, sonst ab dem tiefsten gegriffenen Bund (1. Lage, wenn er passt)
     var ins = { titel: basis.titel, saiten: basis.saiten, saitenNamen: basis.saitenNamen, echt: basis.echt, frei: q.get("frei") === "1" };
     var gegriffen = toene.filter(function (t) { return t.b > 0; }).map(function (t) { return t.b; });
