@@ -13,7 +13,8 @@
 //                                              b oder h = h; Vorzeichen mit # oder b dahinter: f#', eb', Bb
 //                                              Dauer: 1 ganze, 2 halbe, 4 Viertel, 8 Achtel, 16; Punkt: 4. ; z = Pause
 //                                              Taktstrich als eigener Eintrag: |
-//   ende=| | || | |]                          Strich am Schluss (Standard |]  = Schlussstrich)
+//                                              Zusammenklang mit +: d'+f'-1 (Intervall, Akkord)
+//   ende=| | || | |] | 0                      Strich am Schluss (Standard |]  = Schlussstrich, 0 = keiner)
 //   abc=…                                      statt n= direkt in ABC-Schreibweise (für alles, was n= nicht kann)
 //   breite=200                                 Breite des Notensystems (Standard passend zur Anzahl Töne)
 //   titel=…                                    Überschrift über dem Bild
@@ -65,13 +66,18 @@ var NOTEN = (function () {
                 if (/^\|+\]?$/.test(teil)) return teil;
                 var p = teil.split("-");
                 if (/^z$/i.test(p[0])) return "z" + dauer(p[1]);
-                var t = ton(p[0]);
-                if (!t) return "";
-                // Gitarrenschlüssel: geschrieben wird eine Oktave höher als klingend
-                if (schluessel === "treble-8") t.oktave += 1;
-                return abcTon(t) + dauer(p[1]);
+                var toene = p[0].split(/[+\s]+/).map(ton);   // «+» kommt in der Adresse oft als Leerzeichen an
+                if (!toene.length || toene.some(function (t) { return !t; })) return "";
+                var abcToene = toene.map(function (t) {
+                    // Gitarrenschlüssel: geschrieben wird eine Oktave höher als klingend
+                    if (schluessel === "treble-8") t.oktave += 1;
+                    return abcTon(t);
+                });
+                var d = dauer(p[1]);
+                return abcToene.length > 1 ? "[" + abcToene.join("") + "]" + d : abcToene[0] + d;
             }).join(" ");
-            koerper += " " + (q.get("ende") || "|]");
+            var ende = q.get("ende") || "|]";
+            if (ende !== "0") koerper += " " + ende;
         }
         // abcjs zeichnet bei «treble-8» die 8 unter den Schlüssel, verschiebt die Noten aber nicht;
         // darum oben schon eine Oktave höher geschrieben.
