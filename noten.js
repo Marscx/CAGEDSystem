@@ -14,7 +14,11 @@
 //                                              Dauer: 1 ganze, 2 halbe, 4 Viertel, 8 Achtel, 16; Punkt: 4. ; z = Pause
 //                                              Taktstrich als eigener Eintrag: |
 //                                              Zusammenklang mit +: d'+f'-1 (Intervall, Akkord)
-//   ende=| | || | |] | 0                      Strich am Schluss (Standard |]  = Schlussstrich, 0 = keiner)
+//                                              Balken mit _: c'-8_d'-8 ; Wiederholung: |: :| [|: :|]
+//   s=rhythmus | linie                         Rhythmus auf einer Linie (mit Schlagzeugschlüssel | ohne Schlüssel):
+//                                              n=4,8_8,z4,4. – nur Dauern, z = Pause
+//   text=ta,ta,te  zahl=1,2,und                Silben und Zählzeiten unter den Noten (je Note oder Pause ein Eintrag)
+//   ende=| | || | |] | 0                      Strich am Schluss (Standard |]  = Schlussstrich, bei Rhythmus |; 0 = keiner)
 //   abc=…                                      statt n= direkt in ABC-Schreibweise (für alles, was n= nicht kann)
 //   breite=200                                 Breite des Notensystems (Standard passend zur Anzahl Töne)
 //   titel=…                                    Überschrift über dem Bild
@@ -53,19 +57,32 @@ var NOTEN = (function () {
         return String(m[2] ? x * 1.5 : x);
     }
 
+    var STRICH = /^(\[\|:?|\|:|:\|\]?|:\|\||::|\|\||\|\]|\|)$/;   // | || |] |: :| [|: :|] ::
+
     function abc(q) {
         var s = (q.get("s") || "violin").toLowerCase();
-        var schluessel = s === "bass" ? "bass" : s === "gitarre" ? "treble-8" : "treble";
+        var rhythmus = s === "rhythmus" || s === "linie";
+        var schluessel = s === "bass" ? "bass" : s === "gitarre" ? "treble-8" : s === "rhythmus" ? "perc" : s === "linie" ? "none" : "treble";
         var takt = q.get("m") || "none";
         var koerper = q.get("abc");
         var anzahl = 1;
         if (!koerper) {
-            var teile = (q.get("n") || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
-            anzahl = teile.length || 1;
-            koerper = teile.map(function (teil) {
-                if (/^\|+\]?$/.test(teil)) return teil;
+            // Silben und Zählzeiten: je ein Eintrag pro Note oder Pause, durch Komma getrennt (leer = nichts)
+            var text = (q.get("text") || "").split(","), zahl = (q.get("zahl") || "").split(",");
+            var nr = 0;
+            function beschriftung() {
+                var a = "", t = (text[nr] || "").trim(), z = (zahl[nr] || "").trim();
+                nr++;
+                if (t) a += '"_' + t.replace(/"/g, "") + '"';
+                if (z) a += '"_' + z.replace(/"/g, "") + '"';
+                return a;
+            }
+            // ein Element: Ton(e) mit Dauer, Pause oder (Rhythmus) nur Dauer
+            function element(teil) {
                 var p = teil.split("-");
-                if (/^z$/i.test(p[0])) return "z" + dauer(p[1]);
+                if (/^z$/i.test(p[0])) return beschriftung() + "z" + dauer(p[1]);
+                if (/^z\d/i.test(p[0])) return beschriftung() + "z" + dauer(p[0].slice(1));
+                if (rhythmus && /^\d+\.?$/.test(p[0])) return beschriftung() + "B" + dauer(p[0]);
                 var toene = p[0].split(/[+\s]+/).map(ton);   // «+» kommt in der Adresse oft als Leerzeichen an
                 if (!toene.length || toene.some(function (t) { return !t; })) return "";
                 var abcToene = toene.map(function (t) {
@@ -74,21 +91,30 @@ var NOTEN = (function () {
                     return abcTon(t);
                 });
                 var d = dauer(p[1]);
-                return abcToene.length > 1 ? "[" + abcToene.join("") + "]" + d : abcToene[0] + d;
+                return beschriftung() + (abcToene.length > 1 ? "[" + abcToene.join("") + "]" + d : abcToene[0] + d);
+            }
+            var teile = (q.get("n") || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+            anzahl = teile.length || 1;
+            koerper = teile.map(function (teil) {
+                if (STRICH.test(teil)) return teil;
+                return teil.split("_").map(element).join("");   // mit _ verbunden = Balken
             }).join(" ");
-            var ende = q.get("ende") || "|]";
+            var ende = q.get("ende") || (rhythmus ? "|" : "|]");
             if (ende !== "0") koerper += " " + ende;
         }
         // abcjs zeichnet bei «treble-8» die 8 unter den Schlüssel, verschiebt die Noten aber nicht;
         // darum oben schon eine Oktave höher geschrieben.
-        var kopf = ["X:1", "M:" + takt, "L:1/16", "K:C clef=" + schluessel];
-        return { text: kopf.join("\n") + "\n" + koerper + "\n", gitarre: schluessel === "treble-8", bass: schluessel === "bass", anzahl: anzahl };
+        var kopf = ["X:1", "M:" + takt, "L:1/16"];
+        if (q.get("text") || q.get("zahl")) kopf.push("%%annotationfont Times 11");   // Silben in normaler Schrift
+        kopf.push("K:C clef=" + schluessel + (rhythmus ? " stafflines=1" : ""));
+        if (rhythmus) kopf.push("V:1 stem=up");   // Rhythmus: Notenköpfe auf der Linie, Hälse nach oben
+        return { text: kopf.join("\n") + "\n" + koerper + "\n", gitarre: schluessel === "treble-8", bass: schluessel === "bass", rhythmus: rhythmus, anzahl: anzahl };
     }
 
     // Optionen für abcjs; Breite wächst mit der Anzahl Töne
     function optionen(q, info) {
         var breite = +q.get("breite") || Math.min(560, 150 + 45 * info.anzahl);
-        return { staffwidth: breite, paddingtop: 4, paddingbottom: 4, paddingleft: 6, paddingright: 6, scale: 1, add_classes: true };
+        return { staffwidth: breite, paddingtop: 4, paddingbottom: (q.get("text") || q.get("zahl")) ? 28 : 4, paddingleft: 6, paddingright: 6, scale: 1, add_classes: true };
     }
 
     // Notenlinien (y-Werte) aus den Pfaden des ersten Systems lesen
