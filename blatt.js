@@ -36,6 +36,7 @@
     holen("blaetter/" + name + ".txt").then(function (text) {
         return zeichnen(lesen(text));
     }).then(function () {
+        allePfeile();
         document.body.classList.add("fertig");   // Zeichen für das PDF-Werkzeug
     }).catch(function (e) {
         blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + name + ').</p>';
@@ -167,24 +168,64 @@
     }
 
     // ---------- Klammer und Bogenpfeil zwischen Bildern einer Reihe ----------
+    // Form und Masse wie im Blatt «2m 5 1 A Form Griffbilder» (aus dem PDF gemessen), alles im Verhältnis zur
+    // Breite des Griffbrett-Rasters g: Klammer von 53 % des ersten bis 9 % des zweiten Rasters, 0.127 g hoch,
+    // 0.237 g unter dem Raster; Bogen von 44 % des einen bis 58 % des anderen Rasters, hängt 0.23 g durch,
+    // Pfeilspitze als Ecke (waagrecht 0.079 g, senkrecht 0.072 g). Strich 0.0095 g (in der Vorlage 2 pt).
+    // Gezeichnet wird erst, wenn die Griffbilder stehen, und neu bei jeder Grössenänderung.
+    var pfeilAuftraege = [];
     function pfeile(reihe, wert) {
-        var n = reihe.children.length || 1, B = 100 * n, H = 34;
-        var mitte = function (i) { return (i - 0.5) * 100; };
-        var teile = "";
-        wert.split(",").forEach(function (t) {
-            var m = /^\s*(klammer|bogen)\s+(\d+)\s*-\s*(\d+)\s*$/i.exec(t);
-            if (!m) return;
-            var a = mitte(+m[2]) + 12, b = mitte(+m[3]) - 12;
-            if (/klammer/i.test(m[1])) teile += '<path d="M' + a + ' 4 V' + (H - 6) + ' H' + b + ' V4" />';
-            else teile += '<path d="M' + a + ' 6 Q' + (a + b) / 2 + ' ' + (H + 18) + ' ' + b + ' 6" />' +
-                          '<path d="M' + (b - 9) + ' 4 L' + b + ' 6 L' + (b - 3) + ' 15" />';
-        });
         var div = document.createElement("div");
         div.className = "pfeile";
-        div.innerHTML = '<svg viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
-            '<g fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">' + teile + "</g></svg>";
         reihe.after(div);
+        pfeilAuftraege.push(function () { pfeileZeichnen(reihe, div, wert); });
         return Promise.resolve();
+    }
+    function allePfeile() { pfeilAuftraege.forEach(function (f) { f(); }); }
+    window.addEventListener("resize", allePfeile);
+    window.addEventListener("beforeprint", allePfeile);
+
+    // Raster (linke/rechte Kante, Unterkante) eines Bildes in Bildschirm-Pixeln
+    function raster(feld) {
+        var svg = feld.querySelector("svg"); if (!svg) return null;
+        var r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, f = r.width / (vb.width || r.width);
+        var x0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        [].forEach.call(svg.querySelectorAll("line"), function (l) {
+            var a = +l.getAttribute("x1"), b = +l.getAttribute("x2"), c = +l.getAttribute("y1"), d = +l.getAttribute("y2");
+            x0 = Math.min(x0, a, b); x1 = Math.max(x1, a, b); y1 = Math.max(y1, c, d);
+        });
+        if (!isFinite(x0)) { x0 = vb.x; x1 = vb.x + vb.width; y1 = vb.y + vb.height; }
+        return { links: r.left + (x0 - vb.x) * f, breite: (x1 - x0) * f, unten: r.top + (y1 - vb.y) * f };
+    }
+
+    function pfeileZeichnen(reihe, div, wert) {
+        var felder = reihe.children, d = div.getBoundingClientRect(), teile = "", maxY = 0, g = 0;
+        var r2 = function (v) { return +v.toFixed(1); };
+        wert.split(",").forEach(function (t) {
+            var m = /^\s*(klammer|bogen)\s+(\d+)\s*-\s*(\d+)\s*$/i.exec(t);
+            if (!m || !felder[m[2] - 1] || !felder[m[3] - 1]) return;
+            var a = raster(felder[m[2] - 1]), b = raster(felder[m[3] - 1]);
+            if (!a || !b) return;
+            g = a.breite;
+            var oben = Math.max(a.unten, b.unten) - d.top;   // Unterkante der Raster, relativ zum Pfeil-Bereich
+            if (/klammer/i.test(m[1])) {
+                var xl = a.links + 0.53 * a.breite - d.left, xr = b.links + 0.087 * b.breite - d.left;
+                var y0 = oben + 0.237 * g, y1 = y0 + 0.127 * g;
+                teile += '<path d="M' + r2(xl) + " " + r2(y0) + "V" + r2(y1) + "H" + r2(xr) + "V" + r2(y0 + 0.008 * g) + '"/>';
+                maxY = Math.max(maxY, y1);
+            } else {
+                var xs = a.links + 0.438 * a.breite - d.left, xe = b.links + 0.577 * b.breite - d.left, L = xe - xs;
+                var ys = oben + 0.254 * g, ye = oben + 0.241 * g;
+                teile += '<path d="M' + r2(xs) + " " + r2(ys) + "C" + r2(xs + 0.296 * L) + " " + r2(ys + 0.235 * g) + " " +
+                    r2(xs + 0.63 * L) + " " + r2(ys + 0.231 * g) + " " + r2(xe) + " " + r2(ye) + '"/>' +
+                    '<path d="M' + r2(xe - 0.079 * g) + " " + r2(ye) + "H" + r2(xe + 0.006 * g) + "V" + r2(ye + 0.072 * g) + '"/>';
+                maxY = Math.max(maxY, ys + 0.18 * g);
+            }
+        });
+        div.style.height = Math.max(0, Math.ceil(maxY + 4)) + "px";
+        div.innerHTML = '<svg width="' + Math.round(d.width) + '" height="' + Math.max(1, Math.ceil(maxY + 4)) + '" aria-hidden="true">' +
+            '<g fill="none" stroke="#000" stroke-width="' + r2(Math.max(1, 0.0095 * g)) + '" stroke-linecap="butt" stroke-linejoin="miter">' +
+            teile + "</g></svg>";
     }
 
     function zeilen(t) { return t.split(/\s+\/\s+/).map(esc).join("<br>"); }

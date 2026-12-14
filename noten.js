@@ -202,6 +202,44 @@ var NOTEN = (function () {
         g.appendChild(neu);
     }
 
+    // Schlagzeichen (Ab- ⊓ und Aufschlag V) wie in Marcs Schlagmuster-Blättern: alle auf einer gemeinsamen Linie
+    // knapp über dem höchsten Hals bzw. Balken, mittig über dem Hals, beide gleich hoch (Masse aus der Vorlage,
+    // gemessen an der Halslänge von abcjs, rund 30 Einheiten). abcjs setzt sie sonst je Note verschieden hoch und klein.
+    function schlagzeichen(svg) {
+        var zeichen = [].slice.call(svg.querySelectorAll('path[data-name="scripts.downbow"], path[data-name="scripts.upbow"]'));
+        if (!zeichen.length) return;
+        var zahlen = function (d) { return (d.match(/-?[\d.]+/g) || []).map(Number); };
+        var oben = Infinity;
+        [].forEach.call(svg.querySelectorAll(".abcjs-stem, .abcjs-beam-elem"), function (p) {
+            var z = zahlen(p.getAttribute("d") || "");
+            for (var i = 1; i < z.length; i += 2) oben = Math.min(oben, z[i]);
+        });
+        if (!isFinite(oben)) oben = Math.min.apply(null, zeichen.map(function (z) { return zahlen(z.getAttribute("d"))[1] + 12; }));
+        var y = oben - 5.2;   // Unterkante beider Zeichen
+        zeichen.forEach(function (alt) {
+            var g = alt.parentNode, hals = g.querySelector(".abcjs-stem"), x;
+            if (hals) { var h = zahlen(hals.getAttribute("d")); x = (h[0] + h[4]) / 2; }
+            else x = zahlen(alt.getAttribute("d"))[0] + 5.5;
+            var neu = svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
+            var r = function (v) { return +v.toFixed(2); };
+            if (alt.getAttribute("data-name") === "scripts.downbow") {
+                // ⊓: dicker Querbalken, dünne Beine; 11.6 breit, 11.2 hoch
+                neu.setAttribute("d", "M" + r(x - 5.8) + " " + r(y) + "V" + r(y - 11.2) + "H" + r(x + 5.8) + "V" + r(y) +
+                    "H" + r(x + 4.3) + "V" + r(y - 7.2) + "H" + r(x - 4.3) + "V" + r(y) + "Z");
+                neu.setAttribute("stroke", "none");
+            } else {
+                // V: zwei dünne Striche, 7.2 breit, 13.6 hoch, Spitze unten auf derselben Linie
+                neu.setAttribute("d", "M" + r(x - 3.6) + " " + r(y - 13.6) + "L" + r(x) + " " + r(y) + "L" + r(x + 3.6) + " " + r(y - 13.6));
+                neu.setAttribute("fill", "none");
+                neu.setAttribute("stroke", g.getAttribute("fill") || "currentColor");   // farbe= färbt auch das V
+                neu.setAttribute("stroke-width", "1");
+                neu.setAttribute("stroke-linejoin", "miter");
+            }
+            neu.setAttribute("data-name", alt.getAttribute("data-name"));
+            g.replaceChild(neu, alt);
+        });
+    }
+
     // SVG aufräumen: einheitliche Höhe, Titel für Screenreader.
     // Damit alle Notenbilder gleich hoch sind und das System immer an derselben Stelle steht, bekommt jedes Bild
     // über und unter dem System gleich viel Platz (genug für zwei Hilfslinien und die 8 unter dem Gitarrenschlüssel).
@@ -210,6 +248,7 @@ var NOTEN = (function () {
         var w = parseFloat(svg.getAttribute("width")), h = parseFloat(svg.getAttribute("height"));
         var ys = linien(svg);
         schluessel(svg, info, ys);
+        schlagzeichen(svg);
         if (w && h && ys.length >= 5) {
             var oben = ys[0], unten = ys[ys.length - 1], abstand = (unten - oben) / 4;
             var y0 = Math.min(oben - 4 * abstand, 0), y1 = Math.max(unten + 4.75 * abstand, h);

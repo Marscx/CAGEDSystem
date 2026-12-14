@@ -34,8 +34,8 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .unten { margin-top: 1mm; }
 .kasten { display: inline-block; border: 1.5px solid #000; padding: 1px 10px; font-size: 15px; margin-bottom: 2mm; }
 
-.pfeile { margin: -6mm 0 8mm; }
-.pfeile svg { display: block; width: 100%; height: auto; }
+.pfeile { margin: -8mm 0 8mm; }
+.pfeile svg { display: block; overflow: visible; }
 
 .linien span { display: block; height: 11mm; border-bottom: 1px solid #555; }
 .seitenumbruch { break-after: page; }
