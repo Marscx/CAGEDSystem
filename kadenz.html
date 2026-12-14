@@ -5,15 +5,24 @@
 	<meta charset="utf-8">
 	<title>Kadenz-Blatt – Marc Scheidegger</title>
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="robots" content="noindex">
+		<meta name="description" content="Kadenzen mit Stufen eingeben und in jeder Tonart als Arbeitsblatt mit Griffbildern, als MusicXML oder als Playalong in iReal Pro erhalten">
+	<meta name="theme-color" content="#0b1220">
 	<link rel="icon" href="favicon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="marke.css?v=7">
 	<style>
 		/* Eingabe links, Vorschau (A4 quer, verkleinert) rechts; auf dem iPad hochkant untereinander */
 		* { box-sizing: border-box; }
-		body { margin: 0; background: #e9ecf2; color: #0b1220; font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
-		.seite { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 16px; padding: 16px; align-items: start; }
+		body { margin: 0; background: #e9ecf2; color: #0b1220; font-family: var(--ms-font); }
+		.seite { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 16px; padding: 0 16px 16px; align-items: start; max-width: 1400px; margin: 0 auto; }
+		/* Titel wie in den anderen Übe-Tools (style.css der Instrumentengrafiken) */
+		.tool-head { max-width: 1400px; margin: 0 auto; padding: 24px 16px 12px; }
+		.kicker { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 3px 10px; font-family: var(--ms-schreib);
+			font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: #5a6785; border: 1px solid #c5cddd; }
+		.kicker::before { content: ""; width: 6px; height: 6px; background: var(--ms-akzent); }
+		.tool-head h1 { margin: 0 0 6px; font-size: clamp(2rem, 7vw, 3.2rem); font-weight: 300; line-height: 1.08; letter-spacing: -.03em; }
+		.tool-head p { color: #5a6785; margin: 0; max-width: 60em; }
 		.eingabe { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
-		h1 { font-size: 1.15rem; margin: 0 0 12px; }
+		.eingabe h2 { font-size: 1.15rem; margin: 0 0 12px; }
 		label { display: block; font-size: .85rem; font-weight: 600; margin: 12px 0 4px; }
 		input, select { font: inherit; font-size: 1rem; width: 100%; padding: 7px 9px; border: 1px solid #c5cddd; border-radius: 6px; background: #fff; }
 		.hinweis { font-size: .78rem; color: #5a6785; margin: 4px 0 0; line-height: 1.4; }
@@ -34,9 +43,28 @@
 </head>
 
 <body>
-	<div class="seite">
+	<!-- Gemeinsame Kopfleiste aller Übe-Tools (Aussehen in marke.css) -->
+	<header class="ms-bar">
+		<div class="ms-bar-inner">
+			<a class="ms-brand" href="https://marcscheidegger.ch/" aria-label="Marc Scheidegger – Startseite"><b class="ms-knopf" aria-hidden="true"></b><span>Marc</span> <span>Scheidegger</span></a>
+			<nav aria-label="Übe-Tools">
+				<ul class="ms-nav">
+					<li><a href="https://zufall.marcscheidegger.ch/">Würfel</a></li>
+					<li><a href="https://uebetimer.marcscheidegger.ch/">Übe-Timer</a></li>
+					<li><a href="https://caged.marcscheidegger.ch/" aria-current="page">Instrumentengrafiken</a></li>
+					<li><a href="https://marcscheidegger.ch/lernen.html">Lernen</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<div class="tool-head">
+		<span class="kicker">Übe-Tool</span>
+		<h1>Kadenz-Blatt</h1>
+		<p>Stufen eingeben, Tonart und Form wählen: daraus entsteht ein Arbeitsblatt mit Griffbildern, eine MusicXML-Datei mit Arpeggios oder ein Playalong in iReal Pro.</p>
+	</div>
+	<main class="seite">
 		<form class="eingabe" id="form" autocomplete="off">
-			<h1>Kadenz-Blatt</h1>
+			<h2>Eingabe</h2>
 			<label for="art">Blatt</label>
 			<select id="art" name="art">
 				<option value="">Eigene Stufen</option>
@@ -136,8 +164,16 @@
 				Über «Bearbeiten» auf dem Blatt kommst du wieder hierher.</p>
 		</form>
 		<div class="vorschau" id="vorschau"><iframe id="rahmen" title="Vorschau des Blatts"></iframe></div>
-	</div>
-	<p class="fuss"><a href="blatt.html">Alle Arbeitsblätter</a> · <a href="griff.html">Griffbild per Link</a> · Marc Scheidegger</p>
+	</main>
+	<p class="fuss"><a href="blatt.html">Alle Arbeitsblätter</a> · <a href="./">Instrumentengrafiken</a></p>
+	<footer class="ms-foot">
+		<p>Kadenz-Blatt von <a href="https://marcscheidegger.ch/">Marc Scheidegger</a> ·
+		<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" rel="license">CC BY-NC-SA 4.0</a></p>
+		<ul>
+			<li><a href="https://marcscheidegger.ch/impressum.html">Impressum</a></li>
+			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
+		</ul>
+	</footer>
 	<script src="kadenz-vorlagen.js?v=1"></script>
 	<script src="kadenz.js?v=5"></script>
 	<script>
