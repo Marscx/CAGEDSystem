@@ -41,6 +41,14 @@ Auf dem Blatt: «Drucken / als PDF sichern» (Browser-Druck, A4) und «PDF herun
 PDFs erzeugen: `node werkzeug/blattpdf.js` (alle) oder `node werkzeug/blattpdf.js schlagmuster` (braucht Google Chrome).
 Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten-Wörterspiel (F A C E), nachgebaut nach den PDFs auf marcscheidegger.ch.
 
+### Kadenz-Blatt (Eingabe ohne Claude)
+
+`kadenz.html`: Stufen eingeben (z. B. `2m 57 1` oder `1 6m 2m 57`), Tonart und Form wählen – daraus entsteht ein A4-Blatt
+mit Akkordnamen (deutsch oder international), Stufen, Modus und Griffbildern in der richtigen Lage, Farben je Akkord wählbar.
+«Link kopieren» gibt einen Link `blatt.html?kadenz=2m,57,1&ton=F&form=A`, der das ganze Blatt enthält (keine Datei nötig);
+«Bearbeiten» auf dem Blatt führt zurück zur Eingabe. Die Rechnung steht in `kadenz.js` (Schreibweise oben in der Datei).
+Griffformen sind Vorlagen in `kadenz.js` (`FORMEN`); vorhanden ist die A-Form aus dem Blatt «2m 5 1 A Form».
+
 ## Licence
 
 Dieses Werk ist lizenziert unter einer Creative Commons Namensnennung - Nicht-kommerziell - Weitergabe unter gleichen Bedingungen 4.0 International Lizenz.

@@ -21,6 +21,8 @@
 //   abstand: 2                               senkrechter Abstand (Zeilen)
 //   seite                                    neue Seite beim Drucken
 //
+// blatt.html?kadenz=2m,57,1&ton=F&form=A erzeugt ein Kadenz-Blatt ohne Datei (siehe kadenz.js, Eingabe: kadenz.html).
+//
 // Gezeichnet wird mit genau dem Code von griff.html (instrumente.js + griff.js) und noten.html (noten.js + abcjs).
 // Es wird nichts von fremden Servern geladen.
 
@@ -29,17 +31,18 @@
     var name = (q.get("b") || "").replace(/[^a-z0-9_-]/gi, "");
     var blatt = document.getElementById("blatt");
 
-    if (!name) { verzeichnis(); return; }
+    var kadenz = q.get("kadenz");   // blatt.html?kadenz=2m,57,1&ton=F … (Blatt aus kadenz.js, ohne Datei)
+    if (!name && !kadenz) { verzeichnis(); return; }
 
     var griffQuelle = null;   // instrumente.js + griff.js als Text, einmal geladen
 
-    holen("blaetter/" + name + ".txt").then(function (text) {
+    (kadenz && typeof KADENZ !== "undefined" ? Promise.resolve(KADENZ.quelle(q)) : holen("blaetter/" + name + ".txt")).then(function (text) {
         return zeichnen(lesen(text));
     }).then(function () {
         allePfeile();
         document.body.classList.add("fertig");   // Zeichen für das PDF-Werkzeug
     }).catch(function (e) {
-        blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + name + ').</p>';
+        blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + esc(name || kadenz) + ').</p>';
         console.error(e);
         document.body.classList.add("fertig");
     });
@@ -271,17 +274,20 @@
                 var p = z.split("|");
                 return '<li><a href="?b=' + encodeURIComponent(p[0].trim()) + '">' + esc((p[1] || p[0]).trim()) + "</a></li>";
             });
-            blatt.innerHTML = '<header class="kopf"><h1>Arbeitsblätter</h1></header><ul class="liste">' + eintraege.join("") + "</ul>";
+            blatt.innerHTML = '<header class="kopf"><h1>Arbeitsblätter</h1></header><ul class="liste">' + eintraege.join("") + "</ul>" +
+                '<p class="liste">Selbst erstellen: <a href="kadenz.html">Kadenz-Blatt (Stufen, Tonart, Griffbilder)</a></p>';
             document.body.classList.add("fertig");
         });
     }
 
     // ---------- Knöpfe: Drucken / PDF, PDF herunterladen, Link kopieren ----------
     var leiste = document.getElementById("knoepfe");
-    if (leiste && name) {
+    if (q.get("vorschau")) document.body.classList.add("eingebettet");
+    if (leiste && (name || kadenz) && !q.get("vorschau")) {   // vorschau=1: eingebettet im Eingabeblatt, ohne Knöpfe
         leiste.hidden = false;
+        if (kadenz) { var bea = document.getElementById("bearbeiten"); bea.href = "kadenz.html" + location.search; bea.hidden = false; }
         var pdf = "blaetter/pdf/" + name + ".pdf";
-        fetch(pdf, { method: "HEAD" }).then(function (r) {
+        if (name) fetch(pdf, { method: "HEAD" }).then(function (r) {
             if (r.ok) document.getElementById("pdf").href = pdf, document.getElementById("pdf").hidden = false;
         }).catch(function () { });
         leiste.addEventListener("click", function (e) {

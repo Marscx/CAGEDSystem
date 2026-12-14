@@ -9,6 +9,10 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
            border-radius: 6px; background: #f4f6fb; color: #0b1220; cursor: pointer; text-decoration: none; }
 .knoepfe button:hover, .knoepfe .knopf:hover { background: #e7ebf4; }
 .knoepfe [hidden] { display: none; }
+.knoepfe[hidden] { display: none; }
+/* eingebettet im Eingabeblatt (vorschau=1): nur das Blatt */
+.eingebettet { background: #fff; }
+.eingebettet .blatt { margin: 0; box-shadow: none; }
 
 /* Blatt: Seitenverhältnis A4, 186 mm bzw. 273 mm nutzbare Breite */
 .blatt { background: #fff; margin: 0 auto 24px; padding: 12mm; width: 210mm; min-height: 297mm; max-width: 100%;
