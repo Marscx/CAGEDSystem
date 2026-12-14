@@ -21,6 +21,7 @@
 //   finger=D,D                                 weitere Zeile darunter; Reihenfolge wie in der Adresse
 //   oben=1,2,3                                 Zahlen über den Noten
 //   schlag=ab,auf | d,u                        Schlagrichtung über den Noten (Ab- und Aufschlag)
+//   farbe=rot | blau | gruen | orange | violett | 3366cc   ganzes Bild farbig
 //   kopf=strich                                Schrägstriche statt Notenköpfe (Schlagmuster), auch mit s=violin: n=4,8_8
 //   ende=| | || | |] | 0                      Strich am Schluss (Standard |]  = Schlussstrich, bei Rhythmus |; 0 = keiner)
 //   abc=…                                      statt n= direkt in ABC-Schreibweise (für alles, was n= nicht kann)
@@ -132,8 +133,12 @@ var NOTEN = (function () {
     function optionen(q, info) {
         var breite = +q.get("breite") || Math.min(560, 150 + 45 * info.anzahl);
         var zeilen = zeilenUnten(q).length;
-        return { staffwidth: breite, paddingtop: 4, paddingbottom: zeilen ? 2 + 13 * zeilen : 4, paddingleft: 6, paddingright: 6, scale: 1, add_classes: true };
+        var o = { staffwidth: breite, paddingtop: 4, paddingbottom: zeilen ? 2 + 13 * zeilen : 4, paddingleft: 6, paddingright: 6, scale: 1, add_classes: true };
+        var farbe = FARBEN[(q.get("farbe") || "").toLowerCase()] || (/^#?[0-9a-f]{6}$/i.test(q.get("farbe") || "") ? "#" + q.get("farbe").replace("#", "") : "");
+        if (farbe) o.foregroundColor = farbe;   // ganzes Bild in einer Farbe
+        return o;
     }
+    var FARBEN = { rot: "#d0343a", blau: "#1f6fd1", gruen: "#2e9a4a", "grün": "#2e9a4a", orange: "#e8862a", violett: "#8a4fc2" };
 
     // Notenlinien (y-Werte) aus den Pfaden des ersten Systems lesen
     function linien(svg) {
