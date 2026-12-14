@@ -107,6 +107,22 @@
 				<button type="button" id="drucken">Drucken / PDF</button>
 				<button type="button" id="xml">MusicXML</button>
 			</div>
+			<div class="zwei">
+				<div>
+					<label for="stil">Playalong-Stil</label>
+					<select id="stil">
+						<option>Medium Swing</option>
+						<option>Ballad</option>
+						<option>Pop</option>
+						<option>Rock</option>
+					</select>
+				</div>
+				<div class="knoepfe" style="align-self:end">
+					<a id="ireal" href="#">In iReal Pro öffnen</a>
+				</div>
+			</div>
+			<p class="hinweis">Öffnet iReal Pro auf dem iPad und legt die Kadenz als Song an (ein Takt je Akkord, wiederholt).
+				Stil und Tempo kannst du in iReal Pro ändern.</p>
 			<label for="xml-art">MusicXML enthält</label>
 			<select id="xml-art">
 				<option value="aufab">Arpeggios auf und ab (wie in den Griffbildern)</option>
@@ -123,7 +139,7 @@
 	</div>
 	<p class="fuss"><a href="blatt.html">Alle Arbeitsblätter</a> · <a href="griff.html">Griffbild per Link</a> · Marc Scheidegger</p>
 	<script src="kadenz-vorlagen.js?v=1"></script>
-	<script src="kadenz.js?v=4"></script>
+	<script src="kadenz.js?v=5"></script>
 	<script>
 	(function () {
 		var $ = function (id) { return document.getElementById(id); };
@@ -211,6 +227,7 @@
 				history.replaceState(null, "", "?" + a);
 				$("rahmen").src = "blatt.html?" + a + "&vorschau=1";
 				$("oeffnen").href = "blatt.html?" + a;
+				irealLink();
 			}, 250);
 		}
 		function einpassen() {   // Vorschau: A4 quer (1123 × 794 px) auf die verfügbare Breite verkleinert
@@ -231,6 +248,8 @@
 			if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, function () { window.prompt("Link", url); });
 			else window.prompt("Link", url);
 		});
+		function irealLink() { $("ireal").href = KADENZ.ireal(new URLSearchParams(adresse()), $("stil").value) || "#"; }
+		$("stil").addEventListener("change", irealLink);
 		$("xml").addEventListener("click", function () {   // Datei auf dem Gerät erzeugen, nichts wird hochgeladen
 			var q = new URLSearchParams(adresse());
 			q.set("xml", $("xml-art").value);

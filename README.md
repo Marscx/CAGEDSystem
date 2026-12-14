@@ -52,6 +52,7 @@ Zwischendominanten (z. B. `67` = V7/IIm) werden erkannt: Töne ausserhalb der Du
 «MusicXML» lädt die Kadenz als Notendatei herunter: Arpeggios aus den Akkordtönen der Griffbilder (auf und ab oder nur auf, Achtel,
 ein Takt je Akkord ohne sichtbare Taktart, Saite und Bund für TAB) oder Akkorde als Ganze; mit Akkordsymbol und Stufe als Liedtext,
 zum Weiterbearbeiten in Noteflight, MuseScore usw.; die Datei entsteht im Browser, es wird nichts hochgeladen.
+«In iReal Pro öffnen» ist ein Link `irealbook://…` (Protokoll von irealpro.com): legt die Kadenz als Song zum Mitspielen an (ein Takt je Akkord, wiederholt).
 
 Vorlagen (`blatt.html?vorlage=251|362|736&form=…&ton=…`): die Griffbilder aus den Blättern «2m 5 1» (Formen A C D E G),
 «3m7b5 67 2m» (A D E) und «7m7b5 3 6m» mit verminderten Tönen (Am Cm Dm Em Gm), genau wie im Blatt, in jede Tonart verschoben.

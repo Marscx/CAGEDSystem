@@ -320,7 +320,30 @@ var KADENZ = (function () {
             '<part-list><score-part id="P1"><part-name>Gitarre</part-name></score-part></part-list><part id="P1">' + inhalt + "</part></score-partwise>\n";
     }
 
-    return { quelle: quelle, folge: folge, musicxml: musicxml, titel: titelVon, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,
+    // ---------- iReal Pro: Link «irealbook://Titel=Komponist=Stil=Tonart=n=Akkorde» (Protokoll von irealpro.com) ----------
+    // Ein Takt je Akkord, auf ganze Zeilen (4 Takte) mit Wiederholungstakten aufgefüllt, als Wiederholung { … } zum Mitspielen.
+    var IREAL = { "": "", m: "-", "7": "7", maj7: "^7", m7: "-7", m7b5: "h7", "°": "o", "°7": "o7" };
+    function ireal(q, stil) {
+        var k = tonart(q.get("ton")), art = q.get("vorlage"), liste;
+        if (art && ART_VORLAGE[art]) {
+            var formen = ART_VORLAGE[art].formen, form = formen.indexOf(q.get("form")) >= 0 ? q.get("form") : formen[0];
+            liste = (V[art] && V[art][form] ? V[art][form].bilder : []).filter(function (b) { return !/vermindert/.test(b.rolle); })
+                .map(function (b) { return akkord(b.rolle); });
+        } else liste = folge(q.get("kadenz"));
+        var takte = liste.map(function (a) { return name(stufenton(k, a.stufe - 1, a.vz), "en") + IREAL[a.art]; });
+        if (!takte.length) return "";
+        while (takte.length % 4) takte.push("x");   // x = Takt wiederholen
+        var akk = "T44{" + takte.join(" |") + " }";
+        // Tonart nur aus der Liste von iReal Pro (z. B. Gb statt F#, C#- statt Db-)
+        var DUR_LISTE = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+        var MOLL_LISTE = ["C-", "C#-", "D-", "Eb-", "E-", "F-", "F#-", "G-", "G#-", "A-", "Bb-", "B-"];
+        var tonartText = art === "736" ? MOLL_LISTE[mod(hoehe(k) + 9)] : DUR_LISTE[hoehe(k)];
+        var titel = titelVon(q).replace(/⁷/g, "7").replace(/\s*\([^)]*-Form\)\s*$/, "");
+        return "irealbook://" + [titel, "Scheidegger Marc", stil || "Medium Swing", tonartText, "", akk]
+            .map(function (t) { return encodeURIComponent(t); }).join("=");
+    }
+
+    return { quelle: quelle, folge: folge, musicxml: musicxml, ireal: ireal, titel: titelVon, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,
              FARBEN: FARBEN, FORMEN_FREI: FORMEN_FREI, ART_VORLAGE: ART_VORLAGE };
 })();
 if (typeof module !== "undefined") module.exports = KADENZ;
