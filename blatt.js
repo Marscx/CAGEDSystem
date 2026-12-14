@@ -161,6 +161,7 @@
             svg.removeAttribute("width"); svg.removeAttribute("height");
             // Breite wie in noten.html (1 Einheit = 1 px bei 100 %), aber nie breiter als die Spalte
             svg.style.width = (w * faktor) + "px";
+            svg.dataset.breite = w * faktor;
             svg.style.maxWidth = "100%";
         }
         platz.style.width = ""; platz.style.height = "";
@@ -181,7 +182,38 @@
         pfeilAuftraege.push(function () { pfeileZeichnen(reihe, div, wert); });
         return Promise.resolve();
     }
-    function allePfeile() { pfeilAuftraege.forEach(function (f) { f(); }); }
+    function allePfeile() { einpassen(); linienAusrichten(); pfeilAuftraege.forEach(function (f) { f(); }); }
+
+    // Notenbilder nie einzeln stauchen: ist eine Reihe zu breit, werden ALLE Notenbilder des Blatts um denselben
+    // Faktor verkleinert, damit alle Muster gleich gross bleiben.
+    function einpassen() {
+        var bilder = [].slice.call(document.querySelectorAll(".bild.noten svg[data-breite]"));
+        bilder.forEach(function (s) { s.style.width = s.dataset.breite + "px"; });
+        var f = 1;
+        [].forEach.call(document.querySelectorAll(".reihe.nur-noten"), function (reihe) {
+            var svgs = reihe.querySelectorAll(".bild svg[data-breite]"); if (!svgs.length) return;
+            var summe = 0; [].forEach.call(svgs, function (s) { summe += +s.dataset.breite; });
+            var luecke = parseFloat(getComputedStyle(reihe).columnGap) || 0;
+            var platz = reihe.clientWidth - luecke * (svgs.length - 1) - 4 * svgs.length;
+            if (summe > platz) f = Math.min(f, platz / summe);
+        });
+        if (f < 1) bilder.forEach(function (s) { s.style.width = (s.dataset.breite * f) + "px"; });
+    }
+
+    // Notenbilder einer Reihe: die Notenlinie (bzw. das System) aller Muster auf dieselbe Höhe schieben.
+    // Die Bilder sind verschieden hoch (Taktart, Balken, Zeichen darüber), darum Abstand oben je Bild ausgleichen.
+    function linienAusrichten() {
+        [].forEach.call(document.querySelectorAll(".reihe.nur-noten"), function (reihe) {
+            var plaetze = [].slice.call(reihe.querySelectorAll(".grafik"));
+            plaetze.forEach(function (p) { p.style.paddingTop = ""; });
+            var ys = plaetze.map(function (p) {
+                var l = p.querySelector(".abcjs-staff path");
+                return l ? l.getBoundingClientRect().top : null;
+            });
+            var max = Math.max.apply(null, ys.filter(function (y) { return y !== null; }));
+            plaetze.forEach(function (p, i) { if (ys[i] !== null && max - ys[i] > 0.5) p.style.paddingTop = (max - ys[i]) + "px"; });
+        });
+    }
     window.addEventListener("resize", allePfeile);
     window.addEventListener("beforeprint", allePfeile);
 

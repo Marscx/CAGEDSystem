@@ -203,9 +203,9 @@ var NOTEN = (function () {
     }
 
     // Schlagzeichen (Ab- ⊓ und Aufschlag V) wie in Marcs Schlagmuster-Blättern: alle auf einer gemeinsamen Linie
-    // knapp über dem höchsten Hals bzw. Balken, mittig über dem Hals, beide gleich hoch (Masse aus der Vorlage,
+    // knapp über dem höchsten Hals bzw. Balken (Rhythmus: fester Abstand zur Linie), mittig über dem Hals, beide gleich hoch (Masse aus der Vorlage,
     // gemessen an der Halslänge von abcjs, rund 30 Einheiten). abcjs setzt sie sonst je Note verschieden hoch und klein.
-    function schlagzeichen(svg) {
+    function schlagzeichen(svg, ys) {
         var zeichen = [].slice.call(svg.querySelectorAll('path[data-name="scripts.downbow"], path[data-name="scripts.upbow"]'));
         if (!zeichen.length) return;
         var zahlen = function (d) { return (d.match(/-?[\d.]+/g) || []).map(Number); };
@@ -216,6 +216,9 @@ var NOTEN = (function () {
         });
         if (!isFinite(oben)) oben = Math.min.apply(null, zeichen.map(function (z) { return zahlen(z.getAttribute("d"))[1] + 12; }));
         var y = oben - 5.2;   // Unterkante beider Zeichen
+        // Rhythmus auf einer Linie: fester Abstand zur Linie, damit alle Muster gleich hoch beschriftet sind
+        // (abcjs setzt Balken bei gemischten Mustern etwas höher als die Hälse einzelner Viertel)
+        if (ys && ys.length === 1) y = Math.min(y, ys[0] - 40);
         zeichen.forEach(function (alt) {
             var g = alt.parentNode, hals = g.querySelector(".abcjs-stem"), x;
             if (hals) { var h = zahlen(hals.getAttribute("d")); x = (h[0] + h[4]) / 2; }
@@ -248,7 +251,7 @@ var NOTEN = (function () {
         var w = parseFloat(svg.getAttribute("width")), h = parseFloat(svg.getAttribute("height"));
         var ys = linien(svg);
         schluessel(svg, info, ys);
-        schlagzeichen(svg);
+        schlagzeichen(svg, ys);
         if (w && h && ys.length >= 5) {
             var oben = ys[0], unten = ys[ys.length - 1], abstand = (unten - oben) / 4;
             var y0 = Math.min(oben - 4 * abstand, 0), y1 = Math.max(unten + 4.75 * abstand, h);
