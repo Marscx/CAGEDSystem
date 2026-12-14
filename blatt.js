@@ -12,6 +12,7 @@
 //   text: Ein Absatz …                       Text; **fett** ist erlaubt
 //   spalten: 3                               die folgenden Bilder nebeneinander (bis zur nächsten «spalten:»-Zeile)
 //   griff: g=x02210&titel=Am                 Griffbild, Schreibweise wie griff.html
+//   leer                                     leeres Feld in einer Reihe (z. B. damit ein Bild in der Mitte steht)
 //   noten: s=rhythmus&m=4/4&n=4,4,4,4        Notenbild, Schreibweise wie noten.html
 //     kasten: Sm 1 (4/4)                     Beschriftung im Rahmen über dem Bild
 //     oben: 2m / IIm / Dorisch               Beschriftung über dem Bild (« / » = neue Zeile)
@@ -21,7 +22,8 @@
 //   abstand: 2                               senkrechter Abstand (Zeilen)
 //   seite                                    neue Seite beim Drucken
 //
-// blatt.html?kadenz=2m,57,1&ton=F&form=A erzeugt ein Kadenz-Blatt ohne Datei (siehe kadenz.js, Eingabe: kadenz.html).
+// blatt.html?kadenz=2m,57,1&ton=F&form=A erzeugt ein Kadenz-Blatt ohne Datei (siehe kadenz.js, Eingabe: kadenz.html),
+// blatt.html?vorlage=736&form=Am&ton=C eines nach Marcs Vorlagen (kadenz-vorlagen.js).
 //
 // Gezeichnet wird mit genau dem Code von griff.html (instrumente.js + griff.js) und noten.html (noten.js + abcjs).
 // Es wird nichts von fremden Servern geladen.
@@ -31,7 +33,7 @@
     var name = (q.get("b") || "").replace(/[^a-z0-9_-]/gi, "");
     var blatt = document.getElementById("blatt");
 
-    var kadenz = q.get("kadenz");   // blatt.html?kadenz=2m,57,1&ton=F … (Blatt aus kadenz.js, ohne Datei)
+    var kadenz = q.get("kadenz") || q.get("vorlage");   // blatt.html?kadenz=2m,57,1&ton=F … (Blatt aus kadenz.js, ohne Datei)
     if (!name && !kadenz) { verzeichnis(); return; }
 
     var griffQuelle = null;   // instrumente.js + griff.js als Text, einmal geladen
@@ -102,6 +104,7 @@
                 case "pfeile":
                     if (reihe) auftraege.push(pfeile(reihe, b.wert));
                     reihe = null; break;
+                case "leer":   // leeres Feld in der Reihe (z. B. um ein Bild in die Mitte zu setzen)
                 case "griff": case "noten":
                     if (reihe && reihe.children.length >= spalten) reihe = null;   // Reihe voll: neue Reihe
                     if (!reihe) {
@@ -112,6 +115,7 @@
                     }
                     var feld = document.createElement("figure");
                     feld.className = "bild " + b.art;
+                    if (b.art === "leer") { feld.setAttribute("aria-hidden", "true"); reihe.appendChild(feld); break; }
                     if (b.kasten) feld.innerHTML += '<figcaption class="kasten">' + esc(b.kasten) + "</figcaption>";
                     if (b.oben) feld.innerHTML += '<figcaption class="oben">' + zeilen(b.oben) + "</figcaption>";
                     var platz = document.createElement("div");

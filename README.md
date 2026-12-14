@@ -43,11 +43,17 @@ Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten
 
 ### Kadenz-Blatt (Eingabe ohne Claude)
 
-`kadenz.html`: Stufen eingeben (z. B. `2m 57 1` oder `1 6m 2m 57`), Tonart und Form wählen – daraus entsteht ein A4-Blatt
+`kadenz.html`: Stufen mit Art eingeben (z. B. `2m 57 1`, `1 67 2m 57 1`, `3m7b5 67 2m`; Art: nichts = Dur, `m`, `7`, `maj7`,
+`m7`, `m7b5`, `°`, `°7`, davor `b`/`#` möglich), Tonart und Form (A C D E G) wählen – daraus entsteht ein A4-Blatt
 mit Akkordnamen (deutsch oder international), Stufen, Modus und Griffbildern in der richtigen Lage, Farben je Akkord wählbar.
+Zwischendominanten (z. B. `67` = V7/IIm) werden erkannt: Töne ausserhalb der Dur-Tonleiter orange, der ersetzte Ton grau.
 «Link kopieren» gibt einen Link `blatt.html?kadenz=2m,57,1&ton=F&form=A`, der das ganze Blatt enthält (keine Datei nötig);
 «Bearbeiten» auf dem Blatt führt zurück zur Eingabe. Die Rechnung steht in `kadenz.js` (Schreibweise oben in der Datei).
-Griffformen sind Vorlagen in `kadenz.js` (`FORMEN`); vorhanden ist die A-Form aus dem Blatt «2m 5 1 A Form».
+
+Vorlagen (`blatt.html?vorlage=251|362|736&form=…&ton=…`): die Griffbilder aus den Blättern «2m 5 1» (Formen A C D E G),
+«3m7b5 67 2m» (A D E) und «7m7b5 3 6m» mit verminderten Tönen (Am Cm Dm Em Gm), genau wie im Blatt, in jede Tonart verschoben.
+Sie stehen in `kadenz-vorlagen.js` (aus den PDFs auf marcscheidegger.ch ausgelesen). Die Tonleiter-Muster der eigenen Stufen
+sind die I-Griffbilder der 2-5-1-Blätter.
 
 ## Licence
 

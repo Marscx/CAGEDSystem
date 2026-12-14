@@ -37,10 +37,23 @@
 	<div class="seite">
 		<form class="eingabe" id="form" autocomplete="off">
 			<h1>Kadenz-Blatt</h1>
+			<label for="art">Blatt</label>
+			<select id="art" name="art">
+				<option value="">Eigene Stufen</option>
+				<option value="251">Vorlage: Dur-Kadenz 2m 5⁷ 1</option>
+				<option value="362">Vorlage: 3m7b5 6⁷ 2m (Zwischendominante)</option>
+				<option value="736">Vorlage: Mollkadenz 7m7b5 3⁷ 6m mit vermindert</option>
+			</select>
+			<p class="hinweis" id="vorlage-hinweis" hidden>Griffbilder genau wie in deinen Blättern, in die gewählte Tonart verschoben.</p>
+
+			<div id="eigene">
 			<label for="kadenz">Stufen</label>
 			<input id="kadenz" name="kadenz" value="2m 57 1" spellcheck="false">
-			<p class="hinweis">Stufen der Dur-Tonleiter, mit Leerzeichen getrennt. 7 = mit Septime (57 = 5⁷).
-				Moll, Dur und vermindert ergeben sich aus der Tonleiter. Beispiele: <code>2m 57 1</code>, <code>1 6m 2m 57</code>, <code>1 4 5 1</code>.</p>
+			<p class="hinweis">Stufe der Dur-Tonleiter und dahinter die Art, mit Leerzeichen getrennt:
+				nichts = Dur, <code>m</code> = Moll, <code>7</code> = Dominantsept, <code>maj7</code>, <code>m7</code>, <code>m7b5</code>, <code>°</code>, <code>°7</code>.
+				Davor <code>b</code> oder <code>#</code> für Stufen ausserhalb der Tonleiter (<code>b7</code>).
+				Zwischendominanten: <code>67 2m</code>, <code>37 6m</code>, <code>17 4</code>. Töne ausserhalb der Tonleiter werden orange, der ersetzte Ton grau.</p>
+			</div>
 
 			<div class="zwei">
 				<div>
@@ -53,9 +66,11 @@
 				</div>
 			</div>
 
+			<div id="farben">
 			<label>Farben je Akkord</label>
 			<div class="akkorde" id="akkorde"></div>
 			<p class="hinweis">Erste Farbe: Akkordtöne (Grundton mit Ring), zweite: Septime.</p>
+			</div>
 
 			<div class="zwei">
 				<div>
@@ -77,7 +92,7 @@
 
 			<label for="pfeile">Klammer und Bogen</label>
 			<select id="pfeile" name="pfeile">
-				<option value="auto">automatisch (bei 2 5 1)</option>
+				<option value="auto">automatisch (bei 2 5 1, 3 6 2, 7 3 6)</option>
 				<option value="klammer 1-2, bogen 2-3">Klammer 1–2, Bogen 2–3</option>
 				<option value="bogen 1-2">Bogen 1–2</option>
 				<option value="">keine</option>
@@ -97,7 +112,8 @@
 		<div class="vorschau" id="vorschau"><iframe id="rahmen" title="Vorschau des Blatts"></iframe></div>
 	</div>
 	<p class="fuss"><a href="blatt.html">Alle Arbeitsblätter</a> · <a href="griff.html">Griffbild per Link</a> · Marc Scheidegger</p>
-	<script src="kadenz.js?v=1"></script>
+	<script src="kadenz-vorlagen.js?v=1"></script>
+	<script src="kadenz.js?v=2"></script>
 	<script>
 	(function () {
 		var $ = function (id) { return document.getElementById(id); };
@@ -105,7 +121,16 @@
 		var TONARTEN = [["C", "C"], ["G", "G"], ["D", "D"], ["A", "A"], ["E", "E"], ["H", "H / B"], ["Fis", "Fis / F#"], ["Ges", "Ges / Gb"],
 			["Des", "Des / Db"], ["As", "As / Ab"], ["Es", "Es / Eb"], ["B", "B / Bb"], ["F", "F"]];
 		TONARTEN.forEach(function (t) { $("ton").add(new Option(t[1], t[0])); });
-		Object.keys(KADENZ.FORMEN).forEach(function (f) { $("form-wahl").add(new Option(KADENZ.FORMEN[f].name, f)); });
+		function formen() {   // Formen je nach Blatt: eigene Stufen A C D E G, Vorlagen wie vorhanden
+			var art = $("art").value, alt = $("form-wahl").value;
+			var liste = art ? KADENZ.ART_VORLAGE[art].formen : KADENZ.FORMEN_FREI;
+			$("form-wahl").innerHTML = "";
+			liste.forEach(function (f) { $("form-wahl").add(new Option(f + "-Form", f)); });
+			var passend = liste.filter(function (f) { return f.charAt(0) === (alt || "A").charAt(0); })[0];
+			$("form-wahl").value = passend || liste[0];
+			$("eigene").hidden = $("farben").hidden = !!art;
+			$("vorlage-hinweis").hidden = !art;
+		}
 
 		// Werte aus der Adresse übernehmen (Rückweg über «Bearbeiten»)
 		var q = new URLSearchParams(location.search), farbenAusLink = {};
@@ -114,7 +139,9 @@
 			q.get("kadenz").split(",").forEach(function (t, i) { var p = t.split(":"); if (p[1]) farbenAusLink[i] = [p[1], p[2] || p[1]]; });
 		}
 		["ton", "namen", "skala", "titel"].forEach(function (k) { if (q.get(k) !== null) $(k).value = q.get(k); });
-		if (q.get("form")) $("form-wahl").value = q.get("form").toUpperCase();
+		if (q.get("vorlage")) $("art").value = q.get("vorlage");
+		formen();
+		if (q.get("form")) $("form-wahl").value = q.get("vorlage") ? q.get("form") : q.get("form").toUpperCase();
 		if (q.get("pfeile") !== null) $("pfeile").value = q.get("pfeile");
 		if (!$("ton").value) $("ton").value = "C";
 
@@ -132,9 +159,9 @@
 			if (alt.length) gemerkt = alt;
 			box.innerHTML = "";
 			liste.forEach(function (a, i) {
-				var z = document.createElement("div"); z.className = "zeile"; z.dataset.stufe = a.stufe;
+				var z = document.createElement("div"); z.className = "zeile"; z.dataset.stufe = a.eingabe;
 				var b = KADENZ.beschriftung(a, k, $("namen").value);
-				var vorher = gemerkt[i] && +gemerkt[i].stufe === a.stufe ? gemerkt[i] : null;
+				var vorher = gemerkt[i] && gemerkt[i].stufe === a.eingabe ? gemerkt[i] : null;
 				var ausLink = farbenAusLink[i];
 				z.innerHTML = "<b>" + b.akkord + "</b>";
 				var s1 = farbwahl(vorher ? vorher.f : ausLink ? ausLink[0] : a.farbe), s2 = farbwahl(vorher ? vorher.f7 : ausLink ? ausLink[1] : a.farbe7);
@@ -155,7 +182,7 @@
 				return t;
 			});
 			var p = new URLSearchParams();
-			p.set("kadenz", teile.join(","));
+			if ($("art").value) p.set("vorlage", $("art").value); else p.set("kadenz", teile.join(","));
 			p.set("ton", $("ton").value);
 			p.set("form", $("form-wahl").value);
 			if ($("namen").value !== "de") p.set("namen", $("namen").value);
@@ -182,7 +209,10 @@
 			box.style.height = Math.ceil(794 * f) + "px";
 		}
 		$("form").addEventListener("input", function (e) { aktualisieren(e.target.id === "kadenz" || e.target.id === "ton" || e.target.id === "namen"); });
-		$("form").addEventListener("change", function (e) { aktualisieren(e.target.id === "ton" || e.target.id === "namen"); });
+		$("form").addEventListener("change", function (e) {
+			if (e.target.id === "art") formen();
+			aktualisieren(e.target.id === "ton" || e.target.id === "namen");
+		});
 		$("form").addEventListener("submit", function (e) { e.preventDefault(); });
 		window.addEventListener("resize", einpassen);
 		$("link").addEventListener("click", function () {
