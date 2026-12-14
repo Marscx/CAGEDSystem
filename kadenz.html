@@ -105,7 +105,10 @@
 				<button type="button" id="link">Link kopieren</button>
 				<a id="oeffnen" href="#" target="_blank" rel="noopener">Blatt öffnen</a>
 				<button type="button" id="drucken">Drucken / PDF</button>
+				<button type="button" id="xml">MusicXML</button>
 			</div>
+			<p class="hinweis">MusicXML: ein Takt je Akkord mit Akkordsymbol und Stufe – zum Weiterbearbeiten in Noteflight,
+				MuseScore, Guitar Pro oder Finale (dort «Importieren» wählen).</p>
 			<p class="hinweis">Der Link enthält das ganze Blatt – er lässt sich in Moodle oder Eleno einfügen.
 				Über «Bearbeiten» auf dem Blatt kommst du wieder hierher.</p>
 		</form>
@@ -113,7 +116,7 @@
 	</div>
 	<p class="fuss"><a href="blatt.html">Alle Arbeitsblätter</a> · <a href="griff.html">Griffbild per Link</a> · Marc Scheidegger</p>
 	<script src="kadenz-vorlagen.js?v=1"></script>
-	<script src="kadenz.js?v=2"></script>
+	<script src="kadenz.js?v=3"></script>
 	<script>
 	(function () {
 		var $ = function (id) { return document.getElementById(id); };
@@ -220,6 +223,14 @@
 			var ok = function () { k.textContent = "Link kopiert ✓"; setTimeout(function () { k.textContent = alt; }, 1800); };
 			if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, function () { window.prompt("Link", url); });
 			else window.prompt("Link", url);
+		});
+		$("xml").addEventListener("click", function () {   // Datei auf dem Gerät erzeugen, nichts wird hochgeladen
+			var q = new URLSearchParams(adresse());
+			var datei = KADENZ.titel(q).replace(/[⁷]/g, "7").replace(/[^A-Za-z0-9äöüÄÖÜ#]+/g, "-").replace(/^-|-$/g, "") + ".xml";
+			var url = URL.createObjectURL(new Blob([KADENZ.musicxml(q)], { type: "application/vnd.recordare.musicxml+xml" }));
+			var a = document.createElement("a"); a.href = url; a.download = datei;
+			document.body.appendChild(a); a.click(); a.remove();
+			setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
 		});
 		$("drucken").addEventListener("click", function () { $("rahmen").contentWindow.focus(); $("rahmen").contentWindow.print(); });
 		akkordZeilen(); einpassen(); aktualisieren(false);

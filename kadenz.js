@@ -223,7 +223,53 @@ var KADENZ = (function () {
         return z.join("\n");
     }
 
-    return { quelle: quelle, folge: folge, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,
+    // ---------- MusicXML (für Noteflight, MuseScore …): ein Takt je Akkord, Akkordsymbol, Stufe als Liedtext ----------
+    var KIND = { "": "major", m: "minor", "7": "dominant", maj7: "major-seventh", m7: "minor-seventh",
+                 m7b5: "half-diminished", "°": "diminished", "°7": "diminished-seventh" };
+    function titelVon(q) { return /^titel: (.*)$/m.exec(quelle(q))[1]; }
+    function musicxml(q) {
+        var k = tonart(q.get("ton")), art = q.get("vorlage"), liste;
+        if (art && ART_VORLAGE[art]) {
+            var formen = ART_VORLAGE[art].formen, form = formen.indexOf(q.get("form")) >= 0 ? q.get("form") : formen[0];
+            liste = (V[art] && V[art][form] ? V[art][form].bilder : []).filter(function (b) { return !/vermindert/.test(b.rolle); })
+                .map(function (b) { var a = akkord(b.rolle); a.roemV = ROEM_VORLAGE[b.rolle]; return a; });
+        } else liste = folge(q.get("kadenz"));
+        var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+        var quinten = [0, 2, 4, -1, 1, 3, 5][k.b] + 7 * k.v;
+        if (quinten > 7) quinten -= 12; if (quinten < -7) quinten += 12;
+        var vorz = [0, 0, 0, 0, 0, 0, 0];   // Vorzeichen der Tonart je Buchstabe (C D E F G A B)
+        for (var i = 0; i < Math.abs(quinten); i++) vorz[quinten > 0 ? [3, 0, 4, 1, 5, 2, 6][i] : [6, 2, 5, 1, 4, 0, 3][i]] = quinten > 0 ? 1 : -1;
+        var ZEICHEN = { "-2": "flat-flat", "-1": "flat", "0": "natural", "1": "sharp", "2": "double-sharp" };
+        var takte = liste.map(function (a, n) {
+            var g = stufenton(k, a.stufe - 1, a.vz), gH = mod(BH[g.b] + g.v), be = beschriftung(a, k, "en");
+            // Akkordtöne eng über dem Grundton; Grundton notiert zwischen G3 und F#4 (Gitarre klingt eine Oktave tiefer)
+            var okt = gH >= 7 ? 3 : 4, vorher = -1;
+            var noten = ARTEN[a.art].map(function (iv, i) {
+                var b = (g.b + 2 * i) % 7, soll = mod(gH + iv), alter = mod(soll - BH[b] + 6) - 6;
+                var o = okt + Math.floor((g.b + 2 * i) / 7);
+                var wert = o * 12 + BH[b] + alter;
+                if (wert <= vorher) { o++; wert += 12; }
+                vorher = wert;
+                return "<note>" + (i ? "<chord/>" : "") + "<pitch><step>" + BUCHST[b] + "</step>" + (alter ? "<alter>" + alter + "</alter>" : "") +
+                    "<octave>" + o + "</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type>" +
+                    (alter !== vorz[b] ? "<accidental>" + ZEICHEN[alter] + "</accidental>" : "") +
+                    (i ? "" : "<lyric><text>" + esc(a.roemV || be.roem) + "</text></lyric>") + "</note>";
+            });
+            return '<measure number="' + (n + 1) + '">' +
+                (n ? "" : "<attributes><divisions>1</divisions><key><fifths>" + quinten + "</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time>" +
+                          "<clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef></attributes>") +
+                "<harmony><root><root-step>" + BUCHST[g.b] + "</root-step>" + (g.v ? "<root-alter>" + g.v + "</root-alter>" : "") +
+                '</root><kind text="' + esc(a.art) + '">' + KIND[a.art] + "</kind></harmony>" + noten.join("") +
+                (n === liste.length - 1 ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : "") + "</measure>";
+        });
+        return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+            '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n' +
+            '<score-partwise version="4.0"><work><work-title>' + esc(titelVon(q)) + "</work-title></work>" +
+            "<identification><creator type=\"composer\">Marc Scheidegger</creator><rights>CC BY-NC-SA 4.0 Marc Scheidegger</rights></identification>" +
+            '<part-list><score-part id="P1"><part-name>Gitarre</part-name></score-part></part-list><part id="P1">' + takte.join("") + "</part></score-partwise>\n";
+    }
+
+    return { quelle: quelle, folge: folge, musicxml: musicxml, titel: titelVon, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,
              FARBEN: FARBEN, FORMEN_FREI: FORMEN_FREI, ART_VORLAGE: ART_VORLAGE };
 })();
 if (typeof module !== "undefined") module.exports = KADENZ;
