@@ -17,7 +17,11 @@
 //                                              Balken mit _: c'-8_d'-8 ; Wiederholung: |: :| [|: :|]
 //   s=rhythmus | linie                         Rhythmus auf einer Linie (mit Schlagzeugschlüssel | ohne Schlüssel):
 //                                              n=4,8_8,z4,4. – nur Dauern, z = Pause
-//   text=ta,ta,te  zahl=1,2,und                Silben und Zählzeiten unter den Noten (je Note oder Pause ein Eintrag)
+//   text=ta,ta,te  zahl=1,2,und                Silben und Zählzeiten unter den Noten (je Note oder Pause ein Eintrag);
+//   finger=D,D                                 weitere Zeile darunter; Reihenfolge wie in der Adresse
+//   oben=1,2,3                                 Zahlen über den Noten
+//   schlag=ab,auf | d,u                        Schlagrichtung über den Noten (Ab- und Aufschlag)
+//   kopf=strich                                Schrägstriche statt Notenköpfe (Schlagmuster), auch mit s=violin: n=4,8_8
 //   ende=| | || | |] | 0                      Strich am Schluss (Standard |]  = Schlussstrich, bei Rhythmus |; 0 = keiner)
 //   abc=…                                      statt n= direkt in ABC-Schreibweise (für alles, was n= nicht kann)
 //   breite=200                                 Breite des Notensystems (Standard passend zur Anzahl Töne)
@@ -57,6 +61,13 @@ var NOTEN = (function () {
         return String(m[2] ? x * 1.5 : x);
     }
 
+    // Zeilen unter den Noten in der Reihenfolge, wie sie in der Adresse stehen
+    function zeilenUnten(q) {
+        var k = [];
+        q.forEach(function (v, key) { if (/^(text|zahl|finger)$/.test(key) && v && k.indexOf(key) < 0) k.push(key); });
+        return k;
+    }
+
     var STRICH = /^(\[\|:?|\|:|:\|\]?|:\|\||::|\|\||\|\]|\|)$/;   // | || |] |: :| [|: :|] ::
 
     function abc(q) {
@@ -65,16 +76,21 @@ var NOTEN = (function () {
         var schluessel = s === "bass" ? "bass" : s === "gitarre" ? "treble-8" : s === "rhythmus" ? "perc" : s === "linie" ? "none" : "treble";
         var takt = q.get("m") || "none";
         var koerper = q.get("abc");
+        var strich = /^strich/i.test(q.get("kopf") || "");   // Notenköpfe als Schrägstriche (Schlagmuster)
         var anzahl = 1;
         if (!koerper) {
-            // Silben und Zählzeiten: je ein Eintrag pro Note oder Pause, durch Komma getrennt (leer = nichts)
-            var text = (q.get("text") || "").split(","), zahl = (q.get("zahl") || "").split(",");
+            // Zeilen unter den Noten (text, zahl, finger – in der Reihenfolge der Adresse), Zahlen darüber (oben)
+            // und Schlagrichtung (schlag): je ein Eintrag pro Note oder Pause, durch Komma getrennt (leer = nichts)
+            var unten = zeilenUnten(q).map(function (k) { return q.get(k).split(","); });
+            var oben = (q.get("oben") || "").split(","), schlag = (q.get("schlag") || "").split(",");
             var nr = 0;
             function beschriftung() {
-                var a = "", t = (text[nr] || "").trim(), z = (zahl[nr] || "").trim();
+                var a = "", o = (oben[nr] || "").trim(), sch = (schlag[nr] || "").trim().toLowerCase();
+                if (o) a += '"^' + o.replace(/"/g, "") + '"';
+                unten.forEach(function (z) { var t = (z[nr] || "").trim(); if (t) a += '"_' + t.replace(/"/g, "") + '"'; });
+                if (/^(d|ab|v)$/.test(sch)) a += "!downbow!";      // Schlag nach unten
+                if (/^(u|auf|h)$/.test(sch)) a += "!upbow!";        // Schlag nach oben
                 nr++;
-                if (t) a += '"_' + t.replace(/"/g, "") + '"';
-                if (z) a += '"_' + z.replace(/"/g, "") + '"';
                 return a;
             }
             // ein Element: Ton(e) mit Dauer, Pause oder (Rhythmus) nur Dauer
@@ -82,7 +98,7 @@ var NOTEN = (function () {
                 var p = teil.split("-");
                 if (/^z$/i.test(p[0])) return beschriftung() + "z" + dauer(p[1]);
                 if (/^z\d/i.test(p[0])) return beschriftung() + "z" + dauer(p[0].slice(1));
-                if (rhythmus && /^\d+\.?$/.test(p[0])) return beschriftung() + "B" + dauer(p[0]);
+                if ((rhythmus || strich) && /^\d+\.?$/.test(p[0])) return beschriftung() + "B" + dauer(p[0]);
                 var toene = p[0].split(/[+\s]+/).map(ton);   // «+» kommt in der Adresse oft als Leerzeichen an
                 if (!toene.length || toene.some(function (t) { return !t; })) return "";
                 var abcToene = toene.map(function (t) {
@@ -105,16 +121,18 @@ var NOTEN = (function () {
         // abcjs zeichnet bei «treble-8» die 8 unter den Schlüssel, verschiebt die Noten aber nicht;
         // darum oben schon eine Oktave höher geschrieben.
         var kopf = ["X:1", "M:" + takt, "L:1/16"];
-        if (q.get("text") || q.get("zahl")) kopf.push("%%annotationfont Times 11");   // Silben in normaler Schrift
+        if (zeilenUnten(q).length || q.get("oben")) kopf.push("%%annotationfont Times 11");   // Silben in normaler Schrift
         kopf.push("K:C clef=" + schluessel + (rhythmus ? " stafflines=1" : ""));
-        if (rhythmus) kopf.push("V:1 stem=up");   // Rhythmus: Notenköpfe auf der Linie, Hälse nach oben
+        // Rhythmus: Notenköpfe auf der Linie, Hälse nach oben; kopf=strich: Schrägstriche statt Köpfe
+        if (rhythmus || strich) kopf.push("V:1" + (rhythmus || strich ? " stem=up" : "") + (strich ? " style=rhythm" : ""));
         return { text: kopf.join("\n") + "\n" + koerper + "\n", gitarre: schluessel === "treble-8", bass: schluessel === "bass", rhythmus: rhythmus, anzahl: anzahl };
     }
 
     // Optionen für abcjs; Breite wächst mit der Anzahl Töne
     function optionen(q, info) {
         var breite = +q.get("breite") || Math.min(560, 150 + 45 * info.anzahl);
-        return { staffwidth: breite, paddingtop: 4, paddingbottom: (q.get("text") || q.get("zahl")) ? 28 : 4, paddingleft: 6, paddingright: 6, scale: 1, add_classes: true };
+        var zeilen = zeilenUnten(q).length;
+        return { staffwidth: breite, paddingtop: 4, paddingbottom: zeilen ? 2 + 13 * zeilen : 4, paddingleft: 6, paddingright: 6, scale: 1, add_classes: true };
     }
 
     // Notenlinien (y-Werte) aus den Pfaden des ersten Systems lesen

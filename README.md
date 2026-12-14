@@ -21,7 +21,8 @@ instrumente.js oder griff.js neu erzeugen.
 
 `noten.html` ist das Gegenstück für kurze Notenbeispiele, z. B. `noten.html?s=gitarre&m=4/4&n=A-1&ende=|`
 (Schlüssel violin/bass/gitarre, Taktart, Töne als Name-Dauer mit deutschen Tonnamen, c4 = c'). Rhythmen auf einer Linie mit
-`s=rhythmus` oder `s=linie`, z. B. `noten.html?s=linie&m=3/4&n=[|:,4,8_8,4,:|]&ende=0&text=ta,ta,te,ta&zahl=1,2,und,3`. Hilfe: `noten.html` ohne Parameter.
+`s=rhythmus` oder `s=linie`, z. B. `noten.html?s=linie&m=3/4&n=[|:,4,8_8,4,:|]&ende=0&text=ta,ta,te,ta&zahl=1,2,und,3`. Schlagmuster mit
+`schlag=d,u,…` (Ab-/Aufschlag), `oben=` (Zahlen darüber), `finger=` (weitere Zeile darunter) und `kopf=strich` (Schrägstriche). Hilfe: `noten.html` ohne Parameter.
 Gezeichnet wird mit [abcjs](https://github.com/paulrosen/abcjs) (MIT-Lizenz, `bibliothek/abcjs-basic-min.js` mit Lizenzdatei),
 die Datei liegt auf diesem Server – es wird weiterhin nichts von fremden Servern geladen.
 Die Schlüssel (Violin-, Gitarren- und Bassschlüssel) haben die Form der SMuFL-Referenzschrift [Bravura](https://github.com/steinbergmedia/bravura)
