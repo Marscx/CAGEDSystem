@@ -1,0 +1,4 @@
+# Name | Titel – ein Blatt pro Zeile (Datei blaetter/<Name>.txt)
+kadenz-2-5-1-a-form | Dur Kadenz 2 5 1 A Form (Griffbilder)
+schlagmuster | Schlagmuster 1–14 (Gitarre, Ukulele)
+face-woerterspiel | Noten-Wörterspiel (F A C E)

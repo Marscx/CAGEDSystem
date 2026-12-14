@@ -1,0 +1,61 @@
+/* Arbeitsblatt-Baukasten (blatt.html): am Bildschirm als Blatt auf grauem Grund, beim Drucken A4 */
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roman", Times, serif; }
+
+.knoepfe { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 12px;
+           font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+.knoepfe button, .knoepfe .knopf { font: inherit; font-size: .9rem; padding: 6px 12px; border: 1px solid #c5cddd;
+           border-radius: 6px; background: #f4f6fb; color: #0b1220; cursor: pointer; text-decoration: none; }
+.knoepfe button:hover, .knoepfe .knopf:hover { background: #e7ebf4; }
+.knoepfe [hidden] { display: none; }
+
+/* Blatt: Seitenverhältnis A4, 186 mm bzw. 273 mm nutzbare Breite */
+.blatt { background: #fff; margin: 0 auto 24px; padding: 12mm; width: 210mm; min-height: 297mm; max-width: 100%;
+         box-shadow: 0 1px 6px rgba(0, 0, 0, .18); display: flex; flex-direction: column; }
+.quer .blatt { width: 297mm; min-height: 210mm; }
+.verzeichnis .blatt { min-height: 0; font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+
+.kopf { position: relative; text-align: center; margin-bottom: 8mm; }
+.kopf h1 { font-size: 26px; font-weight: normal; margin: 0; }
+.autor { position: absolute; right: 0; top: 30px; margin: 0; font-size: 15px; }
+
+.text { font-size: 15px; line-height: 1.45; margin: 0 0 4mm; }
+
+.reihe { display: grid; gap: 6mm 8mm; align-items: end; margin-bottom: 8mm; }
+/* Notenbilder: natürliche Breite, gleichmässig verteilt, oben bündig (das System steht in jedem Bild gleich hoch) */
+.reihe.nur-noten { display: flex; justify-content: space-around; align-items: flex-start; gap: 4mm; }
+.reihe.nur-noten .bild { flex: 0 1 auto; min-width: 0; }
+.bild { margin: 0; text-align: center; break-inside: avoid; }
+.bild .grafik svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.bild.griff .grafik svg { width: 100%; }
+.oben, .unten { font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-size: 12px; line-height: 1.25; }
+.oben { text-align: left; margin-bottom: 2mm; }
+.unten { margin-top: 1mm; }
+.kasten { display: inline-block; border: 1.5px solid #000; padding: 1px 10px; font-size: 15px; margin-bottom: 2mm; }
+
+.pfeile { margin: -6mm 0 8mm; }
+.pfeile svg { display: block; width: 100%; height: auto; }
+
+.linien span { display: block; height: 11mm; border-bottom: 1px solid #555; }
+.seitenumbruch { break-after: page; }
+
+.fuss { margin-top: auto; padding-top: 6mm; text-align: center; font-size: 11px; }
+.fehler { font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+.liste { font-size: 16px; line-height: 1.8; }
+
+@media print {
+    body { background: #fff; }
+    .knoepfe { display: none; }
+    .blatt { margin: 0; padding: 0; width: auto; min-height: 0; box-shadow: none; }
+    .hoch .blatt { min-height: 271mm; }
+    .quer .blatt { width: auto; min-height: 184mm; }
+    .reihe.nur-noten { margin-bottom: 3mm; }   /* Notenzeilen untereinander enger, damit 9–10 Zeilen auf A4 passen */
+    .kopf { margin-bottom: 5mm; }
+}
+
+/* Schmaler Bildschirm (iPhone): Blatt ohne Rand, Bilder dürfen schrumpfen */
+@media screen and (max-width: 820px) {
+    .blatt, .quer .blatt { width: auto; min-height: 0; padding: 16px; margin: 0; box-shadow: none; }
+    .autor { position: static; }
+}

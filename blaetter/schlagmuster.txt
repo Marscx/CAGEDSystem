@@ -1,0 +1,37 @@
+# Nachbau von Schlagmustertabelle.pdf (marcscheidegger.ch).
+# D = Daumen, zmr = Zeige-, Mittel-, Ringfinger, Z = Zeigefinger; x4/x8 = gedämpfter Schlag.
+titel: Schlagmuster
+autor: -
+format: hoch
+fuss: CC BY-NC-SA 4.0 Marc Scheidegger
+spalten: 4
+noten: s=rhythmus&m=4/4&breite=190&n=4,4,4,4&ende=|]&schlag=d,d,d,d&finger=D,D,D,D&zahl=1,2,3,4&text=ta,ta,ta,ta
+  kasten: Sm 1 (4/4)
+noten: s=rhythmus&breite=220&n=4,4,4,4&ende=|]&schlag=d,d,d,d&finger=D|,zmr|,D|,zmr|&zahl=1,2,3,4&text=ta,ta,ta,ta
+  kasten: Sm 2 (4/4)
+noten: s=rhythmus&m=3/4&breite=180&n=4,4,4&ende=|]&schlag=d,d,d&finger=D|,zmr|,zmr|&zahl=1,2,3&text=ta,ta,ta
+  kasten: Sm 3 (3/4)
+noten: s=rhythmus&m=4/4&breite=220&n=4,x4,4,x4&ende=|]&schlag=d,d,d,d&finger=D|,zmr|,D|,zmr|&zahl=1,2,3,4&text=ta,ta,ta,ta
+  kasten: Sm 4 (4/4)
+spalten: 3
+noten: s=rhythmus&breite=330&n=8_8,8_8,8_8,8_8&ende=|]&schlag=d,u,d,u,d,u,d,u&finger=Z,Z,Z,Z,Z,Z,Z,Z&zahl=1,und,2,und,3,und,4,und&text=ta,te,ta,te,ta,te,ta,te
+  kasten: Sm 5 (4/4)
+noten: s=rhythmus&breite=270&n=4,8_8,4,8_8&ende=|]&schlag=d,d,u,d,d,u&finger=Z,Z,Z,Z,Z,Z&zahl=1,2,und,3,4,und&text=ta,ta,te,ta,ta,te
+  kasten: Sm 6 (4/4)
+noten: s=rhythmus&m=3/4&breite=250&n=4,8_8,8_8&ende=|]&weiter=4/4&schlag=d,d,u,d,u&finger=Z,Z,Z,Z,Z&zahl=1,2,und,3,und&text=ta,ta,te,ta,te
+  kasten: Sm 7 (3/4)
+noten: s=rhythmus&m=4/4&breite=330&n=8_8,8_8,8_8,8_8&ende=|]&schlag=d,d,d,u,d,d,d,u&finger=Z,Z,Z,Z,Z,Z,Z,Z&zahl=1,und,2,und,3,und,4,und&text=ta,te,ta,te,ta,te,ta,te
+  kasten: Sm 8 (4/4)
+noten: s=rhythmus&breite=330&n=8_8,x8_8,8_8,x8_8&ende=|]&schlag=d,u,d,u,d,u,d,u&finger=Z,Z,Z,Z,Z,Z,Z,Z&zahl=1,und,2,und,3,und,4,und&text=ta,te,ta,te,ta,te,ta,te
+  kasten: Sm 9 (4/4)
+noten: s=rhythmus&breite=330&n=8_8,x8_8,8_8,x8_8&ende=|]&weiter=2/4&schlag=d,d,d,u,d,d,d,u&finger=Z,Z,Z,Z,Z,Z,Z,Z&zahl=1,und,2,und,3,und,4,und&text=ta,te,ta,te,ta,te,ta,te
+  kasten: Sm 10 (4/4)
+spalten: 4
+noten: s=rhythmus&m=2/4&breite=120&n=4,x4&ende=|]&schlag=d,d&finger=Z,Z&zahl=1,2&text=ta,ta
+  kasten: Sm 11 (2/4)
+noten: s=rhythmus&m=6/4&breite=360&n=4,8_8,4,4,8_8,4&ende=|]&schlag=d,d,u,d,d,d,u,d&finger=Z,Z,Z,Z,Z,Z,Z,Z&zahl=1,2,und,3,4,5,und,6&text=ta,ta,te,ti,ta,ta,te,ti
+  kasten: Sm 12 (6/4)
+noten: s=rhythmus&m=6/8&breite=240&n=8_8_8,8_8_8&ende=|]&schlag=d,u,u,d,u,u&finger=Z,Z,Z,Z,Z,Z&zahl=1,2,3,4,5,6&text=ta,te,ti,ta,te,ti
+  kasten: Sm 13 (6/8)
+noten: s=rhythmus&breite=130&n=4.,4.&ende=|]&schlag=d,d&finger=Z,Z&zahl=123,456&text=taaa,taaa
+  kasten: Sm 14 (6/8)

@@ -23,6 +23,8 @@
 //   schlag=ab,auf | d,u                        Schlagrichtung über den Noten (Ab- und Aufschlag)
 //   farbe=rot | blau | gruen | orange | violett | 3366cc   ganzes Bild farbig
 //   kopf=strich                                Schrägstriche statt Notenköpfe (Schlagmuster), auch mit s=violin: n=4,8_8
+//   x4, x8 (in n=, nur Rhythmus/Strich)        gedämpfter Schlag: Notenkopf als ×
+//   weiter=4/4                                 Taktart nach dem Schlussstrich (Hinweis aufs nächste Muster)
 //   ende=| | || | |] | 0                      Strich am Schluss (Standard |]  = Schlussstrich, bei Rhythmus |; 0 = keiner)
 //   abc=…                                      statt n= direkt in ABC-Schreibweise (für alles, was n= nicht kann)
 //   breite=200                                 Breite des Notensystems (Standard passend zur Anzahl Töne)
@@ -100,6 +102,7 @@ var NOTEN = (function () {
                 if (/^z$/i.test(p[0])) return beschriftung() + "z" + dauer(p[1]);
                 if (/^z\d/i.test(p[0])) return beschriftung() + "z" + dauer(p[0].slice(1));
                 if ((rhythmus || strich) && /^\d+\.?$/.test(p[0])) return beschriftung() + "B" + dauer(p[0]);
+                if ((rhythmus || strich) && /^x\d+\.?$/i.test(p[0])) return beschriftung() + "!style=x!B" + dauer(p[0].slice(1));
                 var toene = p[0].split(/[+\s]+/).map(ton);   // «+» kommt in der Adresse oft als Leerzeichen an
                 if (!toene.length || toene.some(function (t) { return !t; })) return "";
                 var abcToene = toene.map(function (t) {
@@ -118,6 +121,7 @@ var NOTEN = (function () {
             }).join(" ");
             var ende = q.get("ende") || (rhythmus ? "|" : "|]");
             if (ende !== "0") koerper += " " + ende;
+            if (/^\d+\/\d+$/.test(q.get("weiter") || "")) koerper += " [M:" + q.get("weiter") + "]";
         }
         // abcjs zeichnet bei «treble-8» die 8 unter den Schlüssel, verschiebt die Noten aber nicht;
         // darum oben schon eine Oktave höher geschrieben.

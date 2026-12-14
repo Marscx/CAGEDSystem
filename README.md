@@ -28,6 +28,18 @@ die Datei liegt auf diesem Server – es wird weiterhin nichts von fremden Serve
 Die Schlüssel (Violin-, Gitarren- und Bassschlüssel) haben die Form der SMuFL-Referenzschrift [Bravura](https://github.com/steinbergmedia/bravura)
 (© Steinberg, SIL Open Font License 1.1, `bibliothek/Bravura-LICENSE.txt`); die Umrisse stehen als Pfade in noten.js.
 Vorschau-SVGs: `cd werkzeug && npm install` (einmalig, jsdom), dann `node werkzeug/notenvorschau.js links.txt`.
+Gedämpfte Schläge: `x4`/`x8` in `n=` (Notenkopf ×); `weiter=4/4` setzt die nächste Taktart hinter den Schlussstrich.
+
+## Arbeitsblatt-Baukasten (Pilot)
+
+`blatt.html?b=name` zeigt `blaetter/name.txt` als A4-Arbeitsblatt (hoch oder quer), z. B. `blatt.html?b=schlagmuster`.
+Ein Blatt ist eine kurze Textdatei aus Bausteinen: `titel:`, `format:`, `text:`, `spalten:`, `griff:` (Schreibweise wie griff.html),
+`noten:` (wie noten.html) mit eingerückten `kasten:`/`oben:`/`unten:`-Beschriftungen, `pfeile: klammer 1-2, bogen 2-3`,
+`linien:`, `abstand:`, `seite`, `groesse:` und `fuss:`. Alle Bausteine sind oben in `blatt.js` erklärt.
+Gezeichnet wird mit demselben Code wie griff.html und noten.html. `blatt.html` ohne Parameter listet die Blätter aus `blaetter/liste.txt`.
+Auf dem Blatt: «Drucken / als PDF sichern» (Browser-Druck, A4) und «PDF herunterladen», falls `blaetter/pdf/name.pdf` existiert.
+PDFs erzeugen: `node werkzeug/blattpdf.js` (alle) oder `node werkzeug/blattpdf.js schlagmuster` (braucht Google Chrome).
+Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten-Wörterspiel (F A C E), nachgebaut nach den PDFs auf marcscheidegger.ch.
 
 ## Licence
 

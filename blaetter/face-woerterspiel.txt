@@ -1,0 +1,16 @@
+# Nachbau von FACEWörterspiel.pdf (marcscheidegger.ch).
+# Grossbuchstaben F A C E = Noten f' a' c'' e''; in Zeile 9 steht wie in der Vorlage ein f'' (oberste Linie).
+titel: Noten-Wörterspiel
+format: hoch
+fuss: CC BY-NC Marc Scheidegger
+groesse: 86
+spalten: 1
+noten: breite=640&abc=F4 A4 x4"_h" x4"_r" x4"_r" A4 x4"_d" x4"_s" A4 x4"_t" x4"_t" e4 x4"_l" |
+noten: breite=640&abc=x4"_S" c4 x4"_h" x4"_l" A4 x4"_r" A4 F4 F4 e4 x4"_n" x4"_l" A4 x4"_n" x4"_d" |
+noten: breite=640&abc=x4"_r" A4 x4"_s" e4 x4"_n" x4"_d" x4"_s" c4 x4"_h" x4"_n" e4 x4"_l" x4"_l" e4 x4"_r" x4"_L" e4 x4"_o" x4"_p" A4 x4"_r" x4"_d" |
+noten: breite=640&abc=F4 x4"_i" x4"_s" c4 x4"_h" e4 x4"_r" x4"_s" F4 x4"_r" x4"_i" x4"_t" x4"_z" F4 x4"_i" x4"_s" c4 x4"_h" x4"_t" F4 x4"_r" x4"_i" x4"_s" c4 x4"_h" e4 F4 x4"_i" x4"_s" c4 x4"_h" e4 |
+noten: breite=640&abc=F4 x4"_r" x4"_i" x4"_s" c4 x4"_h" e4 e4 x4"_r" x4"_d" x4"_b" e4 e4 x4"_r" x4"_t" x4"_o" x4"_r" x4"_t" e4 |
+noten: breite=640&abc=x4"_d" x4"_i" e4 e4 x4"_n" x4"_g" x4"_l" x4"_i" x4"_s" c4 x4"_h" e4 x4"_T" e4 e4 x4"_z" e4 x4"_i" x4"_t" x4"_h" e4 x4"_i" x4"_s" x4"_s" x4"_t" e4 A4 x4"_t" x4"_i" x4"_m" e4 z4 |
+noten: breite=640&abc=x4"_S" c4 x4"_h" x4"_n" e4 e4 x4"_b" A4 x4"_l" x4"_l" x4"_s" c4 x4"_h" x4"_l" A4 c4 x4"_h" x4"_t" |
+noten: breite=640&abc=x4"_s" c4 x4"_h" x4"_l" A4 F4 x4"_w" A4 x4"_n" x4"_d" e4 x4"_l" x4"_n" x4"_d" e4 x4"_S" e4 e4 x4"_l" x4"_ö" x4"_w" e4 x4"_n" x4"_m" x4"_ü" x4"_t" x4"_t" e4 x4"_r" |
+noten: breite=640&abc=A4 x4"_l" x4"_p" x4"_n" A4 c4 x4"_h" f4 x4"_r" x4"_s" e4 e4 x4"_s" c4 x4"_h" x4"_i" F4 F4 F4 A4 x4"_h" x4"_r" x4"_t" |]
