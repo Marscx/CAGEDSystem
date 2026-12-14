@@ -49,7 +49,8 @@ mit Akkordnamen (deutsch oder international), Stufen, Modus und Griffbildern in 
 Zwischendominanten (z. B. `67` = V7/IIm) werden erkannt: Töne ausserhalb der Dur-Tonleiter orange, der ersetzte Ton grau.
 «Link kopieren» gibt einen Link `blatt.html?kadenz=2m,57,1&ton=F&form=A`, der das ganze Blatt enthält (keine Datei nötig);
 «Bearbeiten» auf dem Blatt führt zurück zur Eingabe. Die Rechnung steht in `kadenz.js` (Schreibweise oben in der Datei).
-«MusicXML» lädt die Kadenz als Notendatei herunter (ein Takt je Akkord, Akkordsymbol, Stufe als Liedtext, Gitarrenschlüssel),
+«MusicXML» lädt die Kadenz als Notendatei herunter: Arpeggios aus den Akkordtönen der Griffbilder (auf und ab oder nur auf, Achtel,
+ein Takt je Akkord ohne sichtbare Taktart, Saite und Bund für TAB) oder Akkorde als Ganze; mit Akkordsymbol und Stufe als Liedtext,
 zum Weiterbearbeiten in Noteflight, MuseScore usw.; die Datei entsteht im Browser, es wird nichts hochgeladen.
 
 Vorlagen (`blatt.html?vorlage=251|362|736&form=…&ton=…`): die Griffbilder aus den Blättern «2m 5 1» (Formen A C D E G),

@@ -227,46 +227,97 @@ var KADENZ = (function () {
     var KIND = { "": "major", m: "minor", "7": "dominant", maj7: "major-seventh", m7: "minor-seventh",
                  m7b5: "half-diminished", "°": "diminished", "°7": "diminished-seventh" };
     function titelVon(q) { return /^titel: (.*)$/m.exec(quelle(q))[1]; }
+    // xml=akkorde: ein Takt je Akkord (Ganze). xml=auf / aufab (Standard): Arpeggio aus genau den Akkordtönen des Griffbilds,
+    // tiefster bis höchster Ton (und zurück) in Achteln mit Balken, ein Takt je Akkord, ohne sichtbare Taktart
+    // (damit alle Töne Platz haben), mit Saite und Bund für eine TAB-Zeile.
+    var MIDI_OFFEN = [64, 59, 55, 50, 45, 40];   // klingend; notiert eine Oktave höher
     function musicxml(q) {
-        var k = tonart(q.get("ton")), art = q.get("vorlage"), liste;
+        var k = tonart(q.get("ton")), art = q.get("vorlage"), modus = q.get("xml") || "aufab", liste;
         if (art && ART_VORLAGE[art]) {
             var formen = ART_VORLAGE[art].formen, form = formen.indexOf(q.get("form")) >= 0 ? q.get("form") : formen[0];
-            liste = (V[art] && V[art][form] ? V[art][form].bilder : []).filter(function (b) { return !/vermindert/.test(b.rolle); })
-                .map(function (b) { var a = akkord(b.rolle); a.roemV = ROEM_VORLAGE[b.rolle]; return a; });
+            var bilder = V[art] && V[art][form] ? V[art][form].bilder : [];
+            // gleiche Reihenfolge wie die Griffbilder im Blatt: Hauptakkorde, dann vermindert
+            liste = bilder.filter(function (b) { return !/vermindert/.test(b.rolle); }).concat(bilder.filter(function (b) { return /vermindert/.test(b.rolle); }))
+                .map(function (b) {
+                    if (!/vermindert/.test(b.rolle)) { var a = akkord(b.rolle); a.roemV = ROEM_VORLAGE[b.rolle]; return a; }
+                    var d = akkord(b.rolle.split(" ")[0]), terz = (d.stufe + 1) % 7;   // °7 auf der Terz der Dominante
+                    var v = akkord((mod(DUR[d.stufe - 1] + 4) === DUR[terz] ? "" : "#") + (terz + 1) + "°7");
+                    v.roemV = "vermindert";
+                    return v;
+                });
         } else liste = folge(q.get("kadenz"));
+        var griffe = quelle(q).split("\n").filter(function (z) { return /^griff: /.test(z); }).map(function (z) {
+            var t = /[?&]?t=([^&]*)/.exec(z.slice(7));
+            return t ? t[1].split(",").map(function (p) { var x = p.split("-"); return { s: +x[0], b: +x[1] }; }) : [];
+        });
         var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
         var quinten = [0, 2, 4, -1, 1, 3, 5][k.b] + 7 * k.v;
         if (quinten > 7) quinten -= 12; if (quinten < -7) quinten += 12;
         var vorz = [0, 0, 0, 0, 0, 0, 0];   // Vorzeichen der Tonart je Buchstabe (C D E F G A B)
         for (var i = 0; i < Math.abs(quinten); i++) vorz[quinten > 0 ? [3, 0, 4, 1, 5, 2, 6][i] : [6, 2, 5, 1, 4, 0, 3][i]] = quinten > 0 ? 1 : -1;
         var ZEICHEN = { "-2": "flat-flat", "-1": "flat", "0": "natural", "1": "sharp", "2": "double-sharp" };
-        var takte = liste.map(function (a, n) {
+        var nr = 0, takte = [];
+
+        function note(ton, dauer, typ, mitChord, lyric, balken) {
+            if (!ton) return "<note><rest/><duration>" + dauer + "</duration><voice>1</voice><type>" + typ + "</type></note>";
+            return "<note>" + (mitChord ? "<chord/>" : "") + "<pitch><step>" + BUCHST[ton.b] + "</step>" + (ton.alter ? "<alter>" + ton.alter + "</alter>" : "") +
+                "<octave>" + ton.o + "</octave></pitch><duration>" + dauer + "</duration><voice>1</voice><type>" + typ + "</type>" +
+                (ton.zeichen ? "<accidental>" + ZEICHEN[ton.alter] + "</accidental>" : "") + (balken ? "<beam number=\"1\">" + balken + "</beam>" : "") +
+                (ton.s ? "<notations><technical><string>" + ton.s + "</string><fret>" + ton.bund + "</fret></technical></notations>" : "") +
+                (lyric ? "<lyric><text>" + esc(lyric) + "</text></lyric>" : "") + "</note>";
+        }
+        function attribute(erster, achtel) {   // Taktart unsichtbar, passend zur Zahl der Achtel
+            return "<attributes>" + (erster ? "<divisions>2</divisions><key><fifths>" + quinten + "</fifths></key>" : "") +
+                '<time print-object="no"><beats>' + achtel + "</beats><beat-type>8</beat-type></time>" +
+                (erster ? "<clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>" : "") + "</attributes>";
+        }
+
+        liste.forEach(function (a, n) {
             var g = stufenton(k, a.stufe - 1, a.vz), gH = mod(BH[g.b] + g.v), be = beschriftung(a, k, "en");
-            // Akkordtöne eng über dem Grundton; Grundton notiert zwischen G3 und F#4 (Gitarre klingt eine Oktave tiefer)
-            var okt = gH >= 7 ? 3 : 4, vorher = -1;
-            var noten = ARTEN[a.art].map(function (iv, i) {
-                var b = (g.b + 2 * i) % 7, soll = mod(gH + iv), alter = mod(soll - BH[b] + 6) - 6;
-                var o = okt + Math.floor((g.b + 2 * i) / 7);
-                var wert = o * 12 + BH[b] + alter;
-                if (wert <= vorher) { o++; wert += 12; }
-                vorher = wert;
-                return "<note>" + (i ? "<chord/>" : "") + "<pitch><step>" + BUCHST[b] + "</step>" + (alter ? "<alter>" + alter + "</alter>" : "") +
-                    "<octave>" + o + "</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type>" +
-                    (alter !== vorz[b] ? "<accidental>" + ZEICHEN[alter] + "</accidental>" : "") +
-                    (i ? "" : "<lyric><text>" + esc(a.roemV || be.roem) + "</text></lyric>") + "</note>";
+            var buchst = {};   // Akkordton (Halbton über C) → Buchstabe und Vorzeichen
+            ARTEN[a.art].forEach(function (iv, i) { var b = (g.b + 2 * i) % 7, h = mod(gH + iv); buchst[h] = { b: b, alter: mod(h - BH[b] + 6) - 6 }; });
+            var harmonie = "<harmony><root><root-step>" + BUCHST[g.b] + "</root-step>" + (g.v ? "<root-alter>" + g.v + "</root-alter>" : "") +
+                '</root><kind text="' + esc(a.art) + '">' + KIND[a.art] + "</kind></harmony>";
+            var text = a.roemV || be.roem;
+            var gesehen = {};   // pro Takt: Vorzeichen schon gesetzt?
+            var schreib = function (midi, s, bund) {   // notierte Tonhöhe (klingend + 12)
+                var w = midi + 12, x = buchst[mod(w)], o = Math.round((w - x.alter - BH[x.b]) / 12) - 1;
+                var key = x.b + "/" + o, zeichen = gesehen[key] === undefined ? x.alter !== vorz[x.b] : gesehen[key] !== x.alter;
+                gesehen[key] = x.alter;
+                return { b: x.b, alter: x.alter, o: o, zeichen: zeichen, s: s, bund: bund };
+            };
+            if (modus === "akkorde") {
+                var okt = gH >= 7 ? 3 : 4, vorher = -1, toene = ARTEN[a.art].map(function (iv) {
+                    var m = (okt + 1) * 12 + gH + iv; while (m <= vorher) m += 12; vorher = m; return m;
+                });
+                takte.push({ achtel: 8, inhalt: harmonie + toene.map(function (m, i) { return note(schreib(m - 12), 8, "whole", i > 0, i ? "" : text); }).join("") });
+                return;
+            }
+            // Arpeggio: Akkordtöne des Griffbilds, nach Tonhöhe; gleiche Tonhöhe auf zwei Saiten nur einmal (tiefere Saite)
+            var pkte = (griffe[n] || []).map(function (p) { return { s: p.s, bund: p.b, m: MIDI_OFFEN[p.s - 1] + p.b }; })
+                .filter(function (p) { return a.toene.indexOf(mod(p.m - hoehe(k))) >= 0; })   // toene: Halbtöne über der Tonika
+                .sort(function (x, y) { return x.m - y.m || y.s - x.s; })
+                .filter(function (p, i, l) { return !i || l[i - 1].m !== p.m; });
+            var folgeT = pkte.slice();
+            if (modus !== "auf") folgeT = folgeT.concat(pkte.slice(0, -1).reverse());
+            gesehen = {};
+            var noten = folgeT.map(function (p, i) {   // Balken je vier Achtel
+                var ende = i === folgeT.length - 1 || i % 4 === 3, anfang = i % 4 === 0;
+                var balken = anfang && ende ? null : anfang ? "begin" : ende ? "end" : "continue";
+                return note(schreib(p.m, p.s, p.bund), 1, "eighth", false, i === 0 ? text : "", balken);
             });
-            return '<measure number="' + (n + 1) + '">' +
-                (n ? "" : "<attributes><divisions>1</divisions><key><fifths>" + quinten + "</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time>" +
-                          "<clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef></attributes>") +
-                "<harmony><root><root-step>" + BUCHST[g.b] + "</root-step>" + (g.v ? "<root-alter>" + g.v + "</root-alter>" : "") +
-                '</root><kind text="' + esc(a.art) + '">' + KIND[a.art] + "</kind></harmony>" + noten.join("") +
-                (n === liste.length - 1 ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : "") + "</measure>";
+            takte.push({ achtel: Math.max(1, folgeT.length), inhalt: harmonie + noten.join("") });
         });
+        var inhalt = takte.map(function (t, i) {
+            var neu = !i || t.achtel !== takte[i - 1].achtel;
+            return '<measure number="' + (i + 1) + '">' + (neu ? attribute(!i, t.achtel) : "") + t.inhalt +
+                (i === takte.length - 1 ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : "") + "</measure>";
+        }).join("");
         return '<?xml version="1.0" encoding="UTF-8"?>\n' +
             '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n' +
             '<score-partwise version="4.0"><work><work-title>' + esc(titelVon(q)) + "</work-title></work>" +
             "<identification><creator type=\"composer\">Marc Scheidegger</creator><rights>CC BY-NC-SA 4.0 Marc Scheidegger</rights></identification>" +
-            '<part-list><score-part id="P1"><part-name>Gitarre</part-name></score-part></part-list><part id="P1">' + takte.join("") + "</part></score-partwise>\n";
+            '<part-list><score-part id="P1"><part-name>Gitarre</part-name></score-part></part-list><part id="P1">' + inhalt + "</part></score-partwise>\n";
     }
 
     return { quelle: quelle, folge: folge, musicxml: musicxml, titel: titelVon, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,

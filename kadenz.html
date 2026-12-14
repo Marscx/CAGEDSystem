@@ -107,8 +107,15 @@
 				<button type="button" id="drucken">Drucken / PDF</button>
 				<button type="button" id="xml">MusicXML</button>
 			</div>
-			<p class="hinweis">MusicXML: ein Takt je Akkord mit Akkordsymbol und Stufe – zum Weiterbearbeiten in Noteflight,
-				MuseScore, Guitar Pro oder Finale (dort «Importieren» wählen).</p>
+			<label for="xml-art">MusicXML enthält</label>
+			<select id="xml-art">
+				<option value="aufab">Arpeggios auf und ab (wie in den Griffbildern)</option>
+				<option value="auf">Arpeggios nur aufwärts</option>
+				<option value="akkorde">Akkorde (Ganze)</option>
+			</select>
+			<p class="hinweis">Arpeggios: genau die Akkordtöne der Griffbilder vom tiefsten bis zum höchsten Ton, in Achteln mit Balken,
+				ein Takt je Akkord ohne sichtbare Taktart, mit Saite und Bund für eine TAB-Zeile. Zum Weiterbearbeiten in Noteflight,
+				MuseScore oder Guitar Pro («Importieren»).</p>
 			<p class="hinweis">Der Link enthält das ganze Blatt – er lässt sich in Moodle oder Eleno einfügen.
 				Über «Bearbeiten» auf dem Blatt kommst du wieder hierher.</p>
 		</form>
@@ -116,7 +123,7 @@
 	</div>
 	<p class="fuss"><a href="blatt.html">Alle Arbeitsblätter</a> · <a href="griff.html">Griffbild per Link</a> · Marc Scheidegger</p>
 	<script src="kadenz-vorlagen.js?v=1"></script>
-	<script src="kadenz.js?v=3"></script>
+	<script src="kadenz.js?v=4"></script>
 	<script>
 	(function () {
 		var $ = function (id) { return document.getElementById(id); };
@@ -226,6 +233,7 @@
 		});
 		$("xml").addEventListener("click", function () {   // Datei auf dem Gerät erzeugen, nichts wird hochgeladen
 			var q = new URLSearchParams(adresse());
+			q.set("xml", $("xml-art").value);
 			var datei = KADENZ.titel(q).replace(/[⁷]/g, "7").replace(/[^A-Za-z0-9äöüÄÖÜ#]+/g, "-").replace(/^-|-$/g, "") + ".xml";
 			var url = URL.createObjectURL(new Blob([KADENZ.musicxml(q)], { type: "application/vnd.recordare.musicxml+xml" }));
 			var a = document.createElement("a"); a.href = url; a.download = datei;
