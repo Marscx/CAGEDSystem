@@ -29,6 +29,9 @@
 		.zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 		.akkorde { margin-top: 6px; display: grid; gap: 6px; }
 		.akkorde .zeile { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 6px; align-items: center; font-size: .9rem; }
+		.akkorde .verm { grid-column: 2 / 4; display: flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 400; margin: -2px 0 4px; }
+		.akkorde .verm input, .vorlage-verm input { width: auto; margin: 0; }
+		.vorlage-verm { display: flex; align-items: center; gap: 8px; font-weight: 400; }
 		.akkorde .zeile b { font-weight: 600; }
 		.akkorde select { padding: 5px 6px; font-size: .85rem; }
 		.knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -70,9 +73,12 @@
 				<option value="">Eigene Stufen</option>
 				<option value="251">Vorlage: Dur-Kadenz 2m 5⁷ 1</option>
 				<option value="362">Vorlage: 3m7b5 6⁷ 2m (Zwischendominante)</option>
-				<option value="736">Vorlage: Mollkadenz 7m7b5 3⁷ 6m mit vermindert</option>
+				<option value="736">Vorlage: Mollkadenz 7m7b5 3⁷ 6m</option>
 			</select>
-			<p class="hinweis" id="vorlage-hinweis" hidden>Griffbilder genau wie in deinen Blättern, in die gewählte Tonart verschoben.</p>
+			<div id="vorlage-hinweis" hidden>
+				<p class="hinweis">Griffbilder genau wie in deinen Blättern, in die gewählte Tonart verschoben.</p>
+				<label class="vorlage-verm"><input type="checkbox" id="verm"> Dominante mit verminderten Tönen (7b9)</label>
+			</div>
 
 			<div id="eigene">
 			<label for="kadenz">Stufen</label>
@@ -80,7 +86,7 @@
 			<p class="hinweis">Stufe der Dur-Tonleiter und dahinter die Art, mit Leerzeichen getrennt:
 				nichts = Dur, <code>m</code> = Moll, <code>7</code> = Dominantsept, <code>maj7</code>, <code>m7</code>, <code>m7b5</code>, <code>°</code>, <code>°7</code>.
 				Davor <code>b</code> oder <code>#</code> für Stufen ausserhalb der Tonleiter (<code>b7</code>).
-				Zwischendominanten: <code>67 2m</code>, <code>37 6m</code>, <code>17 4</code>. Töne ausserhalb der Tonleiter werden orange, der ersetzte Ton grau.</p>
+				Zwischendominanten: <code>67 2m</code>, <code>37 6m</code>, <code>17 4</code>; mit verminderten Tönen <code>37b9</code> (oder Häkchen «vermindert» bei den Farben). Töne ausserhalb der Tonleiter werden orange, der ersetzte Ton grau.</p>
 			</div>
 
 			<div class="zwei">
@@ -175,7 +181,7 @@
 		</ul>
 	</footer>
 	<script src="kadenz-vorlagen.js?v=1"></script>
-	<script src="kadenz.js?v=5"></script>
+	<script src="kadenz.js?v=6"></script>
 	<script>
 	(function () {
 		var $ = function (id) { return document.getElementById(id); };
@@ -202,6 +208,7 @@
 		}
 		["ton", "namen", "skala", "titel"].forEach(function (k) { if (q.get(k) !== null) $(k).value = q.get(k); });
 		if (q.get("vorlage")) $("art").value = q.get("vorlage");
+		$("verm").checked = q.get("verm") === "1";
 		formen();
 		if (q.get("form")) $("form-wahl").value = q.get("vorlage") ? q.get("form") : q.get("form").toUpperCase();
 		if (q.get("pfeile") !== null) $("pfeile").value = q.get("pfeile");
@@ -229,7 +236,21 @@
 				var s1 = farbwahl(vorher ? vorher.f : ausLink ? ausLink[0] : a.farbe), s2 = farbwahl(vorher ? vorher.f7 : ausLink ? ausLink[1] : a.farbe7);
 				s1.setAttribute("aria-label", b.akkord + ": Farbe der Akkordtöne"); s2.setAttribute("aria-label", b.akkord + ": Farbe der Septime");
 				if (!a.sieben) s2.disabled = true;
-				z.appendChild(s1); z.appendChild(s2); box.appendChild(z);
+				if (a.verm) s2.setAttribute("aria-label", b.akkord + ": Farbe der verminderten Töne");
+				z.appendChild(s1); z.appendChild(s2);
+				if (/^7/.test(a.art)) {   // Dominante: wahlweise mit verminderten Tönen (Stufe 7 ↔ 7b9 im Eingabefeld)
+					var v = document.createElement("label"); v.className = "verm";
+					v.innerHTML = '<input type="checkbox"' + (a.verm ? " checked" : "") + '> vermindert (' + KADENZ.beschriftung(KADENZ.akkord(a.eingabe.replace(/7(b9|v)?$/, "7b9")), k, $("namen").value).modus.split(" ")[0] + ")";
+					v.firstChild.addEventListener("change", function (e) {
+						e.stopPropagation();
+						var teile = $("kadenz").value.trim().split(/[\s,;]+/);
+						teile[i] = this.checked ? teile[i].replace(/7$/, "7b9") : teile[i].replace(/7(b9|v)$/i, "7");
+						$("kadenz").value = teile.join(" ");
+						aktualisieren(true);
+					});
+					z.appendChild(v);
+				}
+				box.appendChild(z);
 			});
 			farbenAusLink = {};
 		}
@@ -244,7 +265,8 @@
 				return t;
 			});
 			var p = new URLSearchParams();
-			if ($("art").value) p.set("vorlage", $("art").value); else p.set("kadenz", teile.join(","));
+			if ($("art").value) { p.set("vorlage", $("art").value); if ($("verm").checked) p.set("verm", "1"); }
+			else p.set("kadenz", teile.join(","));
 			p.set("ton", $("ton").value);
 			p.set("form", $("form-wahl").value);
 			if ($("namen").value !== "de") p.set("namen", $("namen").value);

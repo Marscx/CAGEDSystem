@@ -47,6 +47,8 @@ Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten
 `m7`, `m7b5`, `°`, `°7`, davor `b`/`#` möglich), Tonart und Form (A C D E G) wählen – daraus entsteht ein A4-Blatt
 mit Akkordnamen (deutsch oder international), Stufen, Modus und Griffbildern in der richtigen Lage, Farben je Akkord wählbar.
 Zwischendominanten (z. B. `67` = V7/IIm) werden erkannt: Töne ausserhalb der Dur-Tonleiter orange, der ersetzte Ton grau.
+Jede Dominante lässt sich mit verminderten Tönen zeigen (`37b9` oder Häkchen «vermindert»; bei Vorlagen `verm=1`): Grundton rot
+mit Ring, verminderter Akkord auf der Terz (3 5 7 b9) türkis, Zahlen ab dem Grundton der Dominante – wie im Blatt «7m7b5 3 6m».
 «Link kopieren» gibt einen Link `blatt.html?kadenz=2m,57,1&ton=F&form=A`, der das ganze Blatt enthält (keine Datei nötig);
 «Bearbeiten» auf dem Blatt führt zurück zur Eingabe. Die Rechnung steht in `kadenz.js` (Schreibweise oben in der Datei).
 «MusicXML» lädt die Kadenz als Notendatei herunter: Arpeggios aus den Akkordtönen der Griffbilder (auf und ab oder nur auf, Achtel,
@@ -55,7 +57,7 @@ zum Weiterbearbeiten in Noteflight, MuseScore usw.; die Datei entsteht im Browse
 «In iReal Pro öffnen» ist ein Link `irealbook://…` (Protokoll von irealpro.com): legt die Kadenz als Song zum Mitspielen an (ein Takt je Akkord, wiederholt).
 
 Vorlagen (`blatt.html?vorlage=251|362|736&form=…&ton=…`): die Griffbilder aus den Blättern «2m 5 1» (Formen A C D E G),
-«3m7b5 67 2m» (A D E) und «7m7b5 3 6m» mit verminderten Tönen (Am Cm Dm Em Gm), genau wie im Blatt, in jede Tonart verschoben.
+«3m7b5 67 2m» (A D E) und «7m7b5 3 6m» (Am Cm Dm Em Gm; das verminderte Bild erscheint mit der Option «vermindert» anstelle der Dominante), genau wie im Blatt, in jede Tonart verschoben.
 Sie stehen in `kadenz-vorlagen.js` (aus den PDFs auf marcscheidegger.ch ausgelesen). Die Tonleiter-Muster der eigenen Stufen
 sind die I-Griffbilder der 2-5-1-Blätter.
 
