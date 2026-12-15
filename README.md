@@ -70,7 +70,10 @@ Nach den PDFs auf marcscheidegger.ch:
 - `barre`: «CAGED Barré Akkorde» – Formen × Dur, Dur 7, Moll, Moll 7 (+ F-Form); `ton=frei` = verschiebbare Formen wie im Blatt.
 - `system`: «CAGED Gitarrenlogik / Fingersatz-System» – je Form Tonleiter und Arpeggios I–VII (Muster aus den 2-5-1-Vorlagen).
 - `diagonal`: «Pentatonik diagonaler Fingersatz» – `start=6` (Zentrum C-Form) oder `start=5` (Zentrum G-Form), ganzer Hals.
-Dazu MusicXML (Tonleitern/Arpeggios auf und ab mit TAB, Griffe als Akkorde) und ein iReal-Pro-Playalong.
+- `akkorde`: Akkordtabellen nach «CAGED Akkorde I. Lage» (`sammlung=lage1`, Fingersatz aus «Die Akkorde der 1. Lage» mit `zahlen=finger`),
+  «Mini Akkorde» (`mini`), «Die Erweiterten Akkorde» (`erweitert`), «Ukulele Akkorde» (`ukulele`) oder eigene Liste `akkorde=C,G,Am,F` (`i=ukulele`).
+Dazu MusicXML (Tonleitern/Arpeggios auf und ab mit TAB, Griffe als Akkorde) und ein iReal-Pro-Playalong (Akkordtabelle: alle Akkorde nacheinander).
+`groesse: N` im Blatt verkleinert auch Griffbilder (lange Akkordtabellen passen so auf eine Seite).
 
 ## Licence
 

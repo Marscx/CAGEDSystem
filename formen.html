@@ -10,6 +10,7 @@
 	<link rel="icon" href="favicon.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="marke.css?v=7">
 	<style>
+		[hidden] { display: none !important; }
 		/* Eingabe links, Vorschau (A4 quer, verkleinert) rechts; auf dem iPad hochkant untereinander */
 		* { box-sizing: border-box; }
 		body { margin: 0; background: #e9ecf2; color: #0b1220; font-family: var(--ms-font); }
@@ -67,7 +68,7 @@
 	<div class="tool-head">
 		<span class="kicker">Übe-Tool</span>
 		<h1>Formen-Blatt</h1>
-		<p>Die CAGED-Formen in jeder Tonart: Orientierung, Powerchords, Barré-Akkorde, Fingersatz-System mit Arpeggios und diagonaler Fingersatz – als Arbeitsblatt, als MusicXML (Noteflight, MuseScore, Guitar Pro) oder als Playalong in iReal Pro.</p>
+		<p>Die CAGED-Formen in jeder Tonart: Orientierung, Powerchords, Barré-Akkorde, Fingersatz-System mit Arpeggios, diagonaler Fingersatz und Akkordtabellen – als Arbeitsblatt, als MusicXML (Noteflight, MuseScore, Guitar Pro) oder als Playalong in iReal Pro.</p>
 	</div>
 	<main class="seite">
 		<form class="eingabe" id="form" autocomplete="off">
@@ -79,11 +80,35 @@
 				<option value="barre">Barré-Akkorde (Dur, Dur 7, Moll, Moll 7)</option>
 				<option value="system">Fingersatz-System: Tonleiter und Arpeggios I–VII</option>
 				<option value="diagonal">Diagonaler Fingersatz über den ganzen Hals</option>
+				<option value="akkorde">Akkordtabelle (1. Lage, Mini, erweitert, Ukulele, eigene Liste)</option>
 			</select>
 			<p class="hinweis" id="art-hinweis"></p>
 
+			<div id="opt-akkorde">
+				<label for="sammlung">Akkorde</label>
+				<select id="sammlung">
+					<option value="lage1">Die Akkorde der I. Lage (Dur, Dur 7, Moll, Moll 7)</option>
+					<option value="mini">Mini-Akkorde (nur hohe Saiten)</option>
+					<option value="erweitert">Die erweiterten Akkorde (maj7, 7, m7, m7b5)</option>
+					<option value="ukulele">Ukulele-Akkorde</option>
+					<option value="">Eigene Liste …</option>
+				</select>
+				<div id="opt-liste">
+					<label for="akkorde">Akkordnamen</label>
+					<input id="akkorde" value="C G Am F" spellcheck="false">
+					<label for="instrument">Instrument</label>
+					<select id="instrument">
+						<option value="gitarre">Gitarre</option>
+						<option value="ukulele">Ukulele</option>
+					</select>
+					<p class="hinweis">Mit Leerzeichen getrennt, z. B. <code>C G Am F H7 Dmaj7</code>. Arten: nichts, <code>m</code>, <code>7</code>, <code>m7</code>, <code>maj7</code>, <code>m7b5</code>.
+						Es gibt die Griffe aus deinen Blättern (1. Lage, erweitert, Mini bzw. Ukulele).</p>
+				</div>
+			</div>
+			<div id="opt-ton">
 			<label for="ton">Tonart</label>
 			<select id="ton"></select>
+			</div>
 
 			<div id="opt-formen">
 				<label>Formen</label>
@@ -116,6 +141,7 @@
 						<option value="stufe">Stufe der Tonart</option>
 						<option value="akkord">Intervall zum Akkord</option>
 						<option value="ton">Tonname</option>
+						<option value="finger">Fingersatz (1. Lage)</option>
 					</select>
 				</div>
 				<div id="opt-rest">
@@ -157,7 +183,7 @@
 				</div>
 			</div>
 			<p class="hinweis" id="ireal-hinweis"></p>
-			<p class="hinweis">MusicXML: Tonleitern und Arpeggios auf und ab in Achteln (Griffe als Akkorde), mit Saite und Bund für eine TAB-Zeile –
+			<p class="hinweis" id="xml-hinweis">MusicXML: Tonleitern und Arpeggios auf und ab in Achteln (Griffe als Akkorde), mit Saite und Bund für eine TAB-Zeile –
 				zum Weiterbearbeiten in Noteflight, MuseScore oder Guitar Pro («Importieren»).</p>
 			<p class="hinweis">Der Link enthält das ganze Blatt – er lässt sich in Moodle oder Eleno einfügen.
 				Über «Bearbeiten» auf dem Blatt kommst du wieder hierher.</p>
@@ -175,7 +201,7 @@
 	</footer>
 	<script src="kadenz-vorlagen.js?v=1"></script>
 	<script src="kadenz.js?v=7"></script>
-	<script src="formen.js?v=1"></script>
+	<script src="formen.js?v=3"></script>
 	<script>
 	(function () {
 		var $ = function (id) { return document.getElementById(id); };
@@ -184,12 +210,14 @@
 			power: "Dieselben Saiten, dazu der Powerchord der Form an seinem Platz in der Tonart (Griffe aus deinem Blatt).",
 			barre: "Die Griffe aus deiner Tabelle. Tonart «frei»: verschiebbare Formen ohne Lage wie im Blatt; sonst an ihrem Bund in der Tonart (C in C = offener C-Akkord).",
 			system: "Je Form eine Spalte: Tonleiter (Pentatonik hellblau, 4 grün, 7 rot, Grundton mit Ring) und die Arpeggios der Stufen (Tonika blau, Subdominante grün, Dominante rot, VII gelb).",
+			akkorde: "Die Griffe aus deinen Blättern als Tabelle – Grundton mit Ring, leere Saiten weiss, × = nicht spielen. Wahlweise mit Fingersatz (I. Lage), Intervallen oder Tonnamen in den Punkten.",
 			diagonal: "Der diagonale Weg über den ganzen Hals: auf einer Saite 7 1 2 3 4, auf der nächsten 4 5 6 7 – die übrigen Töne der Tonart weiss. In Fis (Start E-Saite) bzw. Cis (Start A-Saite) wie deine Blätter."
 		};
 		var IREAL = {
 			orientierung: "Playalong: Imaj7 – IVmaj7, je zwei Takte, wiederholt.", power: "Playalong: I5 IV5 V5 I5 (Powerchords).",
 			barre: "Playalong: die gewählten Akkorde auf dem Grundton, je ein Takt.", system: "Playalong: die Stufen der gewählten Zeilen, je ein Takt – zum Üben der Arpeggios.",
-			diagonal: "Playalong: Imaj7 – IVmaj7, je zwei Takte, wiederholt."
+			diagonal: "Playalong: Imaj7 – IVmaj7, je zwei Takte, wiederholt.",
+			akkorde: "Playalong: alle Akkorde der Tabelle nacheinander, je ein Takt – zum Üben der Akkordwechsel."
 		};
 		var TONARTEN = [["C", "C"], ["G", "G"], ["D", "D"], ["A", "A"], ["E", "E"], ["H", "H / B"], ["Fis", "Fis / F#"], ["Ges", "Ges / Gb"],
 			["Des", "Des / Db"], ["Cis", "Cis / C#"], ["As", "As / Ab"], ["Es", "Es / Eb"], ["B", "B / Bb"], ["F", "F"]];
@@ -216,8 +244,14 @@
 			$("opt-leiter").hidden = art !== "system" && art !== "diagonal";
 			$("opt-rest").hidden = art !== "system" && art !== "diagonal";
 			$("opt-zahlen").hidden = art === "orientierung";
-			$("opt-formen").hidden = art === "diagonal";
+			$("opt-formen").hidden = art === "diagonal" || art === "akkorde";
+			$("opt-akkorde").hidden = art !== "akkorde";
+			$("opt-ton").hidden = art === "akkorde";
+			$("opt-liste").hidden = $("sammlung").value !== "";
 			$("art-hinweis").textContent = HINWEIS[art];
+			$("xml-hinweis").textContent = (art === "akkorde" ? "MusicXML: jeder Akkord als Griff (ganze Note) mit Akkordsymbol" :
+				"MusicXML: Tonleitern und Arpeggios auf und ab in Achteln (Griffe als Akkorde)") +
+				", mit Saite und Bund für eine TAB-Zeile – zum Weiterbearbeiten in Noteflight, MuseScore oder Guitar Pro («Importieren»).";
 			$("ireal-hinweis").textContent = IREAL[art];
 			if (art === "barre") { if (!frei.parentNode) $("ton").add(frei, 0); }
 			else if (frei.parentNode) { if ($("ton").value === "frei") $("ton").value = "C"; frei.remove(); }
@@ -229,6 +263,7 @@
 		var q = new URLSearchParams(location.search);
 		if (q.get("formen") && FORMEN.BLAETTER[q.get("formen")]) $("art").value = q.get("formen");
 		zeigen();
+		if (q.get("formen") === "akkorde") { $("sammlung").value = q.get("sammlung") || (q.get("akkorde") ? "" : "lage1"); if (q.get("akkorde")) $("akkorde").value = q.get("akkorde").split(",").join(" "); if (q.get("i")) $("instrument").value = q.get("i"); zeigen(); }
 		["ton", "namen", "zahlen", "rest", "start", "titel"].forEach(function (k) { if (q.get(k) !== null) $(k).value = q.get(k); });
 		if (q.get("form")) setzen("form", q.get("form").split(","));
 		if (q.get("zeilen")) setzen("zeile", q.get("zeilen").split(","));
@@ -240,9 +275,12 @@
 		function adresse() {
 			var art = $("art").value, p = new URLSearchParams();
 			p.set("formen", art);
-			p.set("ton", $("ton").value);
+			if (art === "akkorde") {
+				if ($("sammlung").value) p.set("sammlung", $("sammlung").value);
+				else { p.set("akkorde", $("akkorde").value.trim().split(/[\s,;]+/).join(",")); if ($("instrument").value === "ukulele") p.set("i", "ukulele"); }
+			} else p.set("ton", $("ton").value);
 			var f = gewaehlt("form");
-			if (art !== "diagonal" && f.length && f.length < 5) p.set("form", f.join(","));
+			if (art !== "diagonal" && art !== "akkorde" && f.length && f.length < 5) p.set("form", f.join(","));
 			if (art === "system") {
 				var z = gewaehlt("zeile");
 				if (z.length && z.length < 8) p.set("zeilen", z.join(","));
@@ -275,7 +313,7 @@
 			box.style.height = Math.ceil(h * f) + "px";
 		}
 		$("form").addEventListener("input", aktualisieren);
-		$("form").addEventListener("change", function (e) { if (e.target.id === "art") zeigen(); aktualisieren(); });
+		$("form").addEventListener("change", function (e) { if (e.target.id === "art" || e.target.id === "sammlung") zeigen(); aktualisieren(); });
 		$("form").addEventListener("submit", function (e) { e.preventDefault(); });
 		window.addEventListener("resize", einpassen);
 		$("link").addEventListener("click", function () {

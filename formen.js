@@ -13,6 +13,9 @@
 //   formen=system         «CAGED Gitarrenlogik / Fingersatz-System»: je Form eine Spalte mit der Tonleiter
 //                         (Pentatonik hellblau, 4 grün, 7 rot, Grundton mit Ring) und den Arpeggios der Stufen
 //                         I–VII (Tonika blau, Subdominante grün, Dominante rot, VII gelb, wie im Blatt).
+//   formen=akkorde        Akkordtabellen: sammlung=lage1 («CAGED Akkorde I. Lage», Finger aus «Die Akkorde der 1. Lage»),
+//                         mini («Mini Akkorde»), erweitert («Die Erweiterten Akkorde»), ukulele («Ukulele Akkorde»)
+//                         oder eigene Liste akkorde=C,G,Am,F (i=ukulele für Ukulele); zahlen=finger für den Fingersatz.
 //   formen=diagonal       «Pentatonik diagonaler Fingersatz»: ganzer Hals, der diagonale Weg farbig,
 //                         die übrigen Töne der Tonart weiss. start=6 (Zentrum C-Form) oder start=5 (Zentrum G-Form).
 // Gemeinsam: ton=C (Dur-Tonart), form=C,A,G,E,D (Auswahl und Reihenfolge), namen=de|en,
@@ -33,7 +36,8 @@ var FORMEN = (function () {
         power: { name: "Powerchords in den CAGED-Formen", format: "quer" },
         barre: { name: "CAGED Barré-Akkorde", format: "hoch" },
         system: { name: "CAGED Fingersatz-System", format: "hoch" },
-        diagonal: { name: "Diagonaler Fingersatz", format: "quer" }
+        diagonal: { name: "Diagonaler Fingersatz", format: "quer" },
+        akkorde: { name: "Akkordtabelle", format: "hoch" }
     };
     var ORIENT = { C: 2, A: 5, G: 3, E: 6, D: 4 };   // Saite des Grundtons je Form (wie im Blatt)
     var FUNKTION = ["akk", "gleit", "leit", "gleit", "leit", "akk", "gelb"];   // Farbe der Stufen I–VII
@@ -55,6 +59,51 @@ var FORMEN = (function () {
         dur: { text: "", spalte: "Dur", kind: "major", ireal: "" }, "7": { text: "7", spalte: "Dur 7", kind: "dominant", ireal: "7" },
         m: { text: "m", spalte: "Moll", kind: "minor", ireal: "-" }, m7: { text: "m7", spalte: "Moll 7", kind: "minor-seventh", ireal: "-7" }
     };
+    // ---------- Akkordtabellen (Griffe aus Marcs Blättern «CAGED Akkorde I. Lage», «Mini Akkorde»,
+    // «Die Erweiterten Akkorde», «Ukulele Akkorde»; Fingersätze aus «Die Akkorde der 1. Lage»).
+    // Je Griff: Grundton (deutsch), Art, Griff wie im Songbook (tiefste Saite zuerst), Finger (optional, gleiche Reihenfolge).
+    // null = leeres Feld in der Tabelle (wie im Blatt).
+    var SAMMLUNG = {
+        lage1: { name: "Die Akkorde der I. Lage", spalten: ["Dur", "Dur 7", "Moll", "Moll 7"], dicht: true, griffe: [
+            ["C", "", "x32010", "x32x1x"], ["C", "7", "x32310", "x3241x"], null, null,
+            ["A", "", "x02220", "xx123x"], ["A", "7", "x02020", "xx1x2x"], ["A", "m", "x02210", "xx231x"], ["A", "m7", "x02010", "xx2x1x"],
+            ["G", "", "320003", "21xxx3"], ["G", "7", "320001", "32xxx1"], null, null,
+            ["E", "", "022100", "x231xx"], ["E", "7", "020100", "x2x1xx"], ["E", "m", "022000", "x12xxx"], ["E", "m7", "020000", "x1xxxx"],
+            ["D", "", "xx0232", "xxx132"], ["D", "7", "xx0212", "xxx213"], ["D", "m", "xx0231", "xxx231"], ["D", "m7", "xx0211", "xxx211"],
+            ["F", "", "xx3211", "xx3211"], null, null, null,
+            null, ["H", "7", "x21202", "x213x4"], null, ["H", "m7", "x20202", "x1x2x3"]] },
+        mini: { name: "Mini-Akkorde", spalten: ["", "", ""], griffe: [
+            ["C", "", "xxx010"], null, null,
+            ["A", "", "xxx220"], ["A", "m", "xxx210"], ["A", "7", "xxx020"],
+            ["G", "", "xxx003"], null, ["G", "7", "xxx001"],
+            ["E", "", "xxx100"], ["E", "m", "xxx000"], ["E", "7", "xxx130"],
+            ["D", "", "xxx232"], ["D", "m", "xxx231"], ["D", "7", "xxx212"],
+            ["F", "", "xxx211"], ["H", "7", "xxx202"], ["H", "m", "xxx432"],
+            ["Fis", "m", "xxx222"]] },
+        erweitert: { name: "Die erweiterten Akkorde", spalten: ["maj7", "7", "m7", "m7b5"], griffe: [
+            ["C", "maj7", "x32000"], ["C", "7", "x32310"], null, null,
+            ["A", "maj7", "x02120"], ["A", "7", "x02020"], ["A", "m7", "x02010"], ["A", "m7b5", "x01013"],
+            ["G", "maj7", "xx0002"], ["G", "7", "320001"], null, ["G", "m7b5", "3x332x"],
+            null, ["E", "7", "020100"], ["E", "m7", "020000"], null,
+            ["D", "maj7", "xx0222"], ["D", "7", "xx0212"], ["D", "m7", "xx0211"], ["D", "m7b5", "xx0111"],
+            ["F", "maj7", "xx3210"], null, null, null] },
+        ukulele: { name: "Ukulele-Akkorde", instrument: "ukulele", spalten: ["", "", ""], griffe: [
+            ["C", "", "0003"], null, ["C", "7", "0001"],
+            ["A", "", "2100"], ["A", "m", "2000"], ["A", "7", "0100"],
+            ["G", "", "0232"], ["G", "m", "0231"], ["G", "7", "0212"],
+            ["E", "", "4442"], ["E", "m", "4432"], ["E", "7", "1202"],
+            ["D", "", "2220"], ["D", "m", "2210"], ["D", "7", "2020"],
+            ["F", "", "2010"], null, null,
+            ["B", "", "3211"], null, null,
+            ["H", "7", "4320"], null, null] }
+    };
+    var AKK_ART = {
+        "": { iv: [0, 4, 7], kind: "major", ireal: "" }, "7": { iv: [0, 4, 7, 10], kind: "dominant", ireal: "7" },
+        m: { iv: [0, 3, 7], kind: "minor", ireal: "-" }, m7: { iv: [0, 3, 7, 10], kind: "minor-seventh", ireal: "-7" },
+        maj7: { iv: [0, 4, 7, 11], kind: "major-seventh", ireal: "^7" }, m7b5: { iv: [0, 3, 6, 10], kind: "half-diminished", ireal: "h7" }
+    };
+    var UKE_OFFEN = [9, 4, 0, 7], UKE_MIDI = [69, 64, 60, 67];   // Saiten 1–4 (A E C G), G hoch
+
     var INTERVALL = { 0: "1", 1: "b9", 2: "9", 3: "b3", 4: "3", 5: "4", 6: "b5", 7: "5", 8: "#5", 9: "6", 10: "b7", 11: "7" };
 
     function mod(a) { return ((a % 12) + 12) % 12; }
@@ -66,10 +115,12 @@ var FORMEN = (function () {
         return {
             art: BLAETTER[q.get("formen")] ? q.get("formen") : "orientierung", k: k || K.tonart("C"), frei: !k,
             formen: formen.length ? formen : REIHE.slice(), sprache: q.get("namen") === "en" ? "en" : "de",
-            zahlen: wahl("zahlen", ["aus", "stufe", "akkord", "ton"], "aus"), rest: wahl("rest", ["leer", "zahl", "aus"], "leer"),
+            zahlen: wahl("zahlen", ["aus", "stufe", "akkord", "ton", "finger"], "aus"), rest: wahl("rest", ["leer", "zahl", "aus"], "leer"),
             penta: q.get("leiter") === "penta", sept: q.get("sept") === "1", start: q.get("start") === "5" ? 5 : 6,
             arten: (q.get("arten") || "dur,7,m,m7").split(",").filter(function (a) { return ARTEN[a]; }),
             zeilen: (q.get("zeilen") || "0,1,2,3,4,5,6,7").split(",").map(Number).filter(function (z) { return z >= 0 && z <= 7; }),
+            sammlung: SAMMLUNG[q.get("sammlung")] ? q.get("sammlung") : q.get("akkorde") ? "" : "lage1",
+            liste: q.get("akkorde") || "", instrument: q.get("i") === "ukulele" ? "ukulele" : "gitarre",
             titel: q.get("titel")
         };
     }
@@ -292,10 +343,72 @@ var FORMEN = (function () {
         };
     }
 
+    // ---------- Akkordtabelle: Sammlung aus Marcs Blättern oder eigene Liste (akkorde=C,G,Am,F) ----------
+    function akkordName(g, e) { return K.name(K.tonart(g[0]), e.sprache) + g[1]; }
+    // Akkordname lesen: deutsch (H, B = b, Fis, Es) oder international (B = h, Bb, F#)
+    function akkordLesen(text, sprache) {
+        var m = /^([A-Ha-h])(is|es|s|#|b)?(maj7|m7b5|m7|m|7)?$/.exec(text.trim().replace("♯", "#").replace("♭", "b"));
+        if (!m) return null;
+        var g = m[1].toUpperCase(), vz = m[2] || "";
+        if (sprache === "en" && g === "B" && !vz) g = "H";
+        if (sprache === "en" && g === "B" && vz === "b") { g = "B"; vz = ""; }
+        var t = K.tonart(g === "H" || g === "B" ? (g + (vz === "#" ? "is" : "")) : g + (vz === "#" ? "is" : vz === "b" ? (g === "E" || g === "A" ? "s" : "es") : vz));
+        return { h: K.hoehe(t), art: m[3] || "" };
+    }
+    function griffbild(g, e, instrument) {
+        var uke = instrument === "ukulele", offen = uke ? UKE_OFFEN : OFFEN, midi0 = uke ? UKE_MIDI : MIDI_OFFEN, n = offen.length;
+        var ton = K.tonart(g[0]), wurzel = K.hoehe(ton), pk = [], stumm = [];
+        g[2].split("").forEach(function (z, i) {
+            var s = n - i, f = g[3] ? g[3].charAt(i) : "";
+            if (z === "x") { stumm.push(s); return; }
+            var b = +z, h = mod(offen[s - 1] + b - wurzel);
+            var text = e.zahlen === "finger" ? (/[1-4]/.test(f) ? f : "") : e.zahlen === "akkord" || e.zahlen === "stufe" ? INTERVALL[h] :
+                e.zahlen === "ton" ? K.name(tonVon(ton, h), e.sprache) : "";
+            pk.push({ s: s, b: b, farbe: b === 0 ? "o" : "akk", ring: h === 0, h: h, text: text, midi: midi0[s - 1] + b, ton: ton });
+        });
+        var alle = pk.concat(stumm.map(function (s) { return { s: s, b: 0, farbe: "x" }; }));
+        var hoch = Math.max.apply(null, pk.map(function (p) { return p.b; }).concat([0]));
+        return {
+            abfrage: "i=" + (uke ? "ukulele" : "gitarre") + "&ab=1&buende=" + Math.max(4, hoch) + "&t=" + alle.map(t).join(","),
+            oben: akkordName(g, e), punkte: pk, akkord: pk, uke: uke,
+            harmonie: { ton: ton, kind: AKK_ART[g[1]].kind, text: g[1] }, ireal: K.name(ton, "en") + AKK_ART[g[1]].ireal
+        };
+    }
+    function akkorde(e) {
+        var bilder = [], sm = SAMMLUNG[e.sammlung], spalten, titel, dicht = false, instrument = e.instrument;
+        if (sm) {
+            instrument = sm.instrument || "gitarre";
+            spalten = sm.spalten.length; titel = sm.name; dicht = !!sm.dicht;
+            sm.griffe.forEach(function (g) { bilder.push(g ? griffbild(g, e, instrument) : { leer: true }); });
+            // Tabelle: Zeilen, die nur leer sind, weglassen
+        } else {
+            // eigene Liste: Griffe aus allen Sammlungen des Instruments (volle Griffe vor Mini-Griffen)
+            var quellen = instrument === "ukulele" ? ["ukulele"] : ["lage1", "erweitert", "mini"];
+            e.liste.split(/[\s,;]+/).filter(Boolean).forEach(function (w) {
+                var a = akkordLesen(w, e.sprache), g = null;
+                if (a) quellen.some(function (qn) {
+                    g = SAMMLUNG[qn].griffe.filter(function (x) { return x && K.hoehe(K.tonart(x[0])) === a.h && x[1] === a.art; })[0] || null;
+                    return g;
+                });
+                bilder.push(g ? griffbild(g, e, instrument) : { leer: true, fehlt: w });
+            });
+            spalten = Math.min(4, Math.max(1, bilder.length)); titel = instrument === "ukulele" ? "Ukulele-Akkorde" : "Akkorde";
+            dicht = bilder.length > 16;
+        }
+        var reihen = Math.ceil(bilder.length / spalten);   // viele Reihen: Bilder kleiner, damit alles auf eine Seite passt
+        var groesse = Math.round(Math.min(100, (instrument === "ukulele" ? 185 : 136) * spalten / reihen));   // Bildhöhe ~ Breite / Spalten
+        if (groesse >= 100) groesse = 0;
+        if (reihen > 5) dicht = true;
+        var takte = bilder.filter(function (x) { return x.ireal; }).map(function (x) { return x.ireal; });
+        return { titel: titel, format: "hoch", spalten: spalten, dicht: dicht, groesse: groesse, bilder: bilder, uke: instrument === "ukulele",
+            fehlt: bilder.filter(function (x) { return x.fehlt; }).map(function (x) { return x.fehlt; }),
+            ireal: { stil: "Pop", liste: takte } };
+    }
+
     function bauen(q) {
         var e = einstellungen(q);
         var b = e.art === "orientierung" ? orientierung(e, false) : e.art === "power" ? orientierung(e, true) :
-            e.art === "barre" ? barre(e) : e.art === "system" ? system(e) : diagonal(e);
+            e.art === "barre" ? barre(e) : e.art === "system" ? system(e) : e.art === "akkorde" ? akkorde(e) : diagonal(e);
         b.e = e;
         if (e.titel) b.titel = e.titel;
         return b;
@@ -306,18 +419,20 @@ var FORMEN = (function () {
         var b = bauen(q), z = ["titel: " + b.titel, "format: " + b.format, "autor: -", "fuss: CC BY-NC-SA 4.0 Marc Scheidegger",
             "spalten: " + Math.max(1, b.spalten)];
         if (b.dicht) z.push("dicht: 1");
+        if (b.groesse) z.push("groesse: " + b.groesse);
         b.bilder.forEach(function (x) {
             if (x.leer) { z.push("leer"); return; }
             z.push("griff: " + x.abfrage);
             if (x.oben) z.push("  oben: " + x.oben);
         });
         if (b.linien) z.push("abstand: 1", "linien: " + b.linien);
+        if (b.fehlt && b.fehlt.length) z.push("text: Kein Griff gefunden für: " + b.fehlt.join(", "));
         return z.join("\n");
     }
     function titel(q) { return bauen(q).titel; }
 
     // ---------- MusicXML: Tonleitern und Arpeggios auf und ab (Achtel, TAB), Akkorde als Ganze ----------
-    var KIND_TEXT = { major: "", dominant: "7", minor: "m", "minor-seventh": "m7", power: "5" };
+    var KIND_TEXT = { major: "", dominant: "7", minor: "m", "minor-seventh": "m7", power: "5", "major-seventh": "maj7", "half-diminished": "m7b5" };
     function musicxml(q) {
         var b = bauen(q), k = b.e.k;
         var esc = function (x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
@@ -327,8 +442,8 @@ var FORMEN = (function () {
         for (var i = 0; i < Math.abs(quinten); i++) vorz[quinten > 0 ? [3, 0, 4, 1, 5, 2, 6][i] : [6, 2, 5, 1, 4, 0, 3][i]] = quinten > 0 ? 1 : -1;
         var ZEICHEN = { "-2": "flat-flat", "-1": "flat", "0": "natural", "1": "sharp", "2": "double-sharp" };
         var gesehen = {};
-        function schreib(p) {   // notiert eine Oktave höher als klingend
-            var w = p.midi + 12, ton = tonVon(k, mod(p.midi - K.hoehe(k)));
+        function schreib(p) {   // Gitarre: notiert eine Oktave höher als klingend; Akkordtabelle: Töne vom Akkordgrundton aus
+            var bezug = p.ton || k, w = p.midi + (b.uke ? 0 : 12), ton = tonVon(bezug, mod(p.midi - K.hoehe(bezug)));
             var alter = ton.v, o = Math.round((w - alter - BH[ton.b]) / 12) - 1, key = ton.b + "/" + o;
             var zeichen = gesehen[key] === undefined ? alter !== vorz[ton.b] : gesehen[key] !== alter;
             gesehen[key] = alter;
@@ -392,7 +507,7 @@ var FORMEN = (function () {
             var neu = !i || x.achtel !== takte[i - 1].achtel;
             var attr = neu ? "<attributes>" + (!i ? "<divisions>2</divisions><key><fifths>" + quinten + "</fifths></key>" : "") +
                 (x.sichtbar ? "<time><beats>4</beats><beat-type>4</beat-type></time>" : '<time print-object="no"><beats>' + x.achtel + "</beats><beat-type>8</beat-type></time>") +
-                (!i ? "<clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>" : "") + "</attributes>" : "";
+                (!i ? "<clef><sign>G</sign><line>2</line>" + (b.uke ? "" : "<clef-octave-change>-1</clef-octave-change>") + "</clef>" : "") + "</attributes>" : "";
             return '<measure number="' + (i + 1) + '">' + attr + x.inhalt +
                 (i === takte.length - 1 ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : "") + "</measure>";
         }).join("");
@@ -400,7 +515,7 @@ var FORMEN = (function () {
             '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n' +
             '<score-partwise version="4.0"><work><work-title>' + esc(b.titel) + "</work-title></work>" +
             '<identification><creator type="composer">Marc Scheidegger</creator><rights>CC BY-NC-SA 4.0 Marc Scheidegger</rights></identification>' +
-            '<part-list><score-part id="P1"><part-name>Gitarre</part-name></score-part></part-list><part id="P1">' + inhalt + "</part></score-partwise>\n";
+            '<part-list><score-part id="P1"><part-name>' + (b.uke ? "Ukulele" : "Gitarre") + '</part-name></score-part></part-list><part id="P1">' + inhalt + "</part></score-partwise>\n";
     }
 
     // ---------- iReal Pro: Begleitung zum Üben (Protokoll irealbook:// von irealpro.com) ----------
@@ -410,7 +525,8 @@ var FORMEN = (function () {
         var en = function (h) { return K.name(tonVon(k, h), "en"); };
         var IR = { "": "", m: "-", "7": "7", maj7: "^7", m7: "-7", m7b5: "h7", "°": "o" };
         var takte;
-        if (x.vamp) takte = [en(0) + "^7", "x", en(5) + "^7", "x"];                           // Tonleiter: I – IV
+        if (x.liste) takte = x.liste.slice();                                                    // Akkordtabelle: je Akkord ein Takt
+        else if (x.vamp) takte = [en(0) + "^7", "x", en(5) + "^7", "x"];                           // Tonleiter: I – IV
         else if (x.art === "5") takte = [0, 5, 7, 0].map(function (h) { return en(h) + "5"; });  // Powerchords: I IV V I
         else if (x.akkorde) takte = x.akkorde.map(function (a) { return en(0) + a; });           // Barré: die Arten auf dem Grundton
         else takte = x.stufen.map(function (z) {                                                 // System: die Stufen der Zeilen

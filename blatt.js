@@ -8,7 +8,7 @@
 //   autor: Marc Scheidegger                  oben rechts (Standard: Marc Scheidegger; «autor: -» = keiner)
 //   format: hoch | quer                      A4 hoch (Standard) oder quer
 //   fuss: CC BY-NC-SA 4.0 Marc Scheidegger   Fusszeile (Standard so)
-//   groesse: 90                              Notenbilder in Prozent (Standard 100), wenn ein Blatt knapp nicht auf A4 passt
+//   groesse: 90                              Noten- und Griffbilder in Prozent (Standard 100), wenn ein Blatt knapp nicht auf A4 passt
 //   dicht: 1                                 weniger Abstand zwischen den Bildreihen (viele Reihen auf einer Seite)
 //   text: Ein Absatz …                       Text; **fett** ist erlaubt
 //   spalten: 3                               die folgenden Bilder nebeneinander (bis zur nächsten «spalten:»-Zeile)
@@ -82,7 +82,8 @@
         liste.forEach(function (b) { if (b.art in kopf) kopf[b.art] = b.wert; });
         document.title = (kopf.titel || "Arbeitsblatt") + " – Marc Scheidegger";
         document.body.classList.add(kopf.format === "quer" ? "quer" : "hoch");
-        if (kopf.dicht) document.body.classList.add("dicht");   // viele Bildreihen: weniger Abstand (z. B. Fingersatz-System)
+        if (kopf.dicht) document.body.classList.add("dicht");
+        if (+kopf.groesse && +kopf.groesse < 100) document.body.style.setProperty("--griff", Math.max(30, +kopf.groesse) + "%");   // viele Bildreihen: weniger Abstand (z. B. Fingersatz-System)
         var seitenStil = document.createElement("style");
         seitenStil.textContent = "@page { size: A4 " + (kopf.format === "quer" ? "landscape" : "portrait") + "; margin: 12mm; }";
         document.head.appendChild(seitenStil);

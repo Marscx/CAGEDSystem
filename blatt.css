@@ -32,7 +32,7 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .reihe.nur-noten .bild { flex: 0 1 auto; min-width: 0; }
 .bild { margin: 0; text-align: center; break-inside: avoid; }
 .bild .grafik svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
-.bild.griff .grafik svg { width: 100%; }
+.bild.griff .grafik svg { width: var(--griff, 100%); }
 .oben, .unten { font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-size: 12px; line-height: 1.25; }
 .oben { text-align: left; margin-bottom: 2mm; }
 .unten { margin-top: 1mm; }
