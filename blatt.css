@@ -44,6 +44,10 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .dicht .oben { margin-bottom: .5mm; font-size: 11px; }
 .dicht .kopf { margin-bottom: 4mm; }
 .pfeile svg { display: block; overflow: visible; }
+/* rahmen: Kärtchen zum Ausschneiden */
+.rahmen .reihe { align-items: stretch; }
+.rahmen .bild { border: 1px dashed #888; padding: 6mm 4mm 8mm; display: flex; flex-direction: column; justify-content: space-between; }
+.rahmen .bild .oben { text-align: center; font-size: 15px; }
 
 .linien span { display: block; height: 11mm; border-bottom: 1px solid #555; }
 .seitenumbruch { break-after: page; }

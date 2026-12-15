@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+	<meta charset="utf-8">
+	<title>Lese-Blatt (Rhythmus, Noten-Wörter) – Marc Scheidegger</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Rhythmus-Kärtli, Rhythmus-Übungszeilen und Noten-Wörter als Arbeitsblatt – mit Zufall auf Knopfdruck und MusicXML">
+	<meta name="theme-color" content="#0b1220">
+	<link rel="icon" href="favicon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="marke.css?v=7">
+	<style>
+		[hidden] { display: none !important; }
+		/* Eingabe links, Vorschau (A4 quer, verkleinert) rechts; auf dem iPad hochkant untereinander */
+		* { box-sizing: border-box; }
+		body { margin: 0; background: #e9ecf2; color: #0b1220; font-family: var(--ms-font); }
+		.seite { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 16px; padding: 0 16px 16px; align-items: start; max-width: 1400px; margin: 0 auto; }
+		/* Titel wie in den anderen Übe-Tools (style.css der Instrumentengrafiken) */
+		.tool-head { max-width: 1400px; margin: 0 auto; padding: 24px 16px 12px; }
+		.kicker { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 3px 10px; font-family: var(--ms-schreib);
+			font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: #5a6785; border: 1px solid #c5cddd; }
+		.kicker::before { content: ""; width: 6px; height: 6px; background: var(--ms-akzent); }
+		.tool-head h1 { margin: 0 0 6px; font-size: clamp(2rem, 7vw, 3.2rem); font-weight: 300; line-height: 1.08; letter-spacing: -.03em; }
+		.tool-head p { color: #5a6785; margin: 0; max-width: 60em; }
+		.eingabe { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+		.eingabe h2 { font-size: 1.15rem; margin: 0 0 12px; }
+		label { display: block; font-size: .85rem; font-weight: 600; margin: 12px 0 4px; }
+		input, select { font: inherit; font-size: 1rem; width: 100%; padding: 7px 9px; border: 1px solid #c5cddd; border-radius: 6px; background: #fff; }
+		.hinweis { font-size: .78rem; color: #5a6785; margin: 4px 0 0; line-height: 1.4; }
+		.zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+		.akkorde { margin-top: 6px; display: grid; gap: 6px; }
+		.akkorde .zeile { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 6px; align-items: center; font-size: .9rem; }
+		.akkorde .verm { grid-column: 2 / 4; display: flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 400; margin: -2px 0 4px; }
+		.akkorde .verm input, .vorlage-verm input { width: auto; margin: 0; }
+		.vorlage-verm { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+		.akkorde .zeile b { font-weight: 600; }
+		.akkorde select { padding: 5px 6px; font-size: .85rem; }
+		.knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+		.knoepfe button, .knoepfe a { font: inherit; font-size: .9rem; padding: 7px 12px; border: 1px solid #c5cddd; border-radius: 6px; background: #f4f6fb; color: #0b1220; cursor: pointer; text-decoration: none; }
+		.knoepfe button:hover, .knoepfe a:hover { background: #e7ebf4; }
+		.vorschau { position: relative; overflow: hidden; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .18); }
+		.vorschau iframe { position: absolute; left: 0; top: 0; border: 0; width: 1123px; height: 794px; transform-origin: 0 0; }
+		.vorschau.hoch iframe { width: 794px; height: 1123px; }
+		.haken { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .9rem; }
+		.haken label { display: flex; align-items: center; gap: 5px; font-weight: 400; margin: 2px 0; }
+		.haken input { width: auto; margin: 0; }
+		.fuss { font-size: .8rem; padding: 0 16px 16px; }
+		.fuss a { color: #5a6785; }
+		@media (max-width: 900px) { .seite { grid-template-columns: 1fr; } }
+		textarea { font: inherit; font-size: 1rem; width: 100%; padding: 7px 9px; border: 1px solid #c5cddd; border-radius: 6px; min-height: 6em; }
+		.klein { font: inherit; font-size: .85rem; padding: 5px 10px; border: 1px solid #c5cddd; border-radius: 6px; background: #f4f6fb; cursor: pointer; margin-top: 6px; }
+	</style>
+</head>
+
+<body>
+	<!-- Gemeinsame Kopfleiste aller Übe-Tools (Aussehen in marke.css) -->
+	<header class="ms-bar">
+		<div class="ms-bar-inner">
+			<a class="ms-brand" href="https://marcscheidegger.ch/" aria-label="Marc Scheidegger – Startseite"><b class="ms-knopf" aria-hidden="true"></b><span>Marc</span> <span>Scheidegger</span></a>
+			<nav aria-label="Übe-Tools">
+				<ul class="ms-nav">
+					<li><a href="https://zufall.marcscheidegger.ch/">Würfel</a></li>
+					<li><a href="https://uebetimer.marcscheidegger.ch/">Übe-Timer</a></li>
+					<li><a href="https://caged.marcscheidegger.ch/" aria-current="page">Instrumentengrafiken</a></li>
+					<li><a href="https://marcscheidegger.ch/lernen.html">Lernen</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<div class="tool-head">
+		<span class="kicker">Übe-Tool</span>
+		<h1>Lese-Blatt</h1>
+		<p>Rhythmus-Kärtli zum Ausschneiden, Rhythmus-Übungszeilen und Noten-Wörter (Notennamen in Sätzen finden oder lesen) – jedes Mal neu auf Knopfdruck, als Arbeitsblatt oder MusicXML (Noteflight, MuseScore, Guitar Pro).</p>
+	</div>
+	<main class="seite">
+		<form class="eingabe" id="form" autocomplete="off">
+			<h2>Eingabe</h2>
+			<label for="art">Blatt</label>
+			<select id="art">
+				<option value="karten">Rhythmus-Kärtli (zum Ausschneiden)</option>
+				<option value="rhythmus">Rhythmus lesen (Übungszeilen, zufällig)</option>
+				<option value="woerter">Noten-Wörter (Violinschlüssel)</option>
+			</select>
+			<p class="hinweis" id="art-hinweis"></p>
+
+			<div id="opt-fig">
+				<label>Figuren</label>
+				<div class="haken" id="figuren"></div>
+			</div>
+			<div id="opt-rhythmus">
+				<div class="zwei">
+					<div><label for="zeilen">Zeilen</label><input id="zeilen" type="number" min="1" max="10" value="6"></div>
+					<div><label for="takte">Takte pro Zeile</label><input id="takte" type="number" min="1" max="3" value="2"></div>
+				</div>
+				<div class="haken"><label><input type="checkbox" id="silben"> Silben unter den Noten</label></div>
+				<button type="button" class="klein" id="wuerfeln">Neue Zeilen würfeln</button>
+				<input type="hidden" id="z" value="1">
+			</div>
+			<div id="opt-woerter">
+				<label for="text">Sätze (jede Zeile ein Satz)</label>
+				<textarea id="text" spellcheck="false"></textarea>
+				<button type="button" class="klein" id="saetze">Zufällige Sätze</button>
+				<label for="noten">Buchstaben als Noten</label>
+				<input id="noten" value="FACE" spellcheck="false">
+				<p class="hinweis">Aus C D E F G A H (und B = b'). FACE steht in den Zwischenräumen, ABC/CDE für die Challenge.</p>
+				<label for="aufgabe">Aufgabe</label>
+				<select id="aufgabe">
+					<option value="schreiben">Noten schreiben (Buchstaben stehen da)</option>
+					<option value="lesen">Noten lesen (Buchstaben fehlen)</option>
+					<option value="loesung">Lösungsblatt (Noten und Buchstaben)</option>
+				</select>
+			</div>
+
+			<label for="titel">Überschrift (leer = automatisch)</label>
+			<input id="titel">
+
+			<div class="knoepfe">
+				<button type="button" id="link">Link kopieren</button>
+				<a id="oeffnen" href="#" target="_blank" rel="noopener">Blatt öffnen</a>
+				<a id="loesung" href="#" target="_blank" rel="noopener">Lösung öffnen</a>
+				<button type="button" id="drucken">Drucken / PDF</button>
+				<button type="button" id="xml">MusicXML</button>
+			</div>
+			<p class="hinweis" id="xml-hinweis"></p>
+			<p class="hinweis">Der Link enthält das ganze Blatt (auch die gewürfelte Folge) – er lässt sich in Moodle oder Eleno einfügen.
+				Über «Bearbeiten» auf dem Blatt kommst du wieder hierher.</p>
+		</form>
+		<div class="vorschau hoch" id="vorschau"><iframe id="rahmen" title="Vorschau des Blatts"></iframe></div>
+	</main>
+	<p class="fuss"><a href="blatt.html">Alle Arbeitsblätter</a> · <a href="kadenz.html">Kadenz-Blatt</a> · <a href="formen.html">Formen-Blatt</a> · <a href="./">Instrumentengrafiken</a></p>
+	<footer class="ms-foot">
+		<p>Lese-Blatt von <a href="https://marcscheidegger.ch/">Marc Scheidegger</a> ·
+		<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" rel="license">CC BY-NC-SA 4.0</a></p>
+		<ul>
+			<li><a href="https://marcscheidegger.ch/impressum.html">Impressum</a></li>
+			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
+		</ul>
+	</footer>
+	<script src="lesen.js?v=1"></script>
+	<script>
+	(function () {
+		var $ = function (id) { return document.getElementById(id); };
+		var HINWEIS = {
+			karten: "Je Figur ein Kärtchen mit Silben darüber und Schnittlinie – wie deine Kärtlivorlage «Sechzehntelfiguren».",
+			rhythmus: "Takte aus zufällig gewählten Figuren. «Neue Zeilen würfeln» gibt ein neues Blatt; der Link merkt sich die Folge.",
+			woerter: "Sätze unter einem leeren Notensystem: Buchstaben, die Notennamen sind, als Noten schreiben (Noten-Wörteraufgabe) oder lesen (FACE-Wörterspiel)."
+		};
+		var NAMEN = { ta: "ta", tate: "ta te", tagatege: "ta ga te ge", tagate: "ta ga te", tatege: "ta te ge", tage: "ta – ge (punktiert)", pause: "Pause" };
+		LESEN.REIHE.forEach(function (f, i) {
+			var l = document.createElement("label");
+			l.innerHTML = '<input type="checkbox" name="fig" value="' + f + '"' + (i < 5 ? " checked" : "") + "> " + NAMEN[f];
+			$("figuren").appendChild(l);
+		});
+		function gewaehlt() { return [].filter.call(document.querySelectorAll('input[name="fig"]'), function (i) { return i.checked; }).map(function (i) { return i.value; }); }
+		function zeigen() {
+			var art = $("art").value;
+			$("opt-fig").hidden = art === "woerter";
+			$("opt-rhythmus").hidden = art !== "rhythmus";
+			$("opt-woerter").hidden = art !== "woerter";
+			$("loesung").hidden = art !== "woerter";
+			$("art-hinweis").textContent = HINWEIS[art];
+			$("xml-hinweis").textContent = art === "woerter" ? "MusicXML: die Noten der Sätze mit den Buchstaben als Liedtext – zum Weiterbearbeiten in Noteflight, MuseScore oder Guitar Pro." :
+				"MusicXML: der Rhythmus auf einer Linie (Schlagzeug)" + (art === "rhythmus" ? "" : " mit Silben") + " – zum Weiterbearbeiten in Noteflight, MuseScore oder Guitar Pro.";
+		}
+
+		var q = new URLSearchParams(location.search);
+		if (q.get("lesen") && LESEN.BLAETTER[q.get("lesen")]) $("art").value = q.get("lesen");
+		["zeilen", "takte", "z", "noten", "aufgabe", "titel"].forEach(function (k) { if (q.get(k) !== null) $(k).value = q.get(k); });
+		$("silben").checked = q.get("silben") === "1";
+		$("text").value = (q.get("text") || LESEN.SAETZE.slice(0, 3).join("|")).split("|").join("\n");
+		if (q.get("fig")) { var f = q.get("fig").split(","); [].forEach.call(document.querySelectorAll('input[name="fig"]'), function (i) { i.checked = f.indexOf(i.value) >= 0; }); }
+		if (q.get("aufgabe") === "loesung") $("aufgabe").value = "schreiben";   // Lösung hat einen eigenen Knopf
+		zeigen();
+
+		function adresse(loesung) {
+			var art = $("art").value, p = new URLSearchParams();
+			p.set("lesen", art);
+			if (art !== "woerter") { var f = gewaehlt(); if (f.length && f.join() !== LESEN.REIHE.slice(0, 5).join()) p.set("fig", f.join(",")); }
+			if (art === "rhythmus") {
+				p.set("z", $("z").value);
+				if ($("zeilen").value !== "6") p.set("zeilen", $("zeilen").value);
+				if ($("takte").value !== "2") p.set("takte", $("takte").value);
+				if ($("silben").checked) p.set("silben", "1");
+			}
+			if (art === "woerter") {
+				var t = $("text").value.split(/\n/).map(function (s) { return s.replace(/[|&=#]/g, " ").trim(); }).filter(Boolean).join("|");
+				if (t && t !== LESEN.SAETZE.slice(0, 3).join("|")) p.set("text", t);
+				var n = $("noten").value.toUpperCase().replace(/[^A-H]/g, "");
+				if (n && n !== "FACE") p.set("noten", n);
+				var a = loesung ? "loesung" : $("aufgabe").value;
+				if (a !== "schreiben") p.set("aufgabe", a);
+			}
+			if ($("titel").value.trim()) p.set("titel", $("titel").value.trim());
+			return p.toString().replace(/%2C/g, ",").replace(/%7C/g, "|");
+		}
+		var warten;
+		function aktualisieren() {
+			clearTimeout(warten);
+			warten = setTimeout(function () {
+				var a = adresse();
+				history.replaceState(null, "", "?" + a);
+				$("rahmen").src = "blatt.html?" + a + "&vorschau=1";
+				$("oeffnen").href = "blatt.html?" + a;
+				$("loesung").href = "blatt.html?" + adresse(true);
+			}, 250);
+		}
+		function einpassen() {
+			var box = $("vorschau"), f = box.clientWidth / 794;
+			$("rahmen").style.transform = "scale(" + f + ")";
+			box.style.height = Math.ceil(1123 * f) + "px";
+		}
+		$("form").addEventListener("input", aktualisieren);
+		$("form").addEventListener("change", function (e) { if (e.target.id === "art") zeigen(); aktualisieren(); });
+		$("form").addEventListener("submit", function (e) { e.preventDefault(); });
+		window.addEventListener("resize", einpassen);
+		$("wuerfeln").addEventListener("click", function () { $("z").value = 1 + Math.floor(Math.random() * 99999); aktualisieren(); });
+		$("saetze").addEventListener("click", function () {
+			var pool = LESEN.SAETZE.slice(), w = [];
+			while (w.length < 3 && pool.length) w.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+			$("text").value = w.join("\n"); aktualisieren();
+		});
+		$("link").addEventListener("click", function () {
+			var url = new URL("blatt.html?" + adresse(), location.href).href, k = this, alt = k.textContent;
+			var ok = function () { k.textContent = "Link kopiert ✓"; setTimeout(function () { k.textContent = alt; }, 1800); };
+			if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, function () { window.prompt("Link", url); });
+			else window.prompt("Link", url);
+		});
+		$("xml").addEventListener("click", function () {   // Datei auf dem Gerät erzeugen, nichts wird hochgeladen
+			var q = new URLSearchParams(adresse());
+			var datei = LESEN.titel(q).replace(/[^A-Za-z0-9äöüÄÖÜ]+/g, "-").replace(/^-|-$/g, "") + ".xml";
+			var url = URL.createObjectURL(new Blob([LESEN.musicxml(q)], { type: "application/vnd.recordare.musicxml+xml" }));
+			var a = document.createElement("a"); a.href = url; a.download = datei;
+			document.body.appendChild(a); a.click(); a.remove();
+			setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+		});
+		$("drucken").addEventListener("click", function () { $("rahmen").contentWindow.focus(); $("rahmen").contentWindow.print(); });
+		einpassen(); aktualisieren();
+	})();
+	</script>
+</body>
+
+</html>

@@ -8,6 +8,7 @@
 //   autor: Marc Scheidegger                  oben rechts (Standard: Marc Scheidegger; «autor: -» = keiner)
 //   format: hoch | quer                      A4 hoch (Standard) oder quer
 //   fuss: CC BY-NC-SA 4.0 Marc Scheidegger   Fusszeile (Standard so)
+//   rahmen: 1                                jedes Bild als Kärtchen mit gestrichelter Schnittlinie (Rhythmus-Kärtli)
 //   groesse: 90                              Noten- und Griffbilder in Prozent (Standard 100), wenn ein Blatt knapp nicht auf A4 passt
 //   dicht: 1                                 weniger Abstand zwischen den Bildreihen (viele Reihen auf einer Seite)
 //   text: Ein Absatz …                       Text; **fett** ist erlaubt
@@ -25,7 +26,8 @@
 //
 // blatt.html?kadenz=2m,57,1&ton=F&form=A erzeugt ein Kadenz-Blatt ohne Datei (siehe kadenz.js, Eingabe: kadenz.html),
 // blatt.html?vorlage=736&form=Am&ton=C eines nach Marcs Vorlagen (kadenz-vorlagen.js),
-// blatt.html?formen=system&ton=G ein CAGED-Formen-Blatt (formen.js, Eingabe: formen.html).
+// blatt.html?formen=system&ton=G ein CAGED-Formen-Blatt (formen.js, Eingabe: formen.html),
+// blatt.html?lesen=rhythmus&z=7 ein Rhythmus- oder Noten-Wörter-Blatt (lesen.js, Eingabe: lesen.html).
 //
 // Gezeichnet wird mit genau dem Code von griff.html (instrumente.js + griff.js) und noten.html (noten.js + abcjs).
 // Es wird nichts von fremden Servern geladen.
@@ -37,19 +39,22 @@
 
     var kadenz = q.get("kadenz") || q.get("vorlage");   // blatt.html?kadenz=2m,57,1&ton=F … (Blatt aus kadenz.js, ohne Datei)
     var formen = q.get("formen");                        // blatt.html?formen=system&ton=G … (Blatt aus formen.js)
-    if (formen) kadenz = null;
-    if (!name && !kadenz && !formen) { verzeichnis(); return; }
+    var lesenArt = q.get("lesen");                       // blatt.html?lesen=woerter&noten=FACE … (Blatt aus lesen.js)
+    if (formen || lesenArt) kadenz = null;
+    if (lesenArt) formen = null;
+    if (!name && !kadenz && !formen && !lesenArt) { verzeichnis(); return; }
 
     var griffQuelle = null;   // instrumente.js + griff.js als Text, einmal geladen
 
-    (formen && typeof FORMEN !== "undefined" ? Promise.resolve(FORMEN.quelle(q)) :
+    (lesenArt && typeof LESEN !== "undefined" ? Promise.resolve(LESEN.quelle(q)) :
+     formen && typeof FORMEN !== "undefined" ? Promise.resolve(FORMEN.quelle(q)) :
      kadenz && typeof KADENZ !== "undefined" ? Promise.resolve(KADENZ.quelle(q)) : holen("blaetter/" + name + ".txt")).then(function (text) {
         return zeichnen(lesen(text));
     }).then(function () {
         allePfeile();
         document.body.classList.add("fertig");   // Zeichen für das PDF-Werkzeug
     }).catch(function (e) {
-        blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + esc(name || kadenz || formen) + ').</p>';
+        blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + esc(name || kadenz || formen || lesenArt) + ').</p>';
         console.error(e);
         document.body.classList.add("fertig");
     });
@@ -78,11 +83,12 @@
     }
 
     function zeichnen(liste) {
-        var kopf = { titel: "", autor: "Marc Scheidegger", format: "hoch", fuss: "CC BY-NC-SA 4.0 Marc Scheidegger", groesse: "100", dicht: "" };
+        var kopf = { titel: "", autor: "Marc Scheidegger", format: "hoch", fuss: "CC BY-NC-SA 4.0 Marc Scheidegger", groesse: "100", dicht: "", rahmen: "" };
         liste.forEach(function (b) { if (b.art in kopf) kopf[b.art] = b.wert; });
         document.title = (kopf.titel || "Arbeitsblatt") + " – Marc Scheidegger";
         document.body.classList.add(kopf.format === "quer" ? "quer" : "hoch");
         if (kopf.dicht) document.body.classList.add("dicht");
+        if (kopf.rahmen) document.body.classList.add("rahmen");   // jedes Bild als Kärtchen mit Schnittlinie
         if (+kopf.groesse && +kopf.groesse < 100) document.body.style.setProperty("--griff", Math.max(30, +kopf.groesse) + "%");   // viele Bildreihen: weniger Abstand (z. B. Fingersatz-System)
         var seitenStil = document.createElement("style");
         seitenStil.textContent = "@page { size: A4 " + (kopf.format === "quer" ? "landscape" : "portrait") + "; margin: 12mm; }";
@@ -132,7 +138,7 @@
                     reihe.appendChild(feld);
                     if (b.art === "griff") reihe.classList.add("mit-griff");
                     reihe.classList.toggle("nur-noten", !reihe.classList.contains("mit-griff"));
-                    auftraege.push(b.art === "griff" ? griff(platz, b.wert) : noten(platz, b.wert, Math.max(30, Math.min(150, +kopf.groesse || 100)) / 100));
+                    auftraege.push(b.art === "griff" ? griff(platz, b.wert) : noten(platz, b.wert, Math.max(30, Math.min(300, +kopf.groesse || 100)) / 100));
                     break;
             }
         });
@@ -287,7 +293,8 @@
             });
             blatt.innerHTML = '<header class="kopf"><h1>Arbeitsblätter</h1></header><ul class="liste">' + eintraege.join("") + "</ul>" +
                 '<p class="liste">Selbst erstellen: <a href="kadenz.html">Kadenz-Blatt (Stufen, Tonart, Griffbilder)</a> · ' +
-                '<a href="formen.html">Formen-Blatt (CAGED: Orientierung, Powerchords, Barré, Fingersatz, diagonal)</a></p>';
+                '<a href="formen.html">Formen-Blatt (CAGED: Orientierung, Powerchords, Barré, Fingersatz, diagonal, Akkordtabellen)</a> · ' +
+                '<a href="lesen.html">Lese-Blatt (Rhythmus-Kärtli, Rhythmus lesen, Noten-Wörter)</a></p>';
             document.body.classList.add("fertig");
         });
     }
@@ -295,9 +302,9 @@
     // ---------- Knöpfe: Drucken / PDF, PDF herunterladen, Link kopieren ----------
     var leiste = document.getElementById("knoepfe");
     if (q.get("vorschau")) document.body.classList.add("eingebettet");
-    if (leiste && (name || kadenz || formen) && !q.get("vorschau")) {   // vorschau=1: eingebettet im Eingabeblatt, ohne Knöpfe
+    if (leiste && (name || kadenz || formen || lesenArt) && !q.get("vorschau")) {   // vorschau=1: eingebettet im Eingabeblatt, ohne Knöpfe
         leiste.hidden = false;
-        if (kadenz || formen) { var bea = document.getElementById("bearbeiten"); bea.href = (formen ? "formen.html" : "kadenz.html") + location.search; bea.hidden = false; }
+        if (kadenz || formen || lesenArt) { var bea = document.getElementById("bearbeiten"); bea.href = (lesenArt ? "lesen.html" : formen ? "formen.html" : "kadenz.html") + location.search; bea.hidden = false; }
         var pdf = "blaetter/pdf/" + name + ".pdf";
         if (name) fetch(pdf, { method: "HEAD" }).then(function (r) {
             if (r.ok) document.getElementById("pdf").href = pdf, document.getElementById("pdf").hidden = false;

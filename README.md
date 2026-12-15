@@ -73,6 +73,15 @@ Nach den PDFs auf marcscheidegger.ch:
 - `akkorde`: Akkordtabellen nach «CAGED Akkorde I. Lage» (`sammlung=lage1`, Fingersatz aus «Die Akkorde der 1. Lage» mit `zahlen=finger`),
   «Mini Akkorde» (`mini`), «Die Erweiterten Akkorde» (`erweitert`), «Ukulele Akkorde» (`ukulele`) oder eigene Liste `akkorde=C,G,Am,F` (`i=ukulele`).
 Dazu MusicXML (Tonleitern/Arpeggios auf und ab mit TAB, Griffe als Akkorde) und ein iReal-Pro-Playalong (Akkordtabelle: alle Akkorde nacheinander).
+### Lese-Blatt (Rhythmus und Noten-Wörter)
+
+`lesen.html`: Link `blatt.html?lesen=…` (Rechnung in `lesen.js`, Schreibweise oben in der Datei). Nach den PDFs auf marcscheidegger.ch:
+- `karten`: «Sechzehntelfiguren Kärtlivorlage» – je Figur ein Kärtchen mit Silben und Schnittlinie (`fig=ta,tate,tagatege,tagate,tatege,tage,pause`).
+- `rhythmus`: Übungszeilen aus zufälligen Figuren; `z=Zahl` legt die Folge fest (gleiche Zahl = gleiches Blatt), `zeilen` (bis 10), `takte` (bis 3), `silben=1`.
+- `woerter`: «Noten Wörteraufgabe» und «FACE Wörterspiel» – Sätze (`text=Satz|Satz`) unter dem Notensystem, `noten=FACE` (welche Buchstaben Noten sind),
+  `aufgabe=schreiben` (Noten fehlen), `lesen` (Buchstaben fehlen) oder `loesung`.
+Dazu MusicXML (Rhythmus auf einer Linie mit Silben bzw. die Noten mit den Buchstaben als Liedtext). `rahmen: 1` im Blatt zeichnet jedes Bild als Kärtchen.
+
 `groesse: N` im Blatt verkleinert auch Griffbilder (lange Akkordtabellen passen so auf eine Seite).
 
 ## Licence
