@@ -365,6 +365,7 @@ var KADENZ = (function () {
     }
 
     return { quelle: quelle, folge: folge, musicxml: musicxml, ireal: ireal, titel: titelVon, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,
+             hoehe: hoehe, stufenton: stufenton, stufenText: stufenText, abfrage: abfrage, vorlagen: V,   // für formen.js
              FARBEN: FARBEN, FORMEN_FREI: FORMEN_FREI, ART_VORLAGE: ART_VORLAGE };
 })();
 if (typeof module !== "undefined") module.exports = KADENZ;

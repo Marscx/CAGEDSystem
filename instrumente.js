@@ -108,13 +108,13 @@ function griffbrettSvg(k) {
         t.push('<line x1="' + bx[b2] + '" y1="' + y0 + '" x2="' + bx[b2] + '" y2="' + (y0 + (n - 1) * dy) + '" stroke="' + FARBEN.linie + '" stroke-width="' + (sattel ? 6 : 1.6) + '"' + (sattel ? ' stroke-linecap="round"' : '') + '/>');
     }
     // Bundnummern unten (Lagepunkte wie auf dem Instrument)
-    var marken = ins.frei ? [] : [3, 5, 7, 9, 12, 15];   // frei: verschiebbare Form ohne Lage
+    var marken = ins.frei ? [] : [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];   // frei: verschiebbare Form ohne Lage
     if (ab > 1 && !ins.frei && marken.indexOf(ab) < 0) marken.unshift(ab);   // erster Bund einer Lage immer beschriftet
     marken.forEach(function (m) {
         var spalte = m - ab + 1;
         if (spalte < 1 || spalte > B) return;
         var mx = (bx[spalte - 1] + bx[spalte]) / 2, my = y0 + (n - 1) * dy + 22;
-        t.push('<text x="' + mx + '" y="' + my + '" text-anchor="middle" ' + SCHRIFT + ' font-size="11" font-weight="' + (m === 12 ? 800 : 600) + '" fill="' + FARBEN.gedaempft + '">' + m + '</text>');
+        t.push('<text x="' + mx + '" y="' + my + '" text-anchor="middle" ' + SCHRIFT + ' font-size="11" font-weight="' + (m === 12 || m === 24 ? 800 : 600) + '" fill="' + FARBEN.gedaempft + '">' + m + '</text>');
     });
     // Töne: Leersaite links vom Sattel, sonst in der Mitte des Bundes
     for (var s2 = 0; s2 < n; s2++) {

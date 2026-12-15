@@ -9,6 +9,7 @@
 //   format: hoch | quer                      A4 hoch (Standard) oder quer
 //   fuss: CC BY-NC-SA 4.0 Marc Scheidegger   Fusszeile (Standard so)
 //   groesse: 90                              Notenbilder in Prozent (Standard 100), wenn ein Blatt knapp nicht auf A4 passt
+//   dicht: 1                                 weniger Abstand zwischen den Bildreihen (viele Reihen auf einer Seite)
 //   text: Ein Absatz …                       Text; **fett** ist erlaubt
 //   spalten: 3                               die folgenden Bilder nebeneinander (bis zur nächsten «spalten:»-Zeile)
 //   griff: g=x02210&titel=Am                 Griffbild, Schreibweise wie griff.html
@@ -23,7 +24,8 @@
 //   seite                                    neue Seite beim Drucken
 //
 // blatt.html?kadenz=2m,57,1&ton=F&form=A erzeugt ein Kadenz-Blatt ohne Datei (siehe kadenz.js, Eingabe: kadenz.html),
-// blatt.html?vorlage=736&form=Am&ton=C eines nach Marcs Vorlagen (kadenz-vorlagen.js).
+// blatt.html?vorlage=736&form=Am&ton=C eines nach Marcs Vorlagen (kadenz-vorlagen.js),
+// blatt.html?formen=system&ton=G ein CAGED-Formen-Blatt (formen.js, Eingabe: formen.html).
 //
 // Gezeichnet wird mit genau dem Code von griff.html (instrumente.js + griff.js) und noten.html (noten.js + abcjs).
 // Es wird nichts von fremden Servern geladen.
@@ -34,17 +36,20 @@
     var blatt = document.getElementById("blatt");
 
     var kadenz = q.get("kadenz") || q.get("vorlage");   // blatt.html?kadenz=2m,57,1&ton=F … (Blatt aus kadenz.js, ohne Datei)
-    if (!name && !kadenz) { verzeichnis(); return; }
+    var formen = q.get("formen");                        // blatt.html?formen=system&ton=G … (Blatt aus formen.js)
+    if (formen) kadenz = null;
+    if (!name && !kadenz && !formen) { verzeichnis(); return; }
 
     var griffQuelle = null;   // instrumente.js + griff.js als Text, einmal geladen
 
-    (kadenz && typeof KADENZ !== "undefined" ? Promise.resolve(KADENZ.quelle(q)) : holen("blaetter/" + name + ".txt")).then(function (text) {
+    (formen && typeof FORMEN !== "undefined" ? Promise.resolve(FORMEN.quelle(q)) :
+     kadenz && typeof KADENZ !== "undefined" ? Promise.resolve(KADENZ.quelle(q)) : holen("blaetter/" + name + ".txt")).then(function (text) {
         return zeichnen(lesen(text));
     }).then(function () {
         allePfeile();
         document.body.classList.add("fertig");   // Zeichen für das PDF-Werkzeug
     }).catch(function (e) {
-        blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + esc(name || kadenz) + ').</p>';
+        blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + esc(name || kadenz || formen) + ').</p>';
         console.error(e);
         document.body.classList.add("fertig");
     });
@@ -73,10 +78,11 @@
     }
 
     function zeichnen(liste) {
-        var kopf = { titel: "", autor: "Marc Scheidegger", format: "hoch", fuss: "CC BY-NC-SA 4.0 Marc Scheidegger", groesse: "100" };
+        var kopf = { titel: "", autor: "Marc Scheidegger", format: "hoch", fuss: "CC BY-NC-SA 4.0 Marc Scheidegger", groesse: "100", dicht: "" };
         liste.forEach(function (b) { if (b.art in kopf) kopf[b.art] = b.wert; });
         document.title = (kopf.titel || "Arbeitsblatt") + " – Marc Scheidegger";
         document.body.classList.add(kopf.format === "quer" ? "quer" : "hoch");
+        if (kopf.dicht) document.body.classList.add("dicht");   // viele Bildreihen: weniger Abstand (z. B. Fingersatz-System)
         var seitenStil = document.createElement("style");
         seitenStil.textContent = "@page { size: A4 " + (kopf.format === "quer" ? "landscape" : "portrait") + "; margin: 12mm; }";
         document.head.appendChild(seitenStil);
@@ -137,7 +143,7 @@
 
     // ---------- Griffbild: griff.js mit einer Ersatz-Seite ausführen (wie werkzeug/vorschau.js) ----------
     function griff(platz, abfrage) {
-        var laden = griffQuelle || (griffQuelle = Promise.all([holen("instrumente.js?v=8"), holen("griff.js?v=5")]));
+        var laden = griffQuelle || (griffQuelle = Promise.all([holen("instrumente.js?v=9"), holen("griff.js?v=5")]));
         return laden.then(function (q) {
             function element() {
                 return { hidden: false, innerHTML: "", textContent: "", className: "", style: {}, dataset: {},
@@ -279,7 +285,8 @@
                 return '<li><a href="?b=' + encodeURIComponent(p[0].trim()) + '">' + esc((p[1] || p[0]).trim()) + "</a></li>";
             });
             blatt.innerHTML = '<header class="kopf"><h1>Arbeitsblätter</h1></header><ul class="liste">' + eintraege.join("") + "</ul>" +
-                '<p class="liste">Selbst erstellen: <a href="kadenz.html">Kadenz-Blatt (Stufen, Tonart, Griffbilder)</a></p>';
+                '<p class="liste">Selbst erstellen: <a href="kadenz.html">Kadenz-Blatt (Stufen, Tonart, Griffbilder)</a> · ' +
+                '<a href="formen.html">Formen-Blatt (CAGED: Orientierung, Powerchords, Barré, Fingersatz, diagonal)</a></p>';
             document.body.classList.add("fertig");
         });
     }
@@ -287,9 +294,9 @@
     // ---------- Knöpfe: Drucken / PDF, PDF herunterladen, Link kopieren ----------
     var leiste = document.getElementById("knoepfe");
     if (q.get("vorschau")) document.body.classList.add("eingebettet");
-    if (leiste && (name || kadenz) && !q.get("vorschau")) {   // vorschau=1: eingebettet im Eingabeblatt, ohne Knöpfe
+    if (leiste && (name || kadenz || formen) && !q.get("vorschau")) {   // vorschau=1: eingebettet im Eingabeblatt, ohne Knöpfe
         leiste.hidden = false;
-        if (kadenz) { var bea = document.getElementById("bearbeiten"); bea.href = "kadenz.html" + location.search; bea.hidden = false; }
+        if (kadenz || formen) { var bea = document.getElementById("bearbeiten"); bea.href = (formen ? "formen.html" : "kadenz.html") + location.search; bea.hidden = false; }
         var pdf = "blaetter/pdf/" + name + ".pdf";
         if (name) fetch(pdf, { method: "HEAD" }).then(function (r) {
             if (r.ok) document.getElementById("pdf").href = pdf, document.getElementById("pdf").hidden = false;

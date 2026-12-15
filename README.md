@@ -61,6 +61,17 @@ Vorlagen (`blatt.html?vorlage=251|362|736&form=…&ton=…`): die Griffbilder au
 Sie stehen in `kadenz-vorlagen.js` (aus den PDFs auf marcscheidegger.ch ausgelesen). Die Tonleiter-Muster der eigenen Stufen
 sind die I-Griffbilder der 2-5-1-Blätter.
 
+### Formen-Blatt (CAGED, Eingabe ohne Claude)
+
+`formen.html`: Blatt, Tonart und Formen wählen; Link `blatt.html?formen=…&ton=…` (Rechnung in `formen.js`, Schreibweise oben in der Datei).
+Nach den PDFs auf marcscheidegger.ch:
+- `orientierung`: «CAGED Orientierung» – je Form die Saite ihres Grundtons, alle Töne der Tonart (in C-Dur wie im Blatt).
+- `power`: «Powerchords CAGED» – dieselben Saiten mit dem Powerchord der Form an seinem Platz.
+- `barre`: «CAGED Barré Akkorde» – Formen × Dur, Dur 7, Moll, Moll 7 (+ F-Form); `ton=frei` = verschiebbare Formen wie im Blatt.
+- `system`: «CAGED Gitarrenlogik / Fingersatz-System» – je Form Tonleiter und Arpeggios I–VII (Muster aus den 2-5-1-Vorlagen).
+- `diagonal`: «Pentatonik diagonaler Fingersatz» – `start=6` (Zentrum C-Form) oder `start=5` (Zentrum G-Form), ganzer Hals.
+Dazu MusicXML (Tonleitern/Arpeggios auf und ab mit TAB, Griffe als Akkorde) und ein iReal-Pro-Playalong.
+
 ## Licence
 
 Dieses Werk ist lizenziert unter einer Creative Commons Namensnennung - Nicht-kommerziell - Weitergabe unter gleichen Bedingungen 4.0 International Lizenz.

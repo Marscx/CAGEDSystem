@@ -39,6 +39,10 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .kasten { display: inline-block; border: 1.5px solid #000; padding: 1px 10px; font-size: 15px; margin-bottom: 2mm; }
 
 .pfeile { margin: -8mm 0 8mm; }
+/* dicht: viele Bildreihen (Fingersatz-System, 8 Reihen auf A4) */
+.dicht .reihe { gap: 2mm 5mm; margin-bottom: 3mm; }
+.dicht .oben { margin-bottom: .5mm; font-size: 11px; }
+.dicht .kopf { margin-bottom: 4mm; }
 .pfeile svg { display: block; overflow: visible; }
 
 .linien span { display: block; height: 11mm; border-bottom: 1px solid #555; }
