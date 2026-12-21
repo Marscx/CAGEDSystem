@@ -11,7 +11,7 @@
 		/* Schlicht wie griff.html, damit das Bild auch eingebettet (Moodle, Eleno) gut aussieht */
 		body { margin: 0; padding: 12px; background: #fff; color: #0b1220; font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
 		h1 { font-size: 1.1rem; margin: 0 0 8px; }
-		#noten svg { display: block; width: 100%; max-width: 560px; height: auto; }
+		#noten svg { display: block; max-width: 100%; height: auto; }   /* Breite setzt noten.js (gut 1,8-fach) */
 		.fuss { margin-top: 10px; font-size: .8rem; }
 		.fuss a { color: #5a6785; }
 		.knoepfe { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
@@ -49,10 +49,10 @@
 				<li><code>abc=…</code> direkt in ABC-Schreibweise, <code>titel=…</code> Überschrift</li>
 			</ul>
 		</section>
-		<p class="fuss"><a href="griff.html">Griffbild per Link</a> · Marc Scheidegger</p>
+		<p class="fuss"><a href="./">Instrumentengrafiken</a> · Marc Scheidegger</p>
 	</main>
 	<script src="bibliothek/abcjs-basic-min.js?v=6.7.3"></script>
-	<script src="noten.js?v=12"></script>
+	<script src="noten.js?v=13"></script>
 </body>
 
 </html>

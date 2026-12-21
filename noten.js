@@ -402,6 +402,9 @@ if (typeof document !== "undefined" && document.getElementById("noten")) (functi
     NOTEN.nachbearbeiten(svg, info, titel);
     svg.removeAttribute("width"); svg.removeAttribute("height");
     ziel.style.width = ""; ziel.style.height = "";
+    // auf der Seite grösser als das Vorschaubild, damit man die Noten gut lesen kann (höchstens so breit wie das Fenster)
+    var box = svg.viewBox && svg.viewBox.baseVal;
+    if (box && box.width) svg.style.width = Math.round(box.width * 1.8) + "px";
     if (titel) {
         var h = document.createElement("h1");
         h.textContent = titel;
