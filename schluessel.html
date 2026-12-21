@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+	<meta charset="utf-8">
+	<title>Schlüssel schreiben – Marc Scheidegger</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<link rel="icon" href="favicon.svg" type="image/svg+xml">
+	<style>
+		/* Schlicht wie noten.html */
+		body { margin: 0; padding: 12px; background: #fff; color: #0b1220; font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+		h1 { font-size: 1.1rem; margin: 0 0 8px; }
+		h2 { font-size: .95rem; margin: 18px 0 4px; }
+		#schritte svg { display: block; max-width: 100%; height: auto; }
+		#animation svg { display: block; max-width: 60vw; height: auto; }
+		/* vor dem Start unsichtbar (sonst zeigen die runden Strichenden schon Punkte) */
+		.zieh { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; animation-name: zieh; animation-timing-function: ease-in-out; animation-fill-mode: forwards; }
+		.tupf { opacity: 0; animation: tupf .2s forwards; }
+		@keyframes zieh { from { opacity: 1; stroke-dashoffset: 1; } to { opacity: 1; stroke-dashoffset: 0; } }
+		@keyframes tupf { to { opacity: 1; } }
+		@media (prefers-reduced-motion: reduce) { .zieh { animation: none; opacity: 1; stroke-dashoffset: 0; } .tupf { animation: none; opacity: 1; } }
+		.knoepfe { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+		.knoepfe button { font: inherit; font-size: .9rem; padding: 6px 12px; border: 1px solid #c5cddd; border-radius: 6px; background: #f4f6fb; color: #0b1220; cursor: pointer; }
+		.knoepfe button:hover { background: #e7ebf4; }
+		.fuss { margin-top: 14px; font-size: .8rem; }
+		.fuss a { color: #5a6785; }
+		@media print { .knoepfe, .fuss, #zeichnen { display: none; } }
+	</style>
+</head>
+
+<body>
+	<main>
+		<h1 id="titel">Schlüssel schreiben</h1>
+		<div id="schritte"></div>
+		<section id="zeichnen">
+			<h2>Schau zu und schreib mit</h2>
+			<div id="animation"></div>
+			<div class="knoepfe"><button id="nochmal" type="button">Nochmal zeichnen</button></div>
+		</section>
+		<p class="fuss"><a id="anderer" href="?s=bass">Bassschlüssel schreiben</a> · <a href="./">Instrumentengrafiken</a> · Marc Scheidegger</p>
+	</main>
+	<script src="schluessel.js?v=1"></script>
+</body>
+
+</html>
