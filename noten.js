@@ -31,7 +31,11 @@
 //   titel=…                                    Überschrift über dem Bild
 //   tonart=G | F | Bb | Am …                   Vorzeichen am Anfang (Töne in n= dann ohne die Vorzeichen der Tonart schreiben)
 //   tab=2-1,2-1,1-0,,3-2                       TAB-Zeile unter den Noten: Saite-Bund je Note (Saite 1 = hohe E), leer = keine Zahl
-//   markiert=1,17                              rote Ellipse um diese Noten (gezählt wie bei text=, ab 1)
+//   markiert=1,17,8-9                          rote Ellipse um diese Noten (gezählt wie bei text=, ab 1; 8-9 = eine Ellipse um zwei Noten)
+//   dyn=p,mp,mf,f                              Dynamik unter den Noten (pp p mp mf f ff fff, je Note ein Eintrag)
+//   punkte=akk-1,penta-2,^akk-1,akk-1-c        farbige Stufenpunkte wie in griff.html (akk, penta, leit, gleit, grund, weiss):
+//                                              Farbe-Zahl(-Beschriftung darunter); ^ = über dem System; leer = keiner;
+//                                              Akkord: Punkte neben den Köpfen, von unten nach oben mit + : akk-1+akk-3+akk-5
 //
 // Gespielt wird beim Gitarrenschlüssel der klingende Ton: n=A-1 (Leersaite A) steht unter dem System.
 
@@ -88,12 +92,14 @@ var NOTEN = (function () {
             // Zeilen unter den Noten (text, zahl, finger – in der Reihenfolge der Adresse), Zahlen darüber (oben)
             // und Schlagrichtung (schlag): je ein Eintrag pro Note oder Pause, durch Komma getrennt (leer = nichts)
             var unten = zeilenUnten(q).map(function (k) { return q.get(k).split(","); });
-            var oben = (q.get("oben") || "").split(","), schlag = (q.get("schlag") || "").split(",");
+            var oben = (q.get("oben") || "").split(","), schlag = (q.get("schlag") || "").split(","), dyn = (q.get("dyn") || "").split(",");
             var nr = 0;
             function beschriftung() {
                 var a = "", o = (oben[nr] || "").trim(), sch = (schlag[nr] || "").trim().toLowerCase();
                 if (o) a += '"^' + o.replace(/"/g, "") + '"';
                 unten.forEach(function (z) { var t = (z[nr] || "").trim(); if (t) a += '"_' + t.replace(/"/g, "") + '"'; });
+                var dy = (dyn[nr] || "").trim();
+                if (/^(ppp|pp|p|mp|mf|f|ff|fff|sfz)$/.test(dy)) a += "!" + dy + "!";
                 if (/^(d|ab|v)$/.test(sch)) a += "!downbow!";      // Schlag nach unten
                 if (/^(u|auf|h)$/.test(sch)) a += "!upbow!";        // Schlag nach oben
                 nr++;
@@ -137,9 +143,11 @@ var NOTEN = (function () {
         // TAB: je Note «Saite-Bund» (Taktstriche zählen nicht); markiert: Nummern der Noten mit roter Ellipse
         var tab = q.get("tab") ? q.get("tab").split(",").map(function (x) { return x.trim(); }).filter(function (x) { return !STRICH.test(x); })
             .map(function (x) { var m = /^([1-6])-(\d{1,2})$/.exec(x); return m ? { saite: +m[1], bund: m[2] } : null; }) : null;
-        var markiert = (q.get("markiert") || "").split(",").map(function (x) { return parseInt(x, 10); }).filter(function (x) { return x > 0; });
+        var markiert = (q.get("markiert") || "").split(",").map(function (x) { var m = /^(\d+)(?:-(\d+))?$/.exec(x.trim()); return m ? [+m[1], +(m[2] || m[1])] : null; })
+            .filter(function (x) { return x && x[0] > 0; });
+        var punkte = q.get("punkte") ? q.get("punkte").split(",").map(function (x) { return x.trim(); }) : null;
         return { text: kopf.join("\n") + "\n" + koerper + "\n", gitarre: schluessel === "treble-8", bass: schluessel === "bass", rhythmus: rhythmus, anzahl: anzahl,
-                 tab: tab, markiert: markiert };
+                 tab: tab, markiert: markiert, punkte: punkte };
     }
 
     // Optionen für abcjs; Breite wächst mit der Anzahl Töne
@@ -151,7 +159,7 @@ var NOTEN = (function () {
         if (farbe) o.foregroundColor = farbe;   // ganzes Bild in einer Farbe
         // abcjs zeichnet die TAB-Zeile; Saite und Bund setzt nachbearbeiten() so, wie sie in tab= stehen
         // (abcjs wählt sonst selbst, oft nicht die Lage aus der Vorlage)
-        if (info.tab) o.tablature = [{ instrument: "guitar", label: "TAB" }];
+        if (info.tab) o.tablature = [{ instrument: "guitar", label: "" }];   // ohne Beschriftung (das 𝒯𝒜ℬ zeichnet abcjs selbst)
         return o;
     }
     var FARBEN = { rot: "#d0343a", blau: "#1f6fd1", gruen: "#2e9a4a", "grün": "#2e9a4a", orange: "#e8862a", violett: "#8a4fc2" };
@@ -267,6 +275,7 @@ var NOTEN = (function () {
         });
         saiten.sort(function (a, b) { return a - b; });   // oben = Saite 1
         if (saiten.length !== 6) return;
+        info.tabUnten = saiten[5];   // für die Bildhöhe (abcjs rechnet die TAB-Zeile nicht immer ganz ein)
         [].forEach.call(svg.querySelectorAll(".abcjs-tabNumber"), function (g, i) {
             var t = g.querySelector("text"), soll = info.tab[i];
             if (!t) return;
@@ -283,18 +292,68 @@ var NOTEN = (function () {
         if (!info.markiert || !info.markiert.length || ys.length < 5) return;
         var abstand = (ys[4] - ys[0]) / 4;
         var noten = [].filter.call(svg.querySelectorAll(".abcjs-note, .abcjs-rest"), function (g) { return !/abcjs-tabNumber/.test(g.getAttribute("class")); });
-        info.markiert.forEach(function (nr) {
-            var g = noten[nr - 1]; if (!g) return;
-            var kopf = g.querySelector('path[data-name^="noteheads"]') || g.querySelector("path");
-            var m = kopf && /^M\s*([\d.]+)\s+([\d.]+)/.exec(kopf.getAttribute("d") || "");
-            if (!m) return;
+        info.markiert.forEach(function (paar) {
+            var k = [paar[0], paar[1]].map(function (nr) { var h = koepfe(noten[nr - 1]); return h.length ? h[0] : null; });
+            if (!k[0] || !k[1]) return;
+            var x0 = Math.min(k[0].x, k[1].x), x1 = Math.max(k[0].x, k[1].x);
             var e = svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "ellipse");
-            e.setAttribute("cx", +(+m[1] - 1.3).toFixed(2)); e.setAttribute("cy", +(+m[2]).toFixed(2));
-            e.setAttribute("rx", +(abstand * 1.25).toFixed(2)); e.setAttribute("ry", +(abstand * 3).toFixed(2));
+            e.setAttribute("cx", +((x0 + x1) / 2 - 1.3).toFixed(2)); e.setAttribute("cy", +((k[0].y + k[1].y) / 2 + abstand / 2).toFixed(2));
+            e.setAttribute("rx", +(abstand * 1.25 + (x1 - x0) / 2).toFixed(2)); e.setAttribute("ry", +(abstand * 3 + Math.abs(k[0].y - k[1].y) / 2).toFixed(2));
             e.setAttribute("fill", "none"); e.setAttribute("stroke", "#d0343a"); e.setAttribute("stroke-width", "1.5");
             e.setAttribute("class", "markiert");
-            g.parentNode.appendChild(e);
+            noten[paar[0] - 1].parentNode.appendChild(e);
         });
+    }
+
+    // Notenköpfe einer Note (Akkord: alle), von unten nach oben: x = Mitte, y = Mitte des Kopfs
+    function koepfe(g) {
+        if (!g) return [];
+        return [].filter.call(g.querySelectorAll("path"), function (p) {
+            return !/^(ledger|stem|flags|accidentals|dots|scripts|tabNumber)/.test(p.getAttribute("data-name") || "");
+        }).map(function (p) {
+            var m = /^M\s*([\d.]+)\s+([\d.]+)/.exec(p.getAttribute("d") || "");
+            return m ? { x: +m[1] - 1.3, y: +m[2] } : null;
+        }).filter(Boolean).sort(function (a, b) { return b.y - a.y; });
+    }
+
+    // Farbige Stufenpunkte (punkte=): Farben wie in griff.html (instrumente.js)
+    var PUNKTFARBE = { akk: ["#2f6fde", "#fff"], grund: ["#2f6fde", "#fff"], penta: ["#9fd0f7", "#0b1220"], leit: ["#d9483b", "#fff"],
+                       gleit: ["#3fae6a", "#fff"], weiss: ["#fff", "#0b1220"], o: ["#fff", "#0b1220"] };
+    function stufenpunkte(svg, info, ys) {
+        if (!info.punkte || ys.length < 5) return null;
+        var a = (ys[4] - ys[0]) / 4, r0 = a * 0.75, ns = "http://www.w3.org/2000/svg", doc = svg.ownerDocument;
+        var noten = [].filter.call(svg.querySelectorAll(".abcjs-note, .abcjs-rest"), function (g) { return !/abcjs-tabNumber/.test(g.getAttribute("class")); });
+        var unten = ys[4] + a * 5.4, ueber = ys[0] - a * 4.4, rand = { min: Infinity, max: -Infinity };
+        var gruppe = doc.createElementNS(ns, "g"); gruppe.setAttribute("class", "stufenpunkte");
+        function punkt(x, y, eintrag, klein) {
+            var p = eintrag.split("-"), f = PUNKTFARBE[(p[0] || "").toLowerCase()], r = klein ? a * 0.5 : r0;
+            if (!f) return;
+            var c = doc.createElementNS(ns, "circle");
+            c.setAttribute("cx", +x.toFixed(2)); c.setAttribute("cy", +y.toFixed(2)); c.setAttribute("r", +r.toFixed(2));
+            c.setAttribute("fill", f[0]); c.setAttribute("stroke", "#0b1220"); c.setAttribute("stroke-width", "0.8");
+            gruppe.appendChild(c);
+            function text(t, ty, farbe, groesse, fett) {
+                var e = doc.createElementNS(ns, "text");
+                e.setAttribute("x", +x.toFixed(2)); e.setAttribute("y", +ty.toFixed(2)); e.setAttribute("text-anchor", "middle");
+                e.setAttribute("font-family", "Arial, Helvetica, sans-serif"); e.setAttribute("font-size", +groesse.toFixed(2));
+                if (fett) e.setAttribute("font-weight", "bold");
+                e.setAttribute("fill", farbe); e.textContent = t; gruppe.appendChild(e);
+            }
+            if (p[1]) text(p[1], y + r * 0.42, f[1], r * 1.15, true);
+            if (p[2]) text(p.slice(2).join("-"), y + r + a * 1.7, "#0b1220", a * 1.5, true);
+            rand.min = Math.min(rand.min, y - r); rand.max = Math.max(rand.max, y + r + (p[2] ? a * 2 : 0));
+        }
+        info.punkte.forEach(function (eintrag, i) {
+            if (!eintrag) return;
+            var k = koepfe(noten[i]); if (!k.length) return;
+            var teile = eintrag.split(/[+\s]+/);   // «+» kommt in der Adresse oft als Leerzeichen an
+            if (teile.length > 1 || k.length > 1) {   // Akkord: Punkt rechts neben jedem Kopf
+                teile.forEach(function (t, j) { if (k[j]) punkt(k[j].x + a * 2.2, k[j].y + a / 2, t, true); });
+            } else if (eintrag.charAt(0) === "^") punkt(k[0].x, ueber, eintrag.slice(1));
+            else punkt(k[0].x, unten, eintrag);
+        });
+        svg.appendChild(gruppe);
+        return isFinite(rand.min) ? rand : null;
     }
 
     // SVG aufräumen: einheitliche Höhe, Titel für Screenreader.
@@ -308,9 +367,12 @@ var NOTEN = (function () {
         schlagzeichen(svg, ys);
         tabZahlen(svg, info);
         ellipsen(svg, info, ys);
+        var rand = stufenpunkte(svg, info, ys);
         if (w && h && ys.length >= 5) {
             var oben = ys[0], unten = ys[ys.length - 1], abstand = (unten - oben) / 4;
             var y0 = Math.min(oben - 4 * abstand, 0), y1 = Math.max(unten + 4.75 * abstand, h);
+            if (rand) { y0 = Math.min(y0, rand.min - 3); y1 = Math.max(y1, rand.max + 3); }
+            if (info.tabUnten) y1 = Math.max(y1, info.tabUnten + 2 * abstand);
             var hoehe = Math.round((y1 - y0) * 100) / 100;
             svg.setAttribute("viewBox", "0 " + Math.round(y0 * 100) / 100 + " " + w + " " + hoehe);
             svg.setAttribute("height", hoehe);
