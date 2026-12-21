@@ -29,6 +29,9 @@
 //   abc=…                                      statt n= direkt in ABC-Schreibweise (für alles, was n= nicht kann)
 //   breite=200                                 Breite des Notensystems (Standard passend zur Anzahl Töne)
 //   titel=…                                    Überschrift über dem Bild
+//   tonart=G | F | Bb | Am …                   Vorzeichen am Anfang (Töne in n= dann ohne die Vorzeichen der Tonart schreiben)
+//   tab=2-1,2-1,1-0,,3-2                       TAB-Zeile unter den Noten: Saite-Bund je Note (Saite 1 = hohe E), leer = keine Zahl
+//   markiert=1,17                              rote Ellipse um diese Noten (gezählt wie bei text=, ab 1)
 //
 // Gespielt wird beim Gitarrenschlüssel der klingende Ton: n=A-1 (Leersaite A) steht unter dem System.
 
@@ -127,10 +130,16 @@ var NOTEN = (function () {
         // darum oben schon eine Oktave höher geschrieben.
         var kopf = ["X:1", "M:" + takt, "L:1/16"];
         if (zeilenUnten(q).length || q.get("oben")) kopf.push("%%annotationfont Times 11");   // Silben in normaler Schrift
-        kopf.push("K:C clef=" + schluessel + (rhythmus ? " stafflines=1" : ""));
+        var tonart = /^[A-G][b#]?m?$/.test(q.get("tonart") || "") ? q.get("tonart") : "C";
+        kopf.push("K:" + tonart + " clef=" + schluessel + (rhythmus ? " stafflines=1" : ""));
         // Rhythmus: Notenköpfe auf der Linie, Hälse nach oben; kopf=strich: Schrägstriche statt Köpfe
         if (rhythmus || strich) kopf.push("V:1" + (rhythmus || strich ? " stem=up" : "") + (strich ? " style=rhythm" : ""));
-        return { text: kopf.join("\n") + "\n" + koerper + "\n", gitarre: schluessel === "treble-8", bass: schluessel === "bass", rhythmus: rhythmus, anzahl: anzahl };
+        // TAB: je Note «Saite-Bund» (Taktstriche zählen nicht); markiert: Nummern der Noten mit roter Ellipse
+        var tab = q.get("tab") ? q.get("tab").split(",").map(function (x) { return x.trim(); }).filter(function (x) { return !STRICH.test(x); })
+            .map(function (x) { var m = /^([1-6])-(\d{1,2})$/.exec(x); return m ? { saite: +m[1], bund: m[2] } : null; }) : null;
+        var markiert = (q.get("markiert") || "").split(",").map(function (x) { return parseInt(x, 10); }).filter(function (x) { return x > 0; });
+        return { text: kopf.join("\n") + "\n" + koerper + "\n", gitarre: schluessel === "treble-8", bass: schluessel === "bass", rhythmus: rhythmus, anzahl: anzahl,
+                 tab: tab, markiert: markiert };
     }
 
     // Optionen für abcjs; Breite wächst mit der Anzahl Töne
@@ -140,6 +149,9 @@ var NOTEN = (function () {
         var o = { staffwidth: breite, paddingtop: 4, paddingbottom: zeilen ? 2 + 13 * zeilen : 4, paddingleft: 6, paddingright: 6, scale: 1, add_classes: true };
         var farbe = FARBEN[(q.get("farbe") || "").toLowerCase()] || (/^#?[0-9a-f]{6}$/i.test(q.get("farbe") || "") ? "#" + q.get("farbe").replace("#", "") : "");
         if (farbe) o.foregroundColor = farbe;   // ganzes Bild in einer Farbe
+        // abcjs zeichnet die TAB-Zeile; Saite und Bund setzt nachbearbeiten() so, wie sie in tab= stehen
+        // (abcjs wählt sonst selbst, oft nicht die Lage aus der Vorlage)
+        if (info.tab) o.tablature = [{ instrument: "guitar", label: "TAB" }];
         return o;
     }
     var FARBEN = { rot: "#d0343a", blau: "#1f6fd1", gruen: "#2e9a4a", "grün": "#2e9a4a", orange: "#e8862a", violett: "#8a4fc2" };
@@ -243,6 +255,48 @@ var NOTEN = (function () {
         });
     }
 
+    // TAB-Zahlen auf die Saite und den Bund aus tab= setzen (abcjs legt für jede Note eine Zahl an, in derselben Reihenfolge)
+    function tabZahlen(svg, info) {
+        if (!info.tab) return;
+        var staffs = svg.querySelectorAll(".abcjs-staff"), tabStaff = staffs[staffs.length - 1];
+        if (staffs.length < 2) return;
+        var saiten = [];
+        [].forEach.call(tabStaff.querySelectorAll("path"), function (p) {
+            var m = /^M\s*[\d.]+\s+([\d.]+)/.exec(p.getAttribute("d") || "");
+            if (m) saiten.push(+m[1]);
+        });
+        saiten.sort(function (a, b) { return a - b; });   // oben = Saite 1
+        if (saiten.length !== 6) return;
+        [].forEach.call(svg.querySelectorAll(".abcjs-tabNumber"), function (g, i) {
+            var t = g.querySelector("text"), soll = info.tab[i];
+            if (!t) return;
+            if (!soll) { g.parentNode.removeChild(g); return; }
+            var y = +t.getAttribute("y"), naechste = saiten.reduce(function (a, b) { return Math.abs(b - y) < Math.abs(a - y) ? b : a; });
+            t.setAttribute("y", +(saiten[soll.saite - 1] + (y - naechste)).toFixed(2));
+            while (t.firstChild) t.removeChild(t.firstChild);
+            t.textContent = soll.bund;
+        });
+    }
+
+    // Rote Ellipse um einzelne Noten (Tonumfang markieren), gezählt wie text= (Noten und Pausen der ersten Notenzeile)
+    function ellipsen(svg, info, ys) {
+        if (!info.markiert || !info.markiert.length || ys.length < 5) return;
+        var abstand = (ys[4] - ys[0]) / 4;
+        var noten = [].filter.call(svg.querySelectorAll(".abcjs-note, .abcjs-rest"), function (g) { return !/abcjs-tabNumber/.test(g.getAttribute("class")); });
+        info.markiert.forEach(function (nr) {
+            var g = noten[nr - 1]; if (!g) return;
+            var kopf = g.querySelector('path[data-name^="noteheads"]') || g.querySelector("path");
+            var m = kopf && /^M\s*([\d.]+)\s+([\d.]+)/.exec(kopf.getAttribute("d") || "");
+            if (!m) return;
+            var e = svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+            e.setAttribute("cx", +(+m[1] - 1.3).toFixed(2)); e.setAttribute("cy", +(+m[2]).toFixed(2));
+            e.setAttribute("rx", +(abstand * 1.25).toFixed(2)); e.setAttribute("ry", +(abstand * 3).toFixed(2));
+            e.setAttribute("fill", "none"); e.setAttribute("stroke", "#d0343a"); e.setAttribute("stroke-width", "1.5");
+            e.setAttribute("class", "markiert");
+            g.parentNode.appendChild(e);
+        });
+    }
+
     // SVG aufräumen: einheitliche Höhe, Titel für Screenreader.
     // Damit alle Notenbilder gleich hoch sind und das System immer an derselben Stelle steht, bekommt jedes Bild
     // über und unter dem System gleich viel Platz (genug für zwei Hilfslinien und die 8 unter dem Gitarrenschlüssel).
@@ -252,6 +306,8 @@ var NOTEN = (function () {
         var ys = linien(svg);
         schluessel(svg, info, ys);
         schlagzeichen(svg, ys);
+        tabZahlen(svg, info);
+        ellipsen(svg, info, ys);
         if (w && h && ys.length >= 5) {
             var oben = ys[0], unten = ys[ys.length - 1], abstand = (unten - oben) / 4;
             var y0 = Math.min(oben - 4 * abstand, 0), y1 = Math.max(unten + 4.75 * abstand, h);
