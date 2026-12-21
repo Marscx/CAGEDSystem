@@ -34,6 +34,7 @@
 //   tab=2-1,2-1,1-0,,3-2                       TAB-Zeile unter den Noten: Saite-Bund je Note (Saite 1 = hohe E), leer = keine Zahl
 //   markiert=1,17,8-9                          rote Ellipse um diese Noten (gezählt wie bei text=, ab 1; 8-9 = eine Ellipse um zwei Noten)
 //   dyn=p,mp,mf,f                              Dynamik unter den Noten (pp p mp mf f ff fff, je Note ein Eintrag)
+//   puls=gleit,leit                            Punkte dieser Farben blenden langsam ein und aus (Animation, 3 s)
 //   punkte=akk-1,penta-2,^akk-1,akk-1-c        farbige Stufenpunkte wie in griff.html (akk, penta, leit, gleit, grund, weiss):
 //                                              Farbe-Zahl(-Beschriftung darunter); ^ = über dem System; leer = keiner;
 //                                              Akkord: Punkte neben den Köpfen, von unten nach oben mit + : akk-1+akk-3+akk-5
@@ -148,7 +149,8 @@ var NOTEN = (function () {
             .filter(function (x) { return x && x[0] > 0; });
         var punkte = q.get("punkte") ? q.get("punkte").split(",").map(function (x) { return x.trim(); }) : null;
         return { text: kopf.join("\n") + "\n" + koerper + "\n", gitarre: schluessel === "treble-8", bass: schluessel === "bass", rhythmus: rhythmus, anzahl: anzahl,
-                 tab: tab, markiert: markiert, punkte: punkte };
+                 tab: tab, markiert: markiert, punkte: punkte,
+                 puls: (q.get("puls") || "").toLowerCase().split(",").filter(Boolean) };
     }
 
     // Optionen für abcjs; Breite wächst mit der Anzahl Töne
@@ -323,6 +325,8 @@ var NOTEN = (function () {
     // Farbige Stufenpunkte (punkte=): Farben wie in griff.html (instrumente.js)
     var PUNKTFARBE = { akk: ["#2f6fde", "#fff"], grund: ["#2f6fde", "#fff"], penta: ["#9fd0f7", "#0b1220"], leit: ["#d9483b", "#fff"],
                        gleit: ["#3fae6a", "#fff"], weiss: ["#fff", "#0b1220"], o: ["#fff", "#0b1220"] };
+    var PULS_STIL = ".puls{animation:puls 3s ease-in-out infinite}@keyframes puls{0%,100%{opacity:0}50%{opacity:1}}" +
+        "@media (prefers-reduced-motion:reduce){.puls{animation:none}}";
     function stufenpunkte(svg, info, ys) {
         if (!info.punkte || ys.length < 5) return null;
         var a = (ys[4] - ys[0]) / 4, r0 = a * 0.75, ns = "http://www.w3.org/2000/svg", doc = svg.ownerDocument;
@@ -332,16 +336,21 @@ var NOTEN = (function () {
         function punkt(x, y, eintrag, klein) {
             var p = eintrag.split("-"), f = PUNKTFARBE[(p[0] || "").toLowerCase()], r = klein ? a * 0.5 : r0;
             if (!f) return;
+            // puls=gleit,leit: diese Punkte blenden langsam ein und aus (eigene Gruppe mit Klasse «puls»)
+            var ziel = gruppe;
+            if ((info.puls || []).indexOf((p[0] || "").toLowerCase()) >= 0) {
+                ziel = doc.createElementNS(ns, "g"); ziel.setAttribute("class", "puls"); gruppe.appendChild(ziel);
+            }
             var c = doc.createElementNS(ns, "circle");
             c.setAttribute("cx", +x.toFixed(2)); c.setAttribute("cy", +y.toFixed(2)); c.setAttribute("r", +r.toFixed(2));
             c.setAttribute("fill", f[0]); c.setAttribute("stroke", "#0b1220"); c.setAttribute("stroke-width", "0.8");
-            gruppe.appendChild(c);
+            ziel.appendChild(c);
             function text(t, ty, farbe, groesse, fett) {
                 var e = doc.createElementNS(ns, "text");
                 e.setAttribute("x", +x.toFixed(2)); e.setAttribute("y", +ty.toFixed(2)); e.setAttribute("text-anchor", "middle");
                 e.setAttribute("font-family", "Arial, Helvetica, sans-serif"); e.setAttribute("font-size", +groesse.toFixed(2));
                 if (fett) e.setAttribute("font-weight", "bold");
-                e.setAttribute("fill", farbe); e.textContent = t; gruppe.appendChild(e);
+                e.setAttribute("fill", farbe); e.textContent = t; ziel.appendChild(e);
             }
             if (p[1]) text(p[1], y + r * 0.42, f[1], r * 1.15, true);
             if (p[2]) text(p.slice(2).join("-"), y + r + a * 1.7, "#0b1220", a * 1.5, true);
@@ -357,6 +366,11 @@ var NOTEN = (function () {
             else punkt(k[0].x, unten, eintrag);
         });
         svg.appendChild(gruppe);
+        if (gruppe.querySelector(".puls")) {   // Animation steckt im Bild selbst, läuft also auch als Vorschaubild in Moodle
+            var stil = doc.createElementNS(ns, "style");
+            stil.textContent = PULS_STIL;
+            svg.insertBefore(stil, svg.firstChild);
+        }
         return isFinite(rand.min) ? rand : null;
     }
 

@@ -22,6 +22,10 @@
 //   frei=1                                     verschiebbare Form: ohne Sattel und ohne Bundzahlen
 //                                              (Bund 1 = erstes Feld der Form)
 //   titel=A-Form                               Überschrift über dem Bild
+//   Animationen (stecken im SVG selbst, laufen also auch im Vorschaubild in Moodle):
+//   puls=gleit,leit                            Punkte dieser Farben blenden langsam ein und aus (3 s)
+//   zeichnen=1                                 das Griffbrett zeichnet sich: Saiten, Sattel, Bünde, dann die Punkte
+//   folge=C-gleit-1,E-gleit,G-gleit;D-gleit-2,F-gleit,A-gleit;…   Keyboard: Bilder nacheinander (je 1 s, mit ; getrennt)
 
 (function () {
     var q = new URLSearchParams(location.search);
@@ -50,6 +54,7 @@
             z.farben["k" + tk] = FARB[(p[1] || "akk").toLowerCase()] || "akk";
             if (p[2]) z.texte["k" + tk] = p.slice(2).join("-");
         });
+        if (q.get("folge")) return zeigen(folgeSvg());
         return zeigen(keyboardSvg());
     }
 
@@ -99,7 +104,59 @@
     });
     zeigen(griffbrettSvg("griff"));
 
+    // Keyboard mit Bildfolge: leere Tasten einmal, darüber je Bild die Punkte, die nacheinander sichtbar sind
+    function folgeSvg() {
+        var bilder = q.get("folge").split(";").filter(Boolean), dauer = bilder.length, teile = [];
+        bilder.forEach(function (bild, i) {
+            z.farben = {}; z.texte = {};
+            bild.split(",").filter(Boolean).forEach(function (teil) {
+                var p = teil.split("-"), m = /^([A-Ha-h])([#b]?)('*)$/.exec(p[0].trim());
+                if (!m) return;
+                var tk = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, h: 11, b: 11 }[m[1].toLowerCase()] +
+                         (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + 12 * m[3].length;
+                z.farben["k" + tk] = FARB[(p[1] || "akk").toLowerCase()] || "akk";
+                if (p[2]) z.texte["k" + tk] = p.slice(2).join("-");
+            });
+            // nur die Punkte dieses Bildes (Kreis und Text in den Tasten) herausnehmen
+            var punkte = (keyboardSvg().match(/<circle[^>]*\/>(<text[^>]*>[^<]*<\/text>)?/g) || []).join("");
+            teile.push('<g class="bild" style="animation-delay:' + (i - dauer) + 's">' + punkte + "</g>");
+        });
+        z.farben = {}; z.texte = {};
+        var stil = "<style>.bild{opacity:0;animation:bild " + dauer + "s linear infinite}@keyframes bild{0%{opacity:1}" +
+            (100 / dauer).toFixed(3) + "%{opacity:1}" + (100 / dauer + 0.001).toFixed(3) + "%,100%{opacity:0}}" +
+            "@media (prefers-reduced-motion:reduce){.bild{animation-duration:" + (dauer * 3) + "s}}</style>";
+        return keyboardSvg().replace(/(<svg[^>]*>)/, "$1" + stil).replace(/<\/svg>$/, teile.join("") + "</svg>");
+    }
+
+    // puls= und zeichnen= als CSS-Animation ins SVG schreiben
+    function animieren(svg) {
+        var css = "";
+        var puls = (q.get("puls") || "").toLowerCase().split(",").map(function (f) { return FARB[f]; }).filter(Boolean);
+        if (puls.length) {
+            svg = svg.replace(/<g class="ton" data-ton="([^"]+)"/g, function (m, key) {
+                return puls.indexOf(z.farben[key]) >= 0 ? '<g class="ton puls" data-ton="' + key + '"' : m;
+            });
+            css += ".puls{animation:puls 3s ease-in-out infinite}@keyframes puls{0%,100%{opacity:0}50%{opacity:1}}";
+        }
+        if (q.get("zeichnen") === "1") {
+            var t = 0.2;
+            svg = svg.replace(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/g, function (m, x1, y1, x2, y2) {
+                var l = Math.round(Math.hypot(x2 - x1, y2 - y1)) + 1, d = 0.15 + l / 900;
+                var neu = m + ' class="zieh" style="stroke-dasharray:' + l + ';stroke-dashoffset:' + l + ';animation-delay:' + t.toFixed(2) + "s;animation-duration:" + d.toFixed(2) + 's"';
+                t += d + 0.05;
+                return neu;
+            });
+            svg = svg.replace(/<g class="ton" /g, '<g class="ton auf" style="animation-delay:' + (t + 0.2).toFixed(2) + 's" ');
+            css += ".zieh{opacity:0;animation:zieh ease-in-out forwards}@keyframes zieh{from{opacity:1}to{opacity:1;stroke-dashoffset:0}}" +
+                   ".auf{animation:auf .5s both}@keyframes auf{from{opacity:0}to{opacity:1}}";
+        }
+        if (!css) return svg;
+        css += "@media (prefers-reduced-motion:reduce){.zieh{animation:none;opacity:1;stroke-dashoffset:0!important}.auf,.puls{animation:none}}";
+        return svg.replace(/(<svg[^>]*>)/, "$1<style>" + css + "</style>");
+    }
+
     function zeigen(svg) {
+        svg = animieren(svg);
         var titel = q.get("titel");
         if (titel) {
             var h = document.createElement("h1");
