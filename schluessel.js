@@ -13,13 +13,15 @@
     var SCHLUESSEL = {
         violin: {
             titel: "Violinschlüssel schreiben",
+            // nach der Form des gedruckten Schlüssels: Schnecke um die G-Linie im Uhrzeigersinn nach aussen,
+            // dann schräg rechts hinauf, oben über die Spitze, links hinunter und gerade durch die Schnecke in den Fuss
             schritte: [
-                // 1: Kringel um die G-Linie (zweitunterste Linie)
-                [{ d: "M17,30 C17,26 11,25 9,29 C7,34 12,38 17,37 C24,35 26,26 20,21" }],
-                // 2: hinauf über das System, Schlaufe und wieder hinunter durch den Kringel
-                [{ d: "M20,21 C16,17 10,13 10,4 C10,-5 15,-13 19,-17 C22,-20 25,-16 23,-9 C21,-1 15,5 14,14 L14.6,38" }],
-                // 3: weiter hinunter unter das System, mit Bogen am Schluss
-                [{ d: "M14.6,38 L15,48 C15.3,54 10,56 8,52" }]
+                // 1: die Schnecke, innen beginnen, im Uhrzeigersinn um die G-Linie (zweitunterste Linie)
+                [{ d: "M11.9,33.5 C11.5,32.9 9.7,31.0 9.7,29.6 C9.7,28.2 11.0,26.1 12,25.2 C13.0,24.3 14.3,23.9 15.7,24.2 C17.1,24.5 19.3,25.6 20.1,27 C20.9,28.4 21.0,31.0 20.5,32.7 C20.0,34.5 18.7,36.7 17,37.5 C15.3,38.3 12.3,38.5 10.1,37.7 C7.9,36.9 5.1,34.8 3.8,32.7 C2.5,30.6 2.7,26.4 2.5,25.2" }],
+                // 2: der Kopf: schräg rechts hinauf über das System, Spitze, links hinunter bis in die Schnecke
+                [{ d: "M2.5,25.2 C3.0,24.0 4.2,20.3 5.7,18.2 C7.2,16.1 9.4,14.6 11.3,12.6 C13.2,10.6 15.6,8.6 17,6.3 C18.4,4.0 19.2,1.1 19.5,-1.3 C19.8,-3.7 19.1,-6.2 18.6,-8.2 C18.1,-10.2 17.3,-12.9 16.4,-13.2 C15.5,-13.5 14.0,-11.7 13.2,-10.1 C12.3,-8.5 11.7,-6.1 11.3,-3.8 C10.9,-1.5 10.6,0.9 10.8,3.8 C11.0,6.7 12.0,10.2 12.6,13.8 C13.2,17.4 14.0,22.0 14.5,25.2 C15.0,28.4 15.6,31.5 15.8,32.7" }],
+                // 3: der Fuss: gerade weiter unter das System, Bogen nach links mit Punkt
+                [{ d: "M15.8,32.7 C16.0,33.9 16.6,37.3 17,39.6 C17.4,41.9 18.1,44.6 18.2,46.5 C18.3,48.4 18.3,49.7 17.9,50.9 C17.5,52.1 16.8,53.3 15.7,53.8 C14.6,54.3 12.6,54.4 11.6,54 C10.6,53.6 10.1,52.0 9.8,51.6" }, { punkt: [10.4, 50.4, 1.9] }]
             ]
         },
         bass: {
