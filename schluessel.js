@@ -1,5 +1,5 @@
 // =============================================================================
-// Schlüssel schreiben: schluessel.html?s=violin | bass
+// Schlüssel schreiben: schluessel.html?s=violin | bass   (s=note: Note mit Kopf und Hals)
 // =============================================================================
 // Zeigt, wie man den Violin- oder Bassschlüssel von Hand schreibt: Schritt 1 (schwarz), 2 (rot), 3 (grün),
 // danach der fertige Schlüssel. Darunter zeichnet sich der Schlüssel Strich für Strich (Animation).
@@ -32,12 +32,29 @@
                 // 3: zwei Punkte rechts, über und unter der F-Linie
                 [{ punkt: [27, 5, 2.2] }, { punkt: [27, 15, 2.2] }]
             ]
+        },
+        note: {
+            titel: "Noten schreiben",
+            schritte: [
+                // 1: Kopf, ein leicht schräges Oval auf der Mittellinie
+                [{ d: "M6.74,21.92 A5.6,3.9 -20 1 1 17.26,18.08 A5.6,3.9 -20 1 1 6.74,21.92" }],
+                // 2: Hals rechts am Kopf hinauf (gut drei Linienabstände)
+                [{ d: "M17.26,18.08 L17.26,-15" }]
+            ],
+            // am Schluss: Hals nach oben (rechts) und Hals nach unten (links), mit Beschriftung
+            fertig: [
+                [{ d: "M6.74,21.92 A5.6,3.9 -20 1 1 17.26,18.08 A5.6,3.9 -20 1 1 6.74,21.92" }, { d: "M17.26,18.08 L17.26,-15" },
+                 { text: [21, -6, "Hals"] }, { text: [20, 29, "Kopf"] }],
+                [{ d: "M6.74,11.92 A5.6,3.9 -20 1 1 17.26,8.08 A5.6,3.9 -20 1 1 6.74,11.92" }, { d: "M6.74,11.92 L6.74,45" }]
+            ],
+            breite: 26
         }
     };
     var FARBE = [SCHWARZ, ROT, GRUEN];
 
     function teilSvg(t, farbe, animiert, verzoegerung, dauer) {
         var anim = animiert ? ' class="zieh" style="animation-delay:' + verzoegerung + 's;animation-duration:' + dauer + 's"' : "";
+        if (t.text) return '<text x="' + t.text[0] + '" y="' + t.text[1] + '" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="7" fill="#5a6785" stroke="none">' + t.text[2] + '</text>';
         if (t.punkt) return '<circle cx="' + t.punkt[0] + '" cy="' + t.punkt[1] + '" r="' + t.punkt[2] + '" fill="' + farbe + '" stroke="none"' +
             (animiert ? ' class="tupf" style="animation-delay:' + verzoegerung + 's"' : "") + '/>';
         return '<path d="' + t.d + '" stroke="' + farbe + '"' + (animiert ? ' pathLength="1"' : "") + anim + '/>';
@@ -46,7 +63,13 @@
     // Reihe: 1., 2., 3. und der fertige Schlüssel
     function schritteSvg(art) {
         var s = SCHLUESSEL[art] || SCHLUESSEL.violin, n = s.schritte.length, abstand = 50, teile = [];
-        for (var bild = 0; bild <= n; bild++) {
+        var fertig = s.fertig || [null], bilder = n + fertig.length, b2 = s.breite || abstand;
+        for (var bild = 0; bild < bilder; bild++) {
+            if (bild >= n && s.fertig) {
+                teile.push('<g transform="translate(' + (10 + n * abstand + 10 + (bild - n) * (b2 + 24)) + ',0)">' +
+                    s.fertig[bild - n].map(function (t) { return teilSvg(t, SCHWARZ); }).join("") + "</g>");
+                continue;
+            }
             var g = '<g transform="translate(' + (10 + bild * abstand + (bild === n ? 10 : 0)) + ',0)">';
             s.schritte.forEach(function (schritt, i) {
                 if (i > bild) return;
@@ -56,7 +79,7 @@
             });
             teile.push(g + "</g>");
         }
-        var breite = 10 + n * abstand + 10 + 40;
+        var breite = s.fertig ? 10 + n * abstand + 10 + fertig.length * (b2 + 24) : 10 + n * abstand + 10 + 40;
         var zahlen = s.schritte.map(function (_, i) {
             return '<text x="' + (22 + i * abstand) + '" y="68" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="9" fill="' + FARBE[i] + '">' + (i + 1) + '.</text>';
         }).join("");
@@ -99,6 +122,7 @@
     document.getElementById("nochmal").addEventListener("click", abspielen);
     var anderer = art === "violin" ? "bass" : "violin";
     var link = document.getElementById("anderer");
+    if (art === "note") anderer = "violin";
     link.href = "?s=" + anderer;
     link.textContent = SCHLUESSEL[anderer].titel;
 })(this);
