@@ -15,6 +15,7 @@
 //                                              Taktstrich als eigener Eintrag: |
 //                                              Zusammenklang mit +: d'+f'-1 (Intervall, Akkord)
 //                                              Balken mit _: c'-8_d'-8 ; Wiederholung: |: :| [|: :|]
+//   s=ohne                                     fünf Linien ohne Schlüssel (leeres Notensystem: abc=x16 x16)
 //   s=rhythmus | linie                         Rhythmus auf einer Linie (mit Schlagzeugschlüssel | ohne Schlüssel):
 //                                              n=4,8_8,z4,4. – nur Dauern, z = Pause
 //   text=ta,ta,te  zahl=1,2,und                Silben und Zählzeiten unter den Noten (je Note oder Pause ein Eintrag);
@@ -83,7 +84,7 @@ var NOTEN = (function () {
     function abc(q) {
         var s = (q.get("s") || "violin").toLowerCase();
         var rhythmus = s === "rhythmus" || s === "linie";
-        var schluessel = s === "bass" ? "bass" : s === "gitarre" ? "treble-8" : s === "rhythmus" ? "perc" : s === "linie" ? "none" : "treble";
+        var schluessel = s === "ohne" ? "none" : s === "bass" ? "bass" : s === "gitarre" ? "treble-8" : s === "rhythmus" ? "perc" : s === "linie" ? "none" : "treble";
         var takt = q.get("m") || "none";
         var koerper = q.get("abc");
         var strich = /^strich/i.test(q.get("kopf") || "");   // Notenköpfe als Schrägstriche (Schlagmuster)
@@ -156,6 +157,9 @@ var NOTEN = (function () {
         var zeilen = zeilenUnten(q).length;
         var o = { staffwidth: breite, paddingtop: 4, paddingbottom: zeilen ? 2 + 13 * zeilen : 4, paddingleft: 6, paddingright: 6, scale: 1, add_classes: true };
         var farbe = FARBEN[(q.get("farbe") || "").toLowerCase()] || (/^#?[0-9a-f]{6}$/i.test(q.get("farbe") || "") ? "#" + q.get("farbe").replace("#", "") : "");
+        // Text über der letzten Note ragt rechts hinaus: so viel Platz dazugeben, dass er nicht abgeschnitten wird
+        var letzteOben = ((q.get("oben") || "").split(",").pop() || "").trim();
+        if (letzteOben) o.paddingright = Math.max(6, 3.5 * letzteOben.length);
         if (farbe) o.foregroundColor = farbe;   // ganzes Bild in einer Farbe
         // abcjs zeichnet die TAB-Zeile; Saite und Bund setzt nachbearbeiten() so, wie sie in tab= stehen
         // (abcjs wählt sonst selbst, oft nicht die Lage aus der Vorlage)
