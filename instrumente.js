@@ -26,7 +26,14 @@ var FARBEN = {
     orange:  { fill: "#f08c3a", text: "#0b1220", name: "orange" },
     grau:    { fill: "#a9b1c0", text: "#0b1220", name: "grau" },
     tuerkis: { fill: "#5fd3c0", text: "#0b1220", name: "türkis" },
-    violett: { fill: "#9b6bd6", text: "#ffffff", name: "violett" }
+    violett: { fill: "#9b6bd6", text: "#ffffff", name: "violett" },
+    // helle Varianten: übrige Töne der Pentatonik auf dem Kadenz-Blatt (hellblau = penta)
+    hellgruen: { fill: "#b5e3c4", text: "#0b1220", name: "hellgrün" },
+    hellrot: { fill: "#f6bdb5", text: "#0b1220", name: "hellrot" },
+    hellgelb: { fill: "#fdf1bd", text: "#0b1220", name: "hellgelb" },
+    hellorange: { fill: "#fbd9b0", text: "#0b1220", name: "hellorange" },
+    helltuerkis: { fill: "#c6f0e8", text: "#0b1220", name: "helltürkis" },
+    hellviolett: { fill: "#dccbf3", text: "#0b1220", name: "hellviolett" }
 };
 var PINSEL = ["akk", "grund", "penta", "leit", "gleit", "stumm"];
 var SCHRIFT = 'font-family="Avenir Next, Helvetica Neue, Arial, sans-serif"';

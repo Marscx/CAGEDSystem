@@ -11,7 +11,8 @@
 //   t=6-8-grund-1,5-7-akk-3,…                  einzelne Töne: Saite-Bund-Farbe-Text
 //                                              Saite 1 = höchste Saite, Bund 0 = Leersaite
 //                                              Farbe: akk, grund, penta, leit, gleit, schwarz, o (leer), x (nicht spielen),
-//                                              weiss, gelb, orange, grau, tuerkis, violett; mit ! am Ende dicker Ring (z. B. gleit!)
+//                                              weiss, gelb, orange, grau, tuerkis, violett, hellblau (= penta), hellgruen, hellrot,
+//                                              hellgelb, hellorange, helltuerkis, hellviolett; mit ! am Ende dicker Ring (z. B. gleit!)
 //                                              Text (optional): Stufe oder Fingersatz im Punkt, z. B. 1, b3, R
 //   Keyboard: t=C-grund-1,E-akk-3,G-akk-5,C'-akk  (C = tiefes c, C' eine Oktave höher, H oder B = h)
 //   tasten=19                                  Keyboard: Anzahl weisse Tasten ab C (Standard 17, höchstens 29)
@@ -38,7 +39,9 @@
     if (["aus", "#", "b"].indexOf(z.namen) < 0) z.namen = "#";
     var FARB = { akk: "akk", grund: "grund", penta: "penta", leit: "leit", gleit: "gleit", schwarz: "schwarz",
                  o: "offen", offen: "offen", weiss: "offen", x: "stumm", stumm: "stumm",
-                 gelb: "gelb", orange: "orange", grau: "grau", tuerkis: "tuerkis", violett: "violett" };
+                 gelb: "gelb", orange: "orange", grau: "grau", tuerkis: "tuerkis", violett: "violett",
+                 hellblau: "penta", hellgruen: "hellgruen", hellrot: "hellrot", hellgelb: "hellgelb", hellorange: "hellorange",
+                 helltuerkis: "helltuerkis", hellviolett: "hellviolett" };
 
     if (k === "keyboard") {
         zustand.keyboard = z;

@@ -16,7 +16,7 @@
 //    251 = 2m 5⁷ 1 (Formen A C D E G), 362 = 3m7b5 6⁷ 2m (A D E), 736 = 7m7b5 3⁷ 6m mit Ziel Moll und
 //    verminderten Tönen (Formen Am Cm Dm Em Gm). Griffbilder genau wie in den Blättern, nur in die Tonart verschoben.
 //    verm=1: die Dominante (5⁷, 6⁷, 3⁷) mit verminderten Tönen zeigen statt als normalen Dominantseptakkord.
-// Darstellung: zeige=tonleiter (Standard) | penta (Dur-Pentatonik der Tonart: 4 und 7 nur, wo sie Akkordtöne sind) |
+// Darstellung: zeige=tonleiter (Standard) | penta (Dur-Pentatonik der Tonart: 4 und 7 nur, wo sie Akkordtöne sind; übrige Töne hell in der Akkordfarbe) |
 //            arpeggio (nur Akkordtöne) | akkord (spielbare Griffe in der Lage der Form);
 //            klang=3 alle Akkorde als Dreiklänge, klang=4 als Vierklänge (Standard: wie eingegeben bzw. wie in der Vorlage)
 // form=lage1: I. Lage mit Leersaiten (Bund 0–4) statt einer CAGED-Form, für eigene Stufen und Vorlagen. Bei zeige=akkord
@@ -239,6 +239,15 @@ var KADENZ = (function () {
         });
     }
 
+    // Pentatonik: die übrigen Töne in der hellen Variante der Akkordfarbe (Farbe des Grundtons mit Ring) statt weiss
+    var HELL = { akk: "penta", grund: "penta", gleit: "hellgruen", leit: "hellrot", gelb: "hellgelb", orange: "hellorange",
+                 tuerkis: "helltuerkis", violett: "hellviolett" };
+    function pentaHell(bild, a, zeige) {
+        if (zeige !== "penta") return bild;
+        var ring = /-([a-z]+)!/.exec(bild), hell = HELL[ring ? ring[1] : a.farbe];
+        return hell ? bild.replace(/(\d-\d+)-o(?=[-,]|$)/g, "$1-" + hell) : bild;
+    }
+
     // ---------- zeige=akkord: spielbarer Griff möglichst innerhalb der Lage der Form ----------
     function lageVon(punkte, k) {   // erster und letzter Bund des Musters; Lage ab dem 12. Bund = leere Saiten
         var p0 = punkte[0], ab = mod(hoehe(k) + p0[4] - OFFEN[p0[0] - 1] - (p0[1] - 1));
@@ -407,15 +416,15 @@ var KADENZ = (function () {
                 var a = x.akkord, b = x.bild, be = beschriftung(a, k, sprache);
                 var nr = a.eingabe.replace(/^(\d)7$/, "$1⁷");
                 if (vg || offen || a.vorher) {
-                    z.push("griff: " + (vg ? vg[i] : offen ? offeneLage(a, k, skala, zeige) : vorlageBild(b, k, skala, a, zeige)));
+                    z.push("griff: " + pentaHell(vg ? vg[i] : offen ? offeneLage(a, k, skala, zeige) : vorlageBild(b, k, skala, a, zeige), a, zeige));
                     z.push("  oben: " + be.akkord + " (" + nr + ") / " + (!a.vorher && !x.verm && ROEM_VORLAGE[b.rolle] || be.roem) + (x.verm || !ohneModus ? " / " + (x.verm ? be.modus : ROLLEN[b.rolle]) : ""));
                 } else if (x.verm) {   // Dominante als verminderte Töne: Marcs Bild, wo es eines gibt, sonst aus dem Dominant-Bild gefärbt
                     var vb = vl.bilder.filter(function (y) { return y.rolle === b.rolle + " vermindert"; })[0];
                     var pk = lesen(b.punkte);
-                    z.push("griff: " + (vb ? vorlageBild(vb, k, skala, a, zeige) : abfrage(filtern(faerben(pk, a, felderVon(pk), skala), a, zeige), k, felderVon(pk))));
+                    z.push("griff: " + pentaHell(vb ? vorlageBild(vb, k, skala, a, zeige) : abfrage(filtern(faerben(pk, a, felderVon(pk), skala), a, zeige), k, felderVon(pk)), a, zeige));
                     z.push("  oben: " + be.akkord + " (" + nr.replace(/b9$/, "") + ") / " + (ROEM_VORLAGE[b.rolle] || "V7").replace(/^V7/, "V7b9") + " / " + be.modus);
                 } else {
-                    z.push("griff: " + vorlageBild(b, k, skala, a, zeige));
+                    z.push("griff: " + pentaHell(vorlageBild(b, k, skala, a, zeige), a, zeige));
                     z.push("  oben: " + be.akkord + " (" + nr + ") / " + (ROEM_VORLAGE[b.rolle] || be.roem) + (ohneModus ? "" : " / " + ROLLEN[b.rolle]));
                 }
             });
@@ -428,7 +437,7 @@ var KADENZ = (function () {
         var gb = zeige === "akkord" && liste.length ? griffbilder(liste, k, offen ? LAGE1 : lageVon(muster(formF), k)) : null;
         liste.forEach(function (a, i) {
             var b = beschriftung(a, k, sprache), modus = ohneModus && MODI.indexOf(b.modus) >= 0 ? "" : b.modus;
-            z.push("griff: " + (gb ? gb[i] : offen ? offeneLage(a, k, skala, zeige) : frei(a, k, formF, skala, zeige)));
+            z.push("griff: " + pentaHell(gb ? gb[i] : offen ? offeneLage(a, k, skala, zeige) : frei(a, k, formF, skala, zeige), a, zeige));
             z.push("  oben: " + b.akkord + " / " + b.roem + (modus ? " / " + modus : ""));
         });
         var pf = q.get("pfeile");
