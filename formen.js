@@ -47,14 +47,7 @@ var FORMEN = (function () {
         G: { g: 6, p: "6-4 4-1 3-1 2-4 1-4 x5" }, E: { g: 6, p: "6-3 5-5 4-5 x3 x2 x1" },
         D: { g: 4, p: "4-1 3-3 2-4 x6 x5 x1" }
     };
-    var BARRE = {
-        C: { g: 5, dur: "5-4 4-3 3-1 2-2 1-1 x6", "7": "5-3 4-2 3-3 2-1 x6 x1" },
-        A: { g: 5, dur: "5-1 4-3 3-3 2-3 1-1 x6", "7": "5-1 4-3 3-1 2-3 1-1 x6", m: "5-1 4-3 3-3 2-2 1-1 x6", m7: "5-1 4-3 3-1 2-2 1-1 x6" },
-        G: { g: 6, dur: "6-4 5-3 4-1 3-1 2-1 1-4", "7": "6-4 5-3 4-1 3-1 2-1 1-2" },
-        E: { g: 6, dur: "6-1 5-3 4-3 3-2 2-1 1-1", "7": "6-1 5-3 4-1 3-2 2-1 1-1", m: "6-1 5-3 4-3 3-1 2-1 1-1", m7: "6-1 5-3 4-1 3-1 2-1 1-1" },
-        D: { g: 4, dur: "4-1 3-3 2-4 1-3 x6 x5", "7": "4-1 3-3 2-2 1-3 x6 x5", m: "4-1 3-3 2-4 1-2 x6 x5", m7: "4-1 3-3 2-2 1-2 x6 x5" },
-        F: { g: 4, dur: "4-3 3-2 2-1 1-1 x6 x5" }
-    };
+    var BARRE = K.BARRE;   // Griffe aus Marcs Barré-Tabelle, stehen in kadenz.js (dort auch für die Akkordbilder der Kadenzen)
     var ARTEN = {
         dur: { text: "", spalte: "Dur", kind: "major", ireal: "" }, "7": { text: "7", spalte: "Dur 7", kind: "dominant", ireal: "7" },
         m: { text: "m", spalte: "Moll", kind: "minor", ireal: "-" }, m7: { text: "m7", spalte: "Moll 7", kind: "minor-seventh", ireal: "-7" }

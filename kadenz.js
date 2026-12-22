@@ -16,6 +16,9 @@
 //    251 = 2m 5⁷ 1 (Formen A C D E G), 362 = 3m7b5 6⁷ 2m (A D E), 736 = 7m7b5 3⁷ 6m mit Ziel Moll und
 //    verminderten Tönen (Formen Am Cm Dm Em Gm). Griffbilder genau wie in den Blättern, nur in die Tonart verschoben.
 //    verm=1: die Dominante (5⁷, 6⁷, 3⁷) mit verminderten Tönen zeigen statt als normalen Dominantseptakkord.
+// Darstellung: zeige=tonleiter (Standard) | penta (Dur-Pentatonik der Tonart: 4 und 7 nur, wo sie Akkordtöne sind) |
+//            arpeggio (nur Akkordtöne) | akkord (spielbare Griffe in der Lage der Form);
+//            klang=3 alle Akkorde als Dreiklänge, klang=4 als Vierklänge (Standard: wie eingegeben bzw. wie in der Vorlage)
 // Gemeinsam: ton=F (Dur-Tonart, deutsch oder international), namen=de|en, skala=zahl|leer|aus,
 //            pfeile=klammer 1-2, bogen 2-3 (Standard bei drei Akkorden), titel=…
 
@@ -43,6 +46,24 @@ var KADENZ = (function () {
         "2m": "Dorisch", "57": "Mixolydisch", "1": "Ionisch", "3m7b5": "Lokrisch", "67": "Mixolydisch 9 b13",
         "7m7b5": "Lokrischer Modus", "37": "HM5", "6m": "Äolischer Modus", "37 vermindert": "vermindert"
     };
+
+    // ---------- Griffe für zeige=akkord: Saite-Feld (Feld 1 = erstes Feld der Form), x = nicht spielen, g = Grundton-Saite ----------
+    var BARRE = {
+        C: { g: 5, dur: "5-4 4-3 3-1 2-2 1-1 x6", "7": "5-3 4-2 3-3 2-1 x6 x1" },
+        A: { g: 5, dur: "5-1 4-3 3-3 2-3 1-1 x6", "7": "5-1 4-3 3-1 2-3 1-1 x6", m: "5-1 4-3 3-3 2-2 1-1 x6", m7: "5-1 4-3 3-1 2-2 1-1 x6" },
+        G: { g: 6, dur: "6-4 5-3 4-1 3-1 2-1 1-4", "7": "6-4 5-3 4-1 3-1 2-1 1-2" },
+        E: { g: 6, dur: "6-1 5-3 4-3 3-2 2-1 1-1", "7": "6-1 5-3 4-1 3-2 2-1 1-1", m: "6-1 5-3 4-3 3-1 2-1 1-1", m7: "6-1 5-3 4-1 3-1 2-1 1-1" },
+        D: { g: 4, dur: "4-1 3-3 2-4 1-3 x6 x5", "7": "4-1 3-3 2-2 1-3 x6 x5", m: "4-1 3-3 2-4 1-2 x6 x5", m7: "4-1 3-3 2-2 1-2 x6 x5" },
+        F: { g: 4, dur: "4-3 3-2 2-1 1-1 x6 x5" }
+    };
+    var MEHR = {   // gebräuchliche verschiebbare Griffe für die Arten, die in der Barré-Tabelle fehlen
+        C: { m: "5-4 4-2 3-1 2-2 x6 x1", m7: "5-3 4-1 3-3 2-1 x6 x1", maj7: "5-4 4-3 3-1 2-1 1-1 x6" },
+        A: { maj7: "5-1 4-3 3-2 2-3 1-1 x6", m7b5: "5-1 4-2 3-1 2-2 x6 x1", "°": "5-1 4-2 3-3 2-2 x6 x1", "°7": "5-2 4-3 3-1 2-3 x6 x1", "7b9": "5-2 4-1 3-2 2-1 x6 x1" },
+        G: { m: "6-4 5-2 4-1 3-1 x2 x1" },
+        E: { maj7: "6-1 4-2 3-2 2-1 x5 x1", m7b5: "6-2 4-2 3-2 2-1 x5 x1", "°": "6-1 5-2 4-3 3-1 x2 x1", "°7": "6-2 4-1 3-2 2-1 x5 x1", "7b9": "6-1 4-1 3-2 2-1 1-2 x5" },
+        D: { maj7: "4-1 3-3 2-3 1-3 x6 x5", m7b5: "4-1 3-2 2-2 1-2 x6 x5", "°": "4-1 3-2 2-4 1-2 x6 x5", "°7": "4-1 3-2 2-1 1-2 x6 x5" }
+    };
+    var ANSICHT = { penta: "Pentatonik", arpeggio: "Arpeggios", akkord: "Akkorde" };
 
     // ---------- Tonart und Tonnamen ----------
     function tonart(t) {
@@ -99,6 +120,20 @@ var KADENZ = (function () {
     }
     function folge(text) { return (text || "").split(/[\s,;]+/).filter(Boolean).map(akkord).filter(Boolean); }
 
+    // alle Akkorde als Dreiklang (klang=3) oder Vierklang (klang=4); Farben bleiben, wo sie von Hand gewählt sind
+    function alsKlang(a, klang) {
+        var art = a.art, neu = art;
+        if (klang === "3") neu = { "7": "", "7b9": "", maj7: "", m7: "m", m7b5: "°", "°7": "°" }[art];
+        if (klang === "4") neu = art === "" ? (!a.vz && [1, 4].indexOf(a.stufe) >= 0 || a.vz < 0 && a.stufe !== 7 ? "maj7" : "7") :   // I IV bIII bVI: maj7, sonst Dominante
+            art === "m" ? "m7" : art === "°" ? (a.stufe === 7 && !a.vz ? "m7b5" : "°7") : art;
+        if (neu === undefined || neu === art) return a;
+        var n = akkord((a.vz < 0 ? "b" : a.vz > 0 ? "#" : "") + a.stufe + neu), hand = a.farbe !== a.std;
+        if (klang === "3" || hand) n.farbe = a.farbe;
+        if (klang === "4" && hand) n.farbe7 = a.farbe;
+        n.vorher = a;
+        return n;
+    }
+
     function beschriftung(a, k, sprache) {
         var g = name(stufenton(k, a.stufe - 1, a.vz), sprache);
         var vz = a.vz < 0 ? "b" : a.vz > 0 ? "#" : "";
@@ -141,9 +176,63 @@ var KADENZ = (function () {
     }
 
     // eigener Akkord auf dem Muster: Akkordtöne farbig, fremde Töne orange, ersetzter Leiterton grau
-    function frei(a, k, form, skala) {
+    function frei(a, k, form, skala, zeige) {
         var leiter = muster(form);
-        return abfrage(faerben(leiter, a, felderVon(leiter), skala), k, felderVon(leiter));
+        return abfrage(filtern(faerben(leiter, a, felderVon(leiter), skala), a, zeige), k, felderVon(leiter));
+    }
+    // Pentatonik: 4 und 7 der Tonart weg, ausser als Akkordton. Arpeggio: nur die Akkordtöne.
+    function filtern(punkte, a, zeige) {
+        return punkte.filter(function (p) {
+            if (zeige === "arpeggio") return a.toene.indexOf(p[4]) >= 0;
+            return !(zeige === "penta" && (p[4] === 5 || p[4] === 11) && a.toene.indexOf(p[4]) < 0);
+        });
+    }
+
+    // ---------- zeige=akkord: spielbarer Griff möglichst innerhalb der Lage der Form ----------
+    function lageVon(punkte, k) {   // erster und letzter Bund des Musters; Lage ab dem 12. Bund = leere Saiten
+        var p0 = punkte[0], ab = mod(hoehe(k) + p0[4] - OFFEN[p0[0] - 1] - (p0[1] - 1));
+        return { von: ab, bis: ab + felderVon(punkte) - 1 };
+    }
+    function griffFuer(a, k, lage) {
+        var wurzel = mod(hoehe(k) + a.grund), art = a.art === "" ? "dur" : a.art, best = null;
+        ["E", "A", "D", "C", "G"].forEach(function (form, rang) {
+            var text = BARRE[form][art] || MEHR[form][art]; if (!text) return;
+            var g = BARRE[form].g, stumm = [], pk = [];
+            text.split(" ").forEach(function (w) { if (w.charAt(0) === "x") stumm.push(+w.slice(1)); else { var z = w.split("-"); pk.push({ s: +z[0], f: +z[1] }); } });
+            var feld = pk.filter(function (p) { return p.s === g; })[0].f, d0 = mod(wurzel - OFFEN[g - 1]) - feld;
+            [d0, d0 + 12].forEach(function (d) {
+                var b = pk.map(function (p) { return p.f + d; }), tief = Math.min.apply(null, b), hoch = Math.max.apply(null, b);
+                if (tief < 0) return;
+                var note = 10 * (Math.max(0, lage.von - tief) + Math.max(0, hoch - lage.bis)) + rang;
+                if (!best || note < best.note) best = { note: note, form: form, stumm: stumm, punkte: pk.map(function (p) {
+                    return { s: p.s, b: p.f + d, h: mod(OFFEN[p.s - 1] + p.f + d - hoehe(k)) };
+                }) };
+            });
+        });
+        return best;
+    }
+    // Griffe aller Akkorde im gleichen Bund-Ausschnitt, damit man die Wege von Akkord zu Akkord sieht
+    function griffbilder(liste, k, lage) {
+        var griffe = liste.map(function (a) { return griffFuer(a, k, lage); });
+        var spanne = function (gr) {
+            var b = []; gr.forEach(function (g) { g.punkte.forEach(function (p) { if (p.b > 0) b.push(p.b); }); });
+            var tief = Math.min.apply(null, b), hoch = Math.max.apply(null, b), ab = hoch <= 5 ? 1 : tief;
+            return { ab: ab, n: Math.max(4, hoch - ab + 1) };
+        };
+        var alle = spanne(griffe);
+        return griffe.map(function (g, i) {
+            var a = liste[i], w = alle.n <= 7 ? alle : spanne([g]);
+            var t = g.punkte.map(function (p) {
+                var idx = a.toene.indexOf(p.h), ring = p.h === a.grund;
+                var farbe = a.verm ? (ring ? a.farbe : a.farbe7) : idx === 3 ? a.farbe7 : ring || DUR.indexOf(p.h) >= 0 ? a.farbe : "orange";
+                return p.s + "-" + p.b + "-" + farbe + (ring ? "!" : "") + "-" + (a.verm ? intervallText(p.h - a.grund) : a.vz || DUR.indexOf(p.h) >= 0 ? stufenText(p.h) : fremdText(a, idx));
+            }).concat(g.stumm.map(function (s) { return s + "-0-x"; }));
+            return "i=gitarre&buende=" + w.n + "&ab=" + w.ab + "&t=" + t.join(",");
+        });
+    }
+    function fremdText(a, idx) {   // Akkordton ausserhalb der Leiter, benannt nach dem Leiterton, den er ersetzt (#1, b7 …)
+        var li = (a.stufe - 1 + [0, 2, 4, 6, 1][idx]) % 7, v = mod(a.toene[idx] - DUR[li] + 6) - 6;
+        return (v > 0 ? new Array(v + 1).join("#") : new Array(-v + 1).join("b")) + (li + 1);
     }
     // Punkte [saite, feld, farbe, ring, h] einfärben: Akkordtöne farbig, fremde Töne dazu (orange), ersetzter Ton grau.
     // Bei 7b9 (vermindert): Grundton der Dominante mit Ring, die verminderten Töne 3 5 7 b9 in der zweiten Farbe
@@ -179,8 +268,15 @@ var KADENZ = (function () {
     }
 
     // Vorlage: Punkte wie im Blatt; Beschriftung als Stufe (bzw. bei «vermindert» als Intervall über der Dominante)
-    function vorlageBild(bild, k, skala) {
-        var punkte = lesen(bild.punkte), verm = /vermindert/.test(bild.rolle);
+    // a: Akkord der Vorlage, evtl. mit klang=3|4 umgestellt (dann a.vorher) – neue Akkordtöne färben, weggefallene weiss
+    function vorlageBild(bild, k, skala, a, zeige) {
+        var punkte = lesen(bild.punkte), verm = /vermindert/.test(bild.rolle), felder = felderVon(punkte);
+        if (a.vorher) punkte.forEach(function (p) {
+            var i = a.toene.indexOf(p[4]);
+            if (i >= 0) { if (p[2] === "o" || p[2] === "grau") p[2] = i === 3 ? a.farbe7 : a.farbe; }
+            else if (a.vorher.toene.indexOf(p[4]) >= 0) p[2] = "o";
+        });
+        punkte = filtern(punkte, a, zeige);
         var dom = verm ? (punkte.filter(function (p) { return p[3] && p[2] === "leit"; })[0] || [0, 0, 0, 0, 4])[4] : 0;
         var liste = [];
         punkte.forEach(function (p) {
@@ -189,24 +285,36 @@ var KADENZ = (function () {
             if (p[2] === "o" && skala === "leer") text = "";
             liste.push([p[0], p[1], p[2], p[3], p[4], text]);
         });
-        return abfrage(liste, k, felderVon(punkte));
+        return abfrage(liste, k, felder);
     }
 
     // Akkorde einer Vorlage in Blatt-Reihenfolge; verm: Dominanten (Stufe mit 7) als 7b9
-    function vorlageAkkorde(art, form, verm) {
+    function vorlageAkkorde(art, form, verm, klang) {
         var bilder = V[art] && V[art][form] ? V[art][form].bilder : [];
         return bilder.filter(function (b) { return !/vermindert/.test(b.rolle); }).map(function (b) {
             var dom = /^\d7$/.test(b.rolle), a = akkord(verm && dom ? b.rolle + "b9" : b.rolle);
             a.roemV = ROEM_VORLAGE[b.rolle] && (verm && dom ? ROEM_VORLAGE[b.rolle].replace(/^V7/, "V7b9") : ROEM_VORLAGE[b.rolle]);
-            return { bild: b, akkord: a, verm: verm && dom };
+            var n = alsKlang(a, klang);
+            if (n !== a) n.roemV = "";
+            return { bild: b, akkord: n, verm: verm && dom && n.verm };
         });
+    }
+    // Akkorde des Blatts in Reihenfolge, mit Vorlage, verm= und klang= (für Blatt, MusicXML und iReal Pro)
+    function akkordListe(q) {
+        var art = q.get("vorlage");
+        if (!art || !ART_VORLAGE[art]) return folge(q.get("kadenz")).map(function (a) { return alsKlang(a, q.get("klang")); });
+        var formen = ART_VORLAGE[art].formen, form = formen.indexOf(q.get("form")) >= 0 ? q.get("form") : formen[0];
+        return vorlageAkkorde(art, form, q.get("verm") === "1", q.get("klang")).map(function (x) { return x.akkord; });
     }
 
     // ---------- ganzes Blatt (Schreibweise von blatt.js) ----------
     function quelle(q) {
         var k = tonart(q.get("ton")), sprache = q.get("namen") === "en" ? "en" : "de";
         var skala = ["zahl", "leer", "aus"].indexOf(q.get("skala")) >= 0 ? q.get("skala") : "zahl";
-        var art = q.get("vorlage"), z = [], titel, anzahl;
+        var zeige = ANSICHT[q.get("zeige")] ? q.get("zeige") : "", klang = q.get("klang");
+        var zusatz = zeige ? " – " + ANSICHT[zeige] : "", ohneModus = zeige === "akkord" || zeige === "arpeggio";   // Modus nur, wo eine Tonleiter zu sehen ist
+        var stufen = function (l) { return l.map(function (a) { return a.eingabe.replace(/^([b#]?\d)7$/, "$1⁷"); }).join(" "); };
+        var art = q.get("vorlage"), z = [];
         var kopf = function (t, n, eng) {   // eng: zwei Bildreihen (verminderte Töne) – ohne Abstand unter dem Titel
             return ["titel: " + (q.get("titel") || t), "format: quer", "autor: -", "fuss: CC BY-NC-SA 4.0 Marc Scheidegger"]
                 .concat(eng ? [] : ["abstand: 2"], ["spalten: " + Math.max(1, Math.min(4, n))]);
@@ -216,31 +324,38 @@ var KADENZ = (function () {
             var vl = V[art] && V[art][form];
             if (!vl) return "titel: Vorlage fehlt";
             var wo = art === "736" ? " mit Ziel " + name(stufenton(k, 5, 0), sprache) + "m" : " in " + name(k, sprache) + "-Dur";
-            z = kopf(ART_VORLAGE[art].name.replace(/ \(.*\)$/, "") + wo + " (" + form + "-Form)", 3);
-            vorlageAkkorde(art, form, q.get("verm") === "1").forEach(function (x) {
+            var vx = vorlageAkkorde(art, form, q.get("verm") === "1", klang), vn = ART_VORLAGE[art].name;
+            var va = vx.map(function (x) { return x.akkord; });
+            if (va.some(function (a) { return a.vorher; })) vn = vn.replace(/ .*$/, " " + stufen(va));
+            z = kopf(vn + wo + " (" + form + "-Form)" + zusatz, 3);
+            var vg = zeige === "akkord" ? griffbilder(va, k, lageVon(lesen(vl.bilder[0].punkte), k)) : null;
+            vx.forEach(function (x, i) {
                 var a = x.akkord, b = x.bild, be = beschriftung(a, k, sprache);
                 var nr = a.eingabe.replace(/^(\d)7$/, "$1⁷");
-                if (x.verm) {   // Dominante als verminderte Töne: Marcs Bild, wo es eines gibt, sonst aus dem Dominant-Bild gefärbt
+                if (vg || a.vorher) {
+                    z.push("griff: " + (vg ? vg[i] : vorlageBild(b, k, skala, a, zeige)));
+                    z.push("  oben: " + be.akkord + " (" + nr + ") / " + (!a.vorher && !x.verm && ROEM_VORLAGE[b.rolle] || be.roem) + (x.verm || !ohneModus ? " / " + (x.verm ? be.modus : ROLLEN[b.rolle]) : ""));
+                } else if (x.verm) {   // Dominante als verminderte Töne: Marcs Bild, wo es eines gibt, sonst aus dem Dominant-Bild gefärbt
                     var vb = vl.bilder.filter(function (y) { return y.rolle === b.rolle + " vermindert"; })[0];
                     var pk = lesen(b.punkte);
-                    z.push("griff: " + (vb ? vorlageBild(vb, k, skala) : abfrage(faerben(pk, a, felderVon(pk), skala), k, felderVon(pk))));
+                    z.push("griff: " + (vb ? vorlageBild(vb, k, skala, a, zeige) : abfrage(filtern(faerben(pk, a, felderVon(pk), skala), a, zeige), k, felderVon(pk))));
                     z.push("  oben: " + be.akkord + " (" + nr.replace(/b9$/, "") + ") / " + (ROEM_VORLAGE[b.rolle] || "V7").replace(/^V7/, "V7b9") + " / " + be.modus);
                 } else {
-                    z.push("griff: " + vorlageBild(b, k, skala));
-                    z.push("  oben: " + be.akkord + " (" + nr + ") / " + (ROEM_VORLAGE[b.rolle] || be.roem) + " / " + ROLLEN[b.rolle]);
+                    z.push("griff: " + vorlageBild(b, k, skala, a, zeige));
+                    z.push("  oben: " + be.akkord + " (" + nr + ") / " + (ROEM_VORLAGE[b.rolle] || be.roem) + (ohneModus ? "" : " / " + ROLLEN[b.rolle]));
                 }
             });
             if (q.get("pfeile") !== "") z.push("pfeile: " + (q.get("pfeile") || "klammer 1-2, bogen 2-3"));
             return z.join("\n");
         }
-        var liste = folge(q.get("kadenz"));
+        var liste = akkordListe(q);
         var formF = FORMEN_FREI.indexOf((q.get("form") || "A").toUpperCase()) >= 0 ? (q.get("form") || "A").toUpperCase() : "A";
-        var anzeige = liste.map(function (a) { return a.eingabe.replace(/^([b#]?\d)7$/, "$1⁷"); }).join(" ");
-        z = kopf("Kadenz " + anzeige + " in " + name(k, sprache) + "-Dur (" + formF + "-Form)", liste.length);
-        liste.forEach(function (a) {
-            var b = beschriftung(a, k, sprache);
-            z.push("griff: " + frei(a, k, formF, skala));
-            z.push("  oben: " + b.akkord + " / " + b.roem + (b.modus ? " / " + b.modus : ""));
+        z = kopf("Kadenz " + stufen(liste) + " in " + name(k, sprache) + "-Dur (" + formF + "-Form)" + zusatz, liste.length);
+        var gb = zeige === "akkord" && liste.length ? griffbilder(liste, k, lageVon(muster(formF), k)) : null;
+        liste.forEach(function (a, i) {
+            var b = beschriftung(a, k, sprache), modus = ohneModus && MODI.indexOf(b.modus) >= 0 ? "" : b.modus;
+            z.push("griff: " + (gb ? gb[i] : frei(a, k, formF, skala, zeige)));
+            z.push("  oben: " + b.akkord + " / " + b.roem + (modus ? " / " + modus : ""));
         });
         var pf = q.get("pfeile");
         if (pf === null && liste.length === 3) {
@@ -260,16 +375,10 @@ var KADENZ = (function () {
     // (damit alle Töne Platz haben), mit Saite und Bund für eine TAB-Zeile.
     var MIDI_OFFEN = [64, 59, 55, 50, 45, 40];   // klingend; notiert eine Oktave höher
     function musicxml(q) {
-        var k = tonart(q.get("ton")), art = q.get("vorlage"), modus = q.get("xml") || "aufab", liste;
-        if (art && ART_VORLAGE[art]) {
-            var formen = ART_VORLAGE[art].formen, form = formen.indexOf(q.get("form")) >= 0 ? q.get("form") : formen[0];
-            var bilder = V[art] && V[art][form] ? V[art][form].bilder : [];
-            // gleiche Reihenfolge wie die Griffbilder im Blatt: Hauptakkorde, dann vermindert
-            liste = vorlageAkkorde(art, form, q.get("verm") === "1").map(function (x) { return x.akkord; });
-        } else liste = folge(q.get("kadenz"));
+        var k = tonart(q.get("ton")), modus = q.get("xml") || "aufab", liste = akkordListe(q);   // gleiche Reihenfolge wie die Griffbilder
         var griffe = quelle(q).split("\n").filter(function (z) { return /^griff: /.test(z); }).map(function (z) {
             var t = /[?&]?t=([^&]*)/.exec(z.slice(7));
-            return t ? t[1].split(",").map(function (p) { var x = p.split("-"); return { s: +x[0], b: +x[1] }; }) : [];
+            return t ? t[1].split(",").filter(function (p) { return !/-x$/.test(p); }).map(function (p) { var x = p.split("-"); return { s: +x[0], b: +x[1] }; }) : [];
         });
         var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
         var quinten = [0, 2, 4, -1, 1, 3, 5][k.b] + 7 * k.v;
@@ -308,6 +417,11 @@ var KADENZ = (function () {
                 gesehen[key] = x.alter;
                 return { b: x.b, alter: x.alter, o: o, zeichen: zeichen, s: s, bund: bund };
             };
+            if (modus === "akkorde" && q.get("zeige") === "akkord") {   // genau der Griff aus dem Bild, mit Saite und Bund
+                var gt = (griffe[n] || []).map(function (p) { return { s: p.s, b: p.b, m: MIDI_OFFEN[p.s - 1] + p.b }; }).sort(function (x, y) { return x.m - y.m; });
+                takte.push({ achtel: 8, inhalt: harmonie + gt.map(function (p, i) { return note(schreib(p.m, p.s, p.b), 8, "whole", i > 0, i ? "" : text); }).join("") });
+                return;
+            }
             if (modus === "akkorde") {
                 var okt = gH >= 7 ? 3 : 4, vorher = -1, toene = ARTEN[a.art].map(function (iv) {
                     var m = (okt + 1) * 12 + gH + iv; while (m <= vorher) m += 12; vorher = m; return m;
@@ -346,11 +460,7 @@ var KADENZ = (function () {
     // Ein Takt je Akkord, auf ganze Zeilen (4 Takte) mit Wiederholungstakten aufgefüllt, als Wiederholung { … } zum Mitspielen.
     var IREAL = { "": "", m: "-", "7": "7", "7b9": "7b9", maj7: "^7", m7: "-7", m7b5: "h7", "°": "o", "°7": "o7" };
     function ireal(q, stil) {
-        var k = tonart(q.get("ton")), art = q.get("vorlage"), liste;
-        if (art && ART_VORLAGE[art]) {
-            var formen = ART_VORLAGE[art].formen, form = formen.indexOf(q.get("form")) >= 0 ? q.get("form") : formen[0];
-            liste = vorlageAkkorde(art, form, q.get("verm") === "1").map(function (x) { return x.akkord; });
-        } else liste = folge(q.get("kadenz"));
+        var k = tonart(q.get("ton")), art = q.get("vorlage"), liste = akkordListe(q);
         var takte = liste.map(function (a) { return name(stufenton(k, a.stufe - 1, a.vz), "en") + IREAL[a.art]; });
         if (!takte.length) return "";
         while (takte.length % 4) takte.push("x");   // x = Takt wiederholen
@@ -359,13 +469,13 @@ var KADENZ = (function () {
         var DUR_LISTE = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
         var MOLL_LISTE = ["C-", "C#-", "D-", "Eb-", "E-", "F-", "F#-", "G-", "G#-", "A-", "Bb-", "B-"];
         var tonartText = art === "736" ? MOLL_LISTE[mod(hoehe(k) + 9)] : DUR_LISTE[hoehe(k)];
-        var titel = titelVon(q).replace(/⁷/g, "7").replace(/\s*\([^)]*-Form\)\s*$/, "");
+        var titel = titelVon(q).replace(/⁷/g, "7").replace(/\s*\([^)]*-Form\)( – .*)?\s*$/, "");
         return "irealbook://" + [titel, "Scheidegger Marc", stil || "Medium Swing", tonartText, "", akk]
             .map(function (t) { return encodeURIComponent(t); }).join("=");
     }
 
     return { quelle: quelle, folge: folge, musicxml: musicxml, ireal: ireal, titel: titelVon, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,
-             hoehe: hoehe, stufenton: stufenton, stufenText: stufenText, abfrage: abfrage, vorlagen: V,   // für formen.js
+             hoehe: hoehe, stufenton: stufenton, stufenText: stufenText, abfrage: abfrage, alsKlang: alsKlang, BARRE: BARRE, vorlagen: V,   // für formen.js
              FARBEN: FARBEN, FORMEN_FREI: FORMEN_FREI, ART_VORLAGE: ART_VORLAGE };
 })();
 if (typeof module !== "undefined") module.exports = KADENZ;

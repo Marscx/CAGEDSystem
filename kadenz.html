@@ -100,6 +100,27 @@
 				</div>
 			</div>
 
+			<div class="zwei">
+				<div>
+					<label for="zeige">Griffbilder zeigen</label>
+					<select id="zeige" name="zeige">
+						<option value="">Ganze Tonleiter</option>
+						<option value="penta">Pentatonik</option>
+						<option value="arpeggio">Arpeggios</option>
+						<option value="akkord">Akkordbilder</option>
+					</select>
+				</div>
+				<div>
+					<label for="klang">Akkorde als</label>
+					<select id="klang" name="klang">
+						<option value="">wie eingegeben</option>
+						<option value="3">Dreiklänge</option>
+						<option value="4">Vierklänge</option>
+					</select>
+				</div>
+			</div>
+			<p class="hinweis" id="zeige-hinweis"></p>
+
 			<div id="farben">
 			<label>Farben je Akkord</label>
 			<div class="akkorde" id="akkorde"></div>
@@ -114,7 +135,7 @@
 						<option value="en">international (B, Bb, F#)</option>
 					</select>
 				</div>
-				<div>
+				<div id="opt-skala">
 					<label for="skala">Übrige Töne</label>
 					<select id="skala" name="skala">
 						<option value="zahl">weiss mit Stufe</option>
@@ -161,7 +182,7 @@
 			<select id="xml-art">
 				<option value="aufab">Arpeggios auf und ab (wie in den Griffbildern)</option>
 				<option value="auf">Arpeggios nur aufwärts</option>
-				<option value="akkorde">Akkorde (Ganze)</option>
+				<option value="akkorde">Akkorde (Ganze; bei «Akkordbilder» die gezeigten Griffe)</option>
 			</select>
 			<p class="hinweis">Arpeggios: genau die Akkordtöne der Griffbilder vom tiefsten bis zum höchsten Ton, in Achteln mit Balken,
 				ein Takt je Akkord ohne sichtbare Taktart, mit Saite und Bund für eine TAB-Zeile. Zum Weiterbearbeiten in Noteflight,
@@ -181,7 +202,7 @@
 		</ul>
 	</footer>
 	<script src="kadenz-vorlagen.js?v=1"></script>
-	<script src="kadenz.js?v=7"></script>
+	<script src="kadenz.js?v=8"></script>
 	<script>
 	(function () {
 		var $ = function (id) { return document.getElementById(id); };
@@ -200,19 +221,34 @@
 			$("vorlage-hinweis").hidden = !art;
 		}
 
+		var ZEIGE = {
+			"": "Alle Töne der Tonart, die Akkordtöne farbig.",
+			penta: "Dur-Pentatonik der Tonart (1 2 3 5 6), die Akkordtöne farbig. 4 und 7 erscheinen nur, wo sie zum Akkord gehören.",
+			arpeggio: "Nur die Akkordtöne, über alle Saiten.",
+			akkord: "Ein spielbarer Griff je Akkord, möglichst in der Lage der Form. × = nicht spielen."
+		};
+		function zeigen() {
+			var z = $("zeige").value;
+			$("zeige-hinweis").textContent = ZEIGE[z];
+			$("opt-skala").hidden = z === "arpeggio" || z === "akkord";   // dort gibt es keine übrigen Töne
+			$("klang").options[0].text = $("art").value ? "wie in der Vorlage" : "wie eingegeben";
+		}
+
 		// Werte aus der Adresse übernehmen (Rückweg über «Bearbeiten»)
 		var q = new URLSearchParams(location.search), farbenAusLink = {};
 		if (q.get("kadenz")) {
 			$("kadenz").value = q.get("kadenz").split(",").map(function (t) { return t.split(":")[0]; }).join(" ");
 			q.get("kadenz").split(",").forEach(function (t, i) { var p = t.split(":"); if (p[1]) farbenAusLink[i] = [p[1], p[2] || p[1]]; });
 		}
-		["ton", "namen", "skala", "titel"].forEach(function (k) { if (q.get(k) !== null) $(k).value = q.get(k); });
+		["ton", "namen", "skala", "titel", "zeige", "klang"].forEach(function (k) { if (q.get(k) !== null) $(k).value = q.get(k); });
 		if (q.get("vorlage")) $("art").value = q.get("vorlage");
 		$("verm").checked = q.get("verm") === "1";
 		formen();
 		if (q.get("form")) $("form-wahl").value = q.get("vorlage") ? q.get("form") : q.get("form").toUpperCase();
 		if (q.get("pfeile") !== null) $("pfeile").value = q.get("pfeile");
 		if (!$("ton").value) $("ton").value = "C";
+		["zeige", "klang"].forEach(function (k) { if ($(k).selectedIndex < 0) $(k).value = ""; });
+		zeigen();
 
 		function farbwahl(wert) {
 			var s = document.createElement("select");
@@ -229,7 +265,7 @@
 			box.innerHTML = "";
 			liste.forEach(function (a, i) {
 				var z = document.createElement("div"); z.className = "zeile"; z.dataset.stufe = a.eingabe;
-				var b = KADENZ.beschriftung(a, k, $("namen").value);
+				var b = KADENZ.beschriftung(KADENZ.alsKlang(a, $("klang").value), k, $("namen").value);
 				var vorher = gemerkt[i] && gemerkt[i].stufe === a.eingabe ? gemerkt[i] : null;
 				var ausLink = farbenAusLink[i];
 				z.innerHTML = "<b>" + b.akkord + "</b>";
@@ -270,7 +306,9 @@
 			p.set("ton", $("ton").value);
 			p.set("form", $("form-wahl").value);
 			if ($("namen").value !== "de") p.set("namen", $("namen").value);
-			if ($("skala").value !== "zahl") p.set("skala", $("skala").value);
+			if ($("zeige").value) p.set("zeige", $("zeige").value);
+			if ($("klang").value) p.set("klang", $("klang").value);
+			if ($("skala").value !== "zahl" && !$("opt-skala").hidden) p.set("skala", $("skala").value);
 			if ($("pfeile").value !== "auto") p.set("pfeile", $("pfeile").value);
 			if ($("titel").value.trim()) p.set("titel", $("titel").value.trim());
 			return p.toString().replace(/%2C/g, ",").replace(/%3A/g, ":");
@@ -293,10 +331,11 @@
 			$("rahmen").style.transform = "scale(" + f + ")";
 			box.style.height = Math.ceil(794 * f) + "px";
 		}
-		$("form").addEventListener("input", function (e) { aktualisieren(e.target.id === "kadenz" || e.target.id === "ton" || e.target.id === "namen"); });
+		$("form").addEventListener("input", function (e) { aktualisieren(["kadenz", "ton", "namen", "klang"].indexOf(e.target.id) >= 0); });
 		$("form").addEventListener("change", function (e) {
 			if (e.target.id === "art") formen();
-			aktualisieren(e.target.id === "ton" || e.target.id === "namen");
+			zeigen();
+			aktualisieren(["ton", "namen", "klang"].indexOf(e.target.id) >= 0);
 		});
 		$("form").addEventListener("submit", function (e) { e.preventDefault(); });
 		window.addEventListener("resize", einpassen);
