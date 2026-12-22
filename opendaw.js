@@ -3,23 +3,20 @@
 // =============================================================================
 // Braucht kadenz.js. OPENDAW.link(q, stil) → Promise mit https://opendaw.studio/open-project?name=…#…
 // Hinter dem # steckt das ganze Projekt (deflate-raw, base64url). Dieser Teil bleibt im Browser, er geht an keinen Server.
-// Im Projekt: Tonart- und Akkordspur mit einem Takt je Akkord (aufgefüllt auf ganze Viertakter, als Schleife),
-//   Spur 1 «Begleitung»: die openDAW-Gitarre schlägt die Akkordspur im Rhythmus des gewählten Stils,
-//   Spur 2 «Arpeggio» bzw. «Griffe» (stumm): genau die Töne der Griffbilder.
+// Im Projekt: Tonart- und Akkordspur mit einem Takt je Akkord (aufgefüllt auf ganze Viertakter, als Schleife) und zwei
+//   Klavierspuren: «Rechte Hand» der Akkord, von Akkord zu Akkord mit möglichst kurzen Wegen (Umkehrungen), «Linke Hand» der Grundton.
+//   Eingestellt für die Ansicht «Piano Tutorial Mode» von openDAW: kleine Klaviatur, Tonnamen, je Hand eine Farbe.
+//   Die Ansicht selbst lässt sich über den Link nicht wählen, man klickt sie in openDAW oben rechts an.
 // Dateiformat aus dem Quelltext von openDAW (ProjectSkeleton, Serializer, forge-boxes; Dezember 2026): «OPEN», Version 2,
 // dann «Boxen» mit nummerierten Feldern. Es stehen nur die gesetzten Felder drin, der Rest sind Vorgaben von openDAW.
 
 var OPENDAW = (function () {
     var K = typeof KADENZ !== "undefined" ? KADENZ : require("./kadenz.js");
-    var VIERTEL = 960, TAKT = 4 * VIERTEL, MIDI_OFFEN = [64, 59, 55, 50, 45, 40];
+    var VIERTEL = 960, TAKT = 4 * VIERTEL;
     var DUR = 0xAB5, MOLL = 0x5AD;   // Tonleiter als Bits ab dem Grundton
-    // Schläge auf 16 Schritten je Takt: [Schritt, Art, Stärke]; Art 1 = ab, 2 = auf, 3 = abgedämpft
-    var STILE = {
-        "Medium Swing": { bpm: 120, schlaege: [[0, 1, 70], [4, 1, 90], [8, 1, 70], [12, 1, 90]] },
-        "Ballad": { bpm: 70, schlaege: [[0, 1, 85], [8, 1, 70], [14, 2, 50]] },
-        "Pop": { bpm: 100, schlaege: [[0, 1, 95], [4, 1, 80], [6, 2, 60], [10, 2, 65], [12, 1, 80], [14, 2, 60]] },
-        "Rock": { bpm: 120, schlaege: [[0, 1, 95], [2, 3, 75], [4, 3, 80], [6, 3, 75], [8, 1, 90], [10, 3, 75], [12, 3, 80], [14, 3, 75]] }
-    };
+    var TEMPO = { "Medium Swing": 100, "Ballad": 60, "Pop": 90, "Rock": 110 };
+    // Klavierklang aus der Bibliothek von openDAW: «Upright Piano KW» (CC0), openDAW lädt ihn beim ersten Mal (57 MB)
+    var KLAVIER = { name: "Upright Piano KW", id: "d9f51577-2096-4671-9067-27ca2e12b329" };
 
     // ---------- Bytes (big-endian) ----------
     function int(v) { return [v >>> 24 & 255, v >>> 16 & 255, v >>> 8 & 255, v & 255]; }
@@ -41,21 +38,37 @@ var OPENDAW = (function () {
         return [].slice.call(u);
     }
 
-    // ---------- Töne der Griffbilder je Akkord (klingend, MIDI) ----------
-    function toene(q, liste) {
-        var h = K.hoehe(K.tonart(q.get("ton")));
-        return K.quelle(q).split("\n").filter(function (z) { return /^griff: /.test(z); }).map(function (z, n) {
-            var t = /[?&]t=([^&]*)/.exec(z), a = liste[n], erlaubt = a.verm && q.get("zeige") !== "akkord" ? a.toene.slice(1) : a.toene;
-            return (t ? t[1].split(",") : []).filter(function (p) { return !/-x$/.test(p); }).map(function (p) {
-                var x = p.split("-"); return MIDI_OFFEN[x[0] - 1] + +x[1];
-            }).filter(function (m) { return erlaubt.indexOf(((m - h) % 12 + 12) % 12) >= 0; })
-                .sort(function (x, y) { return x - y; }).filter(function (m, i, l) { return !i || l[i - 1] !== m; });
+    // ---------- Klaviersatz (MIDI): je Akkord { rechts: […], links: Ton } ----------
+    // Rechts die Umkehrung mit dem kürzesten Weg vom letzten Akkord, zwischen g und a² (55–81); links der Grundton (40–51).
+    // Beim 7b9 spielt rechts 3 5 7 b9, der Grundton liegt nur links.
+    function klaviersatz(q, liste) {
+        var h = K.hoehe(K.tonart(q.get("ton"))), vorher = null;
+        return liste.map(function (a) {
+            var grund = (h + a.grund) % 12, bestes = null;
+            var stufen = (a.verm ? a.toene.slice(1) : a.toene).map(function (t) { return ((t + h) % 12 + 12) % 12; });
+            for (var u = 0; u < stufen.length; u++) for (var oktave = 48; oktave <= 72; oktave += 12) {
+                var l = [];
+                for (var i = 0; i < stufen.length; i++) {
+                    var m = oktave + stufen[(u + i) % stufen.length];
+                    while (l.length && m <= l[l.length - 1]) m += 12;
+                    l.push(m);
+                }
+                if (l[0] < 55 || l[l.length - 1] > 81) continue;
+                var weg = vorher ? abstand(l, vorher) + abstand(vorher, l) : u * 100 + Math.abs(l[0] - 60);   // der erste in Grundstellung
+                weg += Math.abs((l[0] + l[l.length - 1]) / 2 - 67) / 10;   // bei gleichem Weg in der Mitte bleiben
+                if (!bestes || weg < bestes.weg) bestes = { weg: weg, l: l };
+            }
+            vorher = bestes.l;
+            return { rechts: bestes.l, links: 40 + ((grund - 40) % 12 + 12) % 12 };
         });
+    }
+    function abstand(a, b) {   // Summe der Wege jedes Tons zum nächsten Ton des anderen Akkords
+        return a.reduce(function (s, x) { return s + Math.min.apply(null, b.map(function (y) { return Math.abs(x - y); })); }, 0);
     }
 
     // ---------- Projekt ----------
     function projekt(q, stil) {
-        var liste = K.akkorde(q), s = STILE[stil] || STILE["Medium Swing"], k = K.tonart(q.get("ton")), boxen = [];
+        var liste = K.akkorde(q), k = K.tonart(q.get("ton")), boxen = [];
         if (!liste.length) return null;
         var moll = q.get("vorlage") === "736", grund = (K.hoehe(k) + (moll ? 9 : 0)) % 12;
         var takte = Math.ceil(liste.length / 4) * 4;   // wie bei iReal Pro: der letzte Akkord klingt weiter
@@ -64,7 +77,8 @@ var OPENDAW = (function () {
         var shuffle = box("GrooveShuffleBox"), wurzel = box("RootBox"), bus = box("AudioBusBox"), ausgang = box("AudioUnitBox"),
             zeit = box("TimelineBox"), tempo = box("ValueEventCollectionBox"), nutzer = box("UserInterfaceBox");
         shuffle.f = { 1: text("Global Shuffle"), 2: zeiger(wurzel, [12]) };
-        wurzel.f = { 1: zeiger(zeit, [1]), 3: text(new Date().toISOString()), 4: zeiger(shuffle) };
+        wurzel.f = { 1: zeiger(zeit, [1]), 3: text(new Date().toISOString()), 4: zeiger(shuffle),
+            40: felder({ 1: int(3), 2: komma(8), 4: bool(true) }) };   // Tutorial-Ansicht: 49 Tasten, zwei Takte sichtbar, Tonnamen
         bus.f = { 1: zeiger(wurzel, [21]), 2: zeiger(ausgang, [22]), 5: text("SpeakerHeadphone"), 6: text("Output"), 7: text("hsl(189, 100%, 65%)") };
         ausgang.f = { 1: text("output"), 2: zeiger(wurzel, [20]), 11: int(0), 25: zeiger(wurzel, [30]) };
         nutzer.f = { 1: zeiger(wurzel, [2]) };
@@ -72,10 +86,10 @@ var OPENDAW = (function () {
             11: felder({ 1: bool(true), 2: int(0), 3: int(takte * TAKT) }),
             22: felder({ 1: zeiger(tempo, [2]) }),
             24: felder({ 10: int(grund), 11: int(moll ? MOLL : DUR) }),
-            31: komma(s.bpm)
+            31: komma(TEMPO[stil] || 90)
         };
         liste.forEach(function (a, i) {
-            var akk = a.verm ? a.toene.slice(0, 4) : a.toene;   // 7b9 kennt die Akkordspur nicht: normaler Septakkord, b9 steht in Spur 2
+            var akk = a.verm ? a.toene.slice(0, 4) : a.toene;   // 7b9 kennt die Akkordspur nicht: normaler Septakkord, b9 spielt die rechte Hand
             var dauer = i === liste.length - 1 ? takte - i : 1;
             box("ChordEventBox", {
                 1: zeiger(zeit, [25, 1]), 2: int(i * TAKT), 3: int(dauer * TAKT),
@@ -84,35 +98,21 @@ var OPENDAW = (function () {
             });
         });
 
-        function spur(nr, name, geraet, stumm) {
+        var klang = box("SoundfontFileBox", { 1: text(KLAVIER.name) });
+        klang.id = KLAVIER.id.replace(/-/g, "").match(/../g).map(function (x) { return parseInt(x, 16); });
+        function hand(nr, name, farbe, toene) {   // toene(i) = Töne des i-ten Akkords
             var aufnahme = box("CaptureMidiBox");
-            var einheit = box("AudioUnitBox", { 1: text("instrument"), 2: zeiger(wurzel, [20]), 11: int(nr), 14: bool(stumm), 25: zeiger(bus, [3]), 26: zeiger(aufnahme) });
-            geraet[1] = zeiger(einheit, [22]); geraet[2] = text(name); geraet[3] = text("Guitar");
-            box("GuitarDeviceBox", geraet);
-            return box("TrackBox", { 1: zeiger(einheit, [20]), 2: zeiger(einheit), 10: int(0), 11: int(1) });
-        }
-
-        // Begleitung: Rhythmus im ersten der 16 Plätze, die übrigen bleiben leer
-        var art = [], staerke = [];
-        for (var i = 0; i < 64; i++) { art[i] = 0; staerke[i] = 80; }
-        s.schlaege.forEach(function (x) { art[x[0]] = x[1]; staerke[x[0]] = x[2]; });
-        var alle = function (l) { return [].concat.apply([], l.map(int)); };
-        var plaetze = felder({ 1: alle(art), 3: alle(staerke) });
-        for (i = 1; i < 16; i++) plaetze = plaetze.concat(felder({}));
-        spur(1, "Begleitung", { 10: int(0), 42: plaetze }, false);
-
-        // Töne der Griffbilder: Griffe als Ganze, sonst Arpeggio auf und ab in Sechzehnteln (höchstens ein Takt)
-        var griffe = q.get("zeige") === "akkord", bilder = toene(q, liste);
-        var noten = box("NoteEventCollectionBox"), zweite = spur(2, griffe ? "Griffe" : "Arpeggio", { 10: int(1) }, true);
-        for (i = 0; i < takte; i++) {
-            var t = bilder[Math.min(i, liste.length - 1)] || [];
-            if (!griffe) t = t.concat(t.slice(1, -1).reverse()).slice(0, 16);
-            t.forEach(function (m, j) {
-                box("NoteEventBox", { 1: zeiger(noten, [1]), 10: int(i * TAKT + (griffe ? 0 : j * VIERTEL / 4)), 11: int(griffe ? TAKT : VIERTEL / 4), 20: int(m) });
+            var einheit = box("AudioUnitBox", { 1: text("instrument"), 2: zeiger(wurzel, [20]), 11: int(nr), 25: zeiger(bus, [3]), 26: zeiger(aufnahme) });
+            box("SoundfontDeviceBox", { 1: zeiger(einheit, [22]), 2: text(name), 3: text("Piano"), 10: zeiger(klang) });
+            var spur = box("TrackBox", { 1: zeiger(einheit, [20]), 2: zeiger(einheit), 10: int(0), 11: int(1) }), noten = box("NoteEventCollectionBox");
+            for (var i = 0; i < takte; i++) toene(Math.min(i, liste.length - 1)).forEach(function (m) {
+                box("NoteEventBox", { 1: zeiger(noten, [1]), 10: int(i * TAKT), 11: int(TAKT - VIERTEL / 8), 20: int(m) });   // kurz absetzen
             });
+            box("NoteRegionBox", { 1: zeiger(spur, [3]), 2: zeiger(noten, [2]), 10: int(0), 11: int(takte * TAKT), 13: int(takte * TAKT), 16: text(name), 17: int(farbe) });
         }
-        box("NoteRegionBox", { 1: zeiger(zweite, [3]), 2: zeiger(noten, [2]), 10: int(0), 11: int(takte * TAKT), 13: int(takte * TAKT),
-            16: text(griffe ? "Griffe" : "Arpeggio"), 17: int(200) });
+        var satz = klaviersatz(q, liste);
+        hand(1, "Rechte Hand", 200, function (i) { return satz[i].rechts; });
+        hand(2, "Linke Hand", 30, function (i) { return [satz[i].links]; });
 
         var inhalt = int(boxen.length);
         boxen.forEach(function (b, n) {
@@ -149,6 +149,6 @@ var OPENDAW = (function () {
         });
     }
 
-    return { link: link, projekt: projekt };
+    return { link: link, projekt: projekt, klaviersatz: klaviersatz };
 })();
 if (typeof module !== "undefined") module.exports = OPENDAW;
