@@ -72,6 +72,10 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .fehler { font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
 .liste { font-size: 16px; line-height: 1.8; }
 
+/* nur zum Ausmessen vor dem Drucken (blatt.js): Blatt so breit wie der bedruckbare Bereich, ohne Knöpfe */
+.druckmass .blatt { width: 186mm !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+.druckmass.quer .blatt, .quer .druckmass .blatt { width: 273mm !important; }
+.druckmass .waehlen { display: none !important; }
 @media print {
     body { background: #fff; }
     .knoepfe, .waehlen, .auswahl { display: none; }

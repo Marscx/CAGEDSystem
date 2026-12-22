@@ -52,44 +52,7 @@ var FORMEN = (function () {
         dur: { text: "", spalte: "Dur", kind: "major", ireal: "" }, "7": { text: "7", spalte: "Dur 7", kind: "dominant", ireal: "7" },
         m: { text: "m", spalte: "Moll", kind: "minor", ireal: "-" }, m7: { text: "m7", spalte: "Moll 7", kind: "minor-seventh", ireal: "-7" }
     };
-    // ---------- Akkordtabellen (Griffe aus Marcs Blättern «CAGED Akkorde I. Lage», «Mini Akkorde»,
-    // «Die Erweiterten Akkorde», «Ukulele Akkorde»; Fingersätze aus «Die Akkorde der 1. Lage»).
-    // Je Griff: Grundton (deutsch), Art, Griff wie im Songbook (tiefste Saite zuerst), Finger (optional, gleiche Reihenfolge).
-    // null = leeres Feld in der Tabelle (wie im Blatt).
-    var SAMMLUNG = {
-        lage1: { name: "Die Akkorde der I. Lage", spalten: ["Dur", "Dur 7", "Moll", "Moll 7"], dicht: true, griffe: [
-            ["C", "", "x32010", "x32x1x"], ["C", "7", "x32310", "x3241x"], null, null,
-            ["A", "", "x02220", "xx123x"], ["A", "7", "x02020", "xx1x2x"], ["A", "m", "x02210", "xx231x"], ["A", "m7", "x02010", "xx2x1x"],
-            ["G", "", "320003", "21xxx3"], ["G", "7", "320001", "32xxx1"], null, null,
-            ["E", "", "022100", "x231xx"], ["E", "7", "020100", "x2x1xx"], ["E", "m", "022000", "x12xxx"], ["E", "m7", "020000", "x1xxxx"],
-            ["D", "", "xx0232", "xxx132"], ["D", "7", "xx0212", "xxx213"], ["D", "m", "xx0231", "xxx231"], ["D", "m7", "xx0211", "xxx211"],
-            ["F", "", "xx3211", "xx3211"], null, null, null,
-            null, ["H", "7", "x21202", "x213x4"], null, ["H", "m7", "x20202", "x1x2x3"]] },
-        mini: { name: "Mini-Akkorde", spalten: ["", "", ""], griffe: [
-            ["C", "", "xxx010"], null, null,
-            ["A", "", "xxx220"], ["A", "m", "xxx210"], ["A", "7", "xxx020"],
-            ["G", "", "xxx003"], null, ["G", "7", "xxx001"],
-            ["E", "", "xxx100"], ["E", "m", "xxx000"], ["E", "7", "xxx130"],
-            ["D", "", "xxx232"], ["D", "m", "xxx231"], ["D", "7", "xxx212"],
-            ["F", "", "xxx211"], ["H", "7", "xxx202"], ["H", "m", "xxx432"],
-            ["Fis", "m", "xxx222"]] },
-        erweitert: { name: "Die erweiterten Akkorde", spalten: ["maj7", "7", "m7", "m7b5"], griffe: [
-            ["C", "maj7", "x32000"], ["C", "7", "x32310"], null, null,
-            ["A", "maj7", "x02120"], ["A", "7", "x02020"], ["A", "m7", "x02010"], ["A", "m7b5", "x01013"],
-            ["G", "maj7", "xx0002"], ["G", "7", "320001"], null, ["G", "m7b5", "3x332x"],
-            null, ["E", "7", "020100"], ["E", "m7", "020000"], null,
-            ["D", "maj7", "xx0222"], ["D", "7", "xx0212"], ["D", "m7", "xx0211"], ["D", "m7b5", "xx0111"],
-            ["F", "maj7", "xx3210"], null, null, null] },
-        ukulele: { name: "Ukulele-Akkorde", instrument: "ukulele", spalten: ["", "", ""], griffe: [
-            ["C", "", "0003"], null, ["C", "7", "0001"],
-            ["A", "", "2100"], ["A", "m", "2000"], ["A", "7", "0100"],
-            ["G", "", "0232"], ["G", "m", "0231"], ["G", "7", "0212"],
-            ["E", "", "4442"], ["E", "m", "4432"], ["E", "7", "1202"],
-            ["D", "", "2220"], ["D", "m", "2210"], ["D", "7", "2020"],
-            ["F", "", "2010"], null, null,
-            ["B", "", "3211"], null, null,
-            ["H", "7", "4320"], null, null] }
-    };
+    var SAMMLUNG = K.SAMMLUNG;   // Akkordtabellen, stehen in kadenz.js (dort auch für die I. Lage der Kadenzen)
     var AKK_ART = {
         "": { iv: [0, 4, 7], kind: "major", ireal: "" }, "7": { iv: [0, 4, 7, 10], kind: "dominant", ireal: "7" },
         m: { iv: [0, 3, 7], kind: "minor", ireal: "-" }, m7: { iv: [0, 3, 7, 10], kind: "minor-seventh", ireal: "-7" },

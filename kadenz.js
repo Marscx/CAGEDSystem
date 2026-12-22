@@ -19,6 +19,8 @@
 // Darstellung: zeige=tonleiter (Standard) | penta (Dur-Pentatonik der Tonart: 4 und 7 nur, wo sie Akkordtöne sind) |
 //            arpeggio (nur Akkordtöne) | akkord (spielbare Griffe in der Lage der Form);
 //            klang=3 alle Akkorde als Dreiklänge, klang=4 als Vierklänge (Standard: wie eingegeben bzw. wie in der Vorlage)
+// form=lage1: I. Lage mit Leersaiten (Bund 0–4) statt einer CAGED-Form, für eigene Stufen und Vorlagen. Bei zeige=akkord
+//            die offenen Griffe aus Marcs Akkordtabellen; wo es keinen gibt, der passendste verschiebbare Griff.
 // Gemeinsam: ton=F (Dur-Tonart, deutsch oder international), namen=de|en, skala=zahl|leer|aus,
 //            pfeile=klammer 1-2, bogen 2-3 (Standard bei drei Akkorden), titel=…
 
@@ -62,6 +64,44 @@ var KADENZ = (function () {
         G: { m: "6-4 5-2 4-1 3-1 x2 x1" },
         E: { maj7: "6-1 4-2 3-2 2-1 x5 x1", m7b5: "6-2 4-2 3-2 2-1 x5 x1", "°": "6-1 5-2 4-3 3-1 x2 x1", "°7": "6-2 4-1 3-2 2-1 x5 x1", "7b9": "6-1 4-1 3-2 2-1 1-2 x5" },
         D: { maj7: "4-1 3-3 2-3 1-3 x6 x5", m7b5: "4-1 3-2 2-2 1-2 x6 x5", "°": "4-1 3-2 2-4 1-2 x6 x5", "°7": "4-1 3-2 2-1 1-2 x6 x5" }
+    };
+    // ---------- Akkordtabellen (Griffe aus Marcs Blättern «CAGED Akkorde I. Lage», «Mini Akkorde»,
+    // «Die Erweiterten Akkorde», «Ukulele Akkorde»; Fingersätze aus «Die Akkorde der 1. Lage»).
+    // Je Griff: Grundton (deutsch), Art, Griff wie im Songbook (tiefste Saite zuerst), Finger (optional, gleiche Reihenfolge).
+    // null = leeres Feld in der Tabelle (wie im Blatt).
+    var SAMMLUNG = {
+        lage1: { name: "Die Akkorde der I. Lage", spalten: ["Dur", "Dur 7", "Moll", "Moll 7"], dicht: true, griffe: [
+            ["C", "", "x32010", "x32x1x"], ["C", "7", "x32310", "x3241x"], null, null,
+            ["A", "", "x02220", "xx123x"], ["A", "7", "x02020", "xx1x2x"], ["A", "m", "x02210", "xx231x"], ["A", "m7", "x02010", "xx2x1x"],
+            ["G", "", "320003", "21xxx3"], ["G", "7", "320001", "32xxx1"], null, null,
+            ["E", "", "022100", "x231xx"], ["E", "7", "020100", "x2x1xx"], ["E", "m", "022000", "x12xxx"], ["E", "m7", "020000", "x1xxxx"],
+            ["D", "", "xx0232", "xxx132"], ["D", "7", "xx0212", "xxx213"], ["D", "m", "xx0231", "xxx231"], ["D", "m7", "xx0211", "xxx211"],
+            ["F", "", "xx3211", "xx3211"], null, null, null,
+            null, ["H", "7", "x21202", "x213x4"], null, ["H", "m7", "x20202", "x1x2x3"]] },
+        mini: { name: "Mini-Akkorde", spalten: ["", "", ""], griffe: [
+            ["C", "", "xxx010"], null, null,
+            ["A", "", "xxx220"], ["A", "m", "xxx210"], ["A", "7", "xxx020"],
+            ["G", "", "xxx003"], null, ["G", "7", "xxx001"],
+            ["E", "", "xxx100"], ["E", "m", "xxx000"], ["E", "7", "xxx130"],
+            ["D", "", "xxx232"], ["D", "m", "xxx231"], ["D", "7", "xxx212"],
+            ["F", "", "xxx211"], ["H", "7", "xxx202"], ["H", "m", "xxx432"],
+            ["Fis", "m", "xxx222"]] },
+        erweitert: { name: "Die erweiterten Akkorde", spalten: ["maj7", "7", "m7", "m7b5"], griffe: [
+            ["C", "maj7", "x32000"], ["C", "7", "x32310"], null, null,
+            ["A", "maj7", "x02120"], ["A", "7", "x02020"], ["A", "m7", "x02010"], ["A", "m7b5", "x01013"],
+            ["G", "maj7", "xx0002"], ["G", "7", "320001"], null, ["G", "m7b5", "3x332x"],
+            null, ["E", "7", "020100"], ["E", "m7", "020000"], null,
+            ["D", "maj7", "xx0222"], ["D", "7", "xx0212"], ["D", "m7", "xx0211"], ["D", "m7b5", "xx0111"],
+            ["F", "maj7", "xx3210"], null, null, null] },
+        ukulele: { name: "Ukulele-Akkorde", instrument: "ukulele", spalten: ["", "", ""], griffe: [
+            ["C", "", "0003"], null, ["C", "7", "0001"],
+            ["A", "", "2100"], ["A", "m", "2000"], ["A", "7", "0100"],
+            ["G", "", "0232"], ["G", "m", "0231"], ["G", "7", "0212"],
+            ["E", "", "4442"], ["E", "m", "4432"], ["E", "7", "1202"],
+            ["D", "", "2220"], ["D", "m", "2210"], ["D", "7", "2020"],
+            ["F", "", "2010"], null, null,
+            ["B", "", "3211"], null, null,
+            ["H", "7", "4320"], null, null] }
     };
     var ANSICHT = { penta: "Pentatonik", arpeggio: "Arpeggios", akkord: "Akkorde" };
 
@@ -155,7 +195,10 @@ var KADENZ = (function () {
     }
 
     // ---------- Griffbild aus Punkten [saite, feld, farbe, ring, h] in Tonart k ----------
-    function abfrage(punkte, k, felder) {
+    function abfrage(punkte, k, felder, offen) {   // offen: Feld 1 = leere Saite
+        if (offen) return "i=gitarre&buende=4&ab=1" + (punkte.length ? "&t=" : "") + punkte.map(function (p) {
+            return p[0] + "-" + (p[1] - 1) + "-" + p[2] + (p[3] ? "!" : "") + (p[5] ? "-" + p[5] : "");
+        }).join(",");
         if (!punkte.length) return "i=gitarre&buende=" + felder;
         var p0 = punkte[0];
         var ab = mod(hoehe(k) + p0[4] - OFFEN[p0[0] - 1] - (p0[1] - 1));
@@ -180,6 +223,14 @@ var KADENZ = (function () {
         var leiter = muster(form);
         return abfrage(filtern(faerben(leiter, a, felderVon(leiter), skala), a, zeige), k, felderVon(leiter));
     }
+    // I. Lage: alle Töne auf Bund 0–4 (g-Saite 0–3, denn Bund 4 ist die leere h-Saite), Feld = Bund + 1
+    var LAGE1 = { von: 0, bis: 4 };
+    function offeneLage(a, k, skala, zeige) {
+        var alle = [];
+        for (var s = 1; s <= 6; s++) for (var b = 0; b <= (s === 3 ? 3 : 4); b++) alle.push([s, b + 1, "o", 0, mod(OFFEN[s - 1] + b - hoehe(k))]);
+        var leiter = alle.filter(function (p) { return DUR.indexOf(p[4]) >= 0; });
+        return abfrage(filtern(faerben(leiter, a, 5, skala, alle), a, zeige), k, 5, true);
+    }
     // Pentatonik: 4 und 7 der Tonart weg, ausser als Akkordton. Arpeggio: nur die Akkordtöne.
     function filtern(punkte, a, zeige) {
         return punkte.filter(function (p) {
@@ -193,7 +244,21 @@ var KADENZ = (function () {
         var p0 = punkte[0], ab = mod(hoehe(k) + p0[4] - OFFEN[p0[0] - 1] - (p0[1] - 1));
         return { von: ab, bis: ab + felderVon(punkte) - 1 };
     }
+    function offenerGriff(a, k) {   // Griff aus «Akkorde der I. Lage», sonst aus «Die erweiterten Akkorde»
+        var wurzel = mod(hoehe(k) + a.grund), g = SAMMLUNG.lage1.griffe.concat(SAMMLUNG.erweitert.griffe).filter(function (x) {
+            return x && x[1] === a.art && hoehe(tonart(x[0])) === wurzel;
+        })[0];
+        if (!g) return null;
+        var erg = { stumm: [], punkte: [] };
+        g[2].split("").forEach(function (z, i) {
+            var s = 6 - i;
+            if (z === "x") erg.stumm.push(s); else erg.punkte.push({ s: s, b: +z, h: mod(OFFEN[s - 1] + +z - hoehe(k)) });
+        });
+        return erg;
+    }
     function griffFuer(a, k, lage) {
+        var offen = lage === LAGE1 && offenerGriff(a, k);
+        if (offen) return offen;
         var wurzel = mod(hoehe(k) + a.grund), art = a.art === "" ? "dur" : a.art, best = null;
         ["E", "A", "D", "C", "G"].forEach(function (form, rang) {
             var text = BARRE[form][art] || MEHR[form][art]; if (!text) return;
@@ -237,7 +302,8 @@ var KADENZ = (function () {
     // Punkte [saite, feld, farbe, ring, h] einfärben: Akkordtöne farbig, fremde Töne dazu (orange), ersetzter Ton grau.
     // Bei 7b9 (vermindert): Grundton der Dominante mit Ring, die verminderten Töne 3 5 7 b9 in der zweiten Farbe
     // (Standard türkis), alle Zahlen ab dem Grundton der Dominante – so wie Marcs Blatt «7m7b5 3 6m».
-    function faerben(leiter, a, felder, skala) {
+    // alle (nur I. Lage): alle erlaubten Plätze; fremde Töne kommen dann überall hin, wo sie dort liegen.
+    function faerben(leiter, a, felder, skala, alle) {
         var punkte = [], belegt = {};
         var text = function (h) { return a.verm ? intervallText(h - a.grund) : stufenText(h); };
         var sept = a.toene.length > 3 ? a.toene[3] : null;
@@ -256,13 +322,21 @@ var KADENZ = (function () {
             else if (fremd[h] !== undefined) {
                 punkte.push([s, f, "grau", 0, h, text(h)]);
                 var neu = f + fremd[h].v, x = fremd[h];
-                if (neu >= 1 && neu <= felder && !belegt[s + "-" + neu]) {
+                if (!alle && neu >= 1 && neu <= felder && !belegt[s + "-" + neu]) {
                     belegt[s + "-" + neu] = true;
                     punkte.push([s, neu, farbeVon(x.i, x.h) || "orange", x.h === a.grund ? 1 : 0, x.h,
                         a.verm ? text(x.h) : (x.v > 0 ? "#" : "b") + (DUR.indexOf(h) + 1)]);
                 }
             }
             else if (skala !== "aus") punkte.push([s, f, "o", 0, h, skala === "leer" ? "" : text(h)]);
+        });
+        if (alle) Object.keys(fremd).forEach(function (l) {
+            var x = fremd[l];
+            alle.forEach(function (p) {
+                if (p[4] !== x.h || belegt[p[0] + "-" + p[1]]) return;
+                punkte.push([p[0], p[1], farbeVon(x.i, x.h) || "orange", x.h === a.grund ? 1 : 0, x.h,
+                    a.verm ? text(x.h) : (x.v > 0 ? "#" : "b") + (DUR.indexOf(+l) + 1)]);
+            });
         });
         return punkte;
     }
@@ -314,7 +388,7 @@ var KADENZ = (function () {
         var zeige = ANSICHT[q.get("zeige")] ? q.get("zeige") : "", klang = q.get("klang");
         var zusatz = zeige ? " – " + ANSICHT[zeige] : "", ohneModus = zeige === "akkord" || zeige === "arpeggio";   // Modus nur, wo eine Tonleiter zu sehen ist
         var stufen = function (l) { return l.map(function (a) { return a.eingabe.replace(/^([b#]?\d)7$/, "$1⁷"); }).join(" "); };
-        var art = q.get("vorlage"), z = [];
+        var art = q.get("vorlage"), z = [], offen = q.get("form") === "lage1";
         var kopf = function (t, n, eng) {   // eng: zwei Bildreihen (verminderte Töne) – ohne Abstand unter dem Titel
             return ["titel: " + (q.get("titel") || t), "format: quer", "autor: -", "fuss: CC BY-NC-SA 4.0 Marc Scheidegger"]
                 .concat(eng ? [] : ["abstand: 2"], ["spalten: " + Math.max(1, Math.min(4, n))]);
@@ -327,13 +401,13 @@ var KADENZ = (function () {
             var vx = vorlageAkkorde(art, form, q.get("verm") === "1", klang), vn = ART_VORLAGE[art].name;
             var va = vx.map(function (x) { return x.akkord; });
             if (va.some(function (a) { return a.vorher; })) vn = vn.replace(/ .*$/, " " + stufen(va));
-            z = kopf(vn + wo + " (" + form + "-Form)" + zusatz, 3);
-            var vg = zeige === "akkord" ? griffbilder(va, k, lageVon(lesen(vl.bilder[0].punkte), k)) : null;
+            z = kopf(vn + wo + " (" + (offen ? "I. Lage" : form + "-Form") + ")" + zusatz, 3);
+            var vg = zeige === "akkord" ? griffbilder(va, k, offen ? LAGE1 : lageVon(lesen(vl.bilder[0].punkte), k)) : null;
             vx.forEach(function (x, i) {
                 var a = x.akkord, b = x.bild, be = beschriftung(a, k, sprache);
                 var nr = a.eingabe.replace(/^(\d)7$/, "$1⁷");
-                if (vg || a.vorher) {
-                    z.push("griff: " + (vg ? vg[i] : vorlageBild(b, k, skala, a, zeige)));
+                if (vg || offen || a.vorher) {
+                    z.push("griff: " + (vg ? vg[i] : offen ? offeneLage(a, k, skala, zeige) : vorlageBild(b, k, skala, a, zeige)));
                     z.push("  oben: " + be.akkord + " (" + nr + ") / " + (!a.vorher && !x.verm && ROEM_VORLAGE[b.rolle] || be.roem) + (x.verm || !ohneModus ? " / " + (x.verm ? be.modus : ROLLEN[b.rolle]) : ""));
                 } else if (x.verm) {   // Dominante als verminderte Töne: Marcs Bild, wo es eines gibt, sonst aus dem Dominant-Bild gefärbt
                     var vb = vl.bilder.filter(function (y) { return y.rolle === b.rolle + " vermindert"; })[0];
@@ -350,11 +424,11 @@ var KADENZ = (function () {
         }
         var liste = akkordListe(q);
         var formF = FORMEN_FREI.indexOf((q.get("form") || "A").toUpperCase()) >= 0 ? (q.get("form") || "A").toUpperCase() : "A";
-        z = kopf("Kadenz " + stufen(liste) + " in " + name(k, sprache) + "-Dur (" + formF + "-Form)" + zusatz, liste.length);
-        var gb = zeige === "akkord" && liste.length ? griffbilder(liste, k, lageVon(muster(formF), k)) : null;
+        z = kopf("Kadenz " + stufen(liste) + " in " + name(k, sprache) + "-Dur (" + (offen ? "I. Lage" : formF + "-Form") + ")" + zusatz, liste.length);
+        var gb = zeige === "akkord" && liste.length ? griffbilder(liste, k, offen ? LAGE1 : lageVon(muster(formF), k)) : null;
         liste.forEach(function (a, i) {
             var b = beschriftung(a, k, sprache), modus = ohneModus && MODI.indexOf(b.modus) >= 0 ? "" : b.modus;
-            z.push("griff: " + (gb ? gb[i] : frei(a, k, formF, skala, zeige)));
+            z.push("griff: " + (gb ? gb[i] : offen ? offeneLage(a, k, skala, zeige) : frei(a, k, formF, skala, zeige)));
             z.push("  oben: " + b.akkord + " / " + b.roem + (modus ? " / " + modus : ""));
         });
         var pf = q.get("pfeile");
@@ -472,14 +546,14 @@ var KADENZ = (function () {
         var DUR_LISTE = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
         var MOLL_LISTE = ["C-", "C#-", "D-", "Eb-", "E-", "F-", "F#-", "G-", "G#-", "A-", "Bb-", "B-"];
         var tonartText = art === "736" ? MOLL_LISTE[mod(hoehe(k) + 9)] : DUR_LISTE[hoehe(k)];
-        var titel = titelVon(q).replace(/⁷/g, "7").replace(/\s*\([^)]*-Form\)( – .*)?\s*$/, "");
+        var titel = titelVon(q).replace(/⁷/g, "7").replace(/\s*\((?:[^)]*-Form|I\. Lage)\)( – .*)?\s*$/, "");
         if (teil && liste.length <= 8) titel = liste.map(function (a) { return beschriftung(a, k, q.get("namen") === "en" ? "en" : "de").akkord; }).join(" ");
         return "irealbook://" + [titel, "Scheidegger Marc", stil || "Medium Swing", tonartText, "", akk]
             .map(function (t) { return encodeURIComponent(t); }).join("=");
     }
 
     return { quelle: quelle, folge: folge, musicxml: musicxml, ireal: ireal, titel: titelVon, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,
-             hoehe: hoehe, stufenton: stufenton, stufenText: stufenText, abfrage: abfrage, alsKlang: alsKlang, BARRE: BARRE, vorlagen: V,   // für formen.js
+             hoehe: hoehe, stufenton: stufenton, stufenText: stufenText, abfrage: abfrage, alsKlang: alsKlang, BARRE: BARRE, SAMMLUNG: SAMMLUNG, vorlagen: V,   // für formen.js
              FARBEN: FARBEN, FORMEN_FREI: FORMEN_FREI, ART_VORLAGE: ART_VORLAGE };
 })();
 if (typeof module !== "undefined") module.exports = KADENZ;

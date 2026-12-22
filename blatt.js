@@ -368,7 +368,13 @@
         });
     }
     window.addEventListener("resize", allePfeile);
-    window.addEventListener("beforeprint", allePfeile);
+    // Vor dem Drucken mit den Massen des Papiers zeichnen (body.druckmass in blatt.css): sonst sitzen Klammer und Bogen
+    // falsch, wenn das Fenster schmaler ist als das Blatt (iPad hochkant, Handy). Danach wieder für den Bildschirm.
+    window.addEventListener("beforeprint", function () {
+        if (!pfeilAuftraege.length) { allePfeile(); return; }
+        document.body.classList.add("druckmass"); allePfeile(); document.body.classList.remove("druckmass");
+    });
+    window.addEventListener("afterprint", function () { if (pfeilAuftraege.length) allePfeile(); });
 
     // Raster (linke/rechte Kante, Unterkante) eines Bildes in Bildschirm-Pixeln
     function raster(feld) {
@@ -407,8 +413,8 @@
                 maxY = Math.max(maxY, ys + 0.18 * g);
             }
         });
-        div.style.height = Math.max(0, Math.ceil(maxY + 4)) + "px";
-        div.innerHTML = '<svg width="' + Math.round(d.width) + '" height="' + Math.max(1, Math.ceil(maxY + 4)) + '" aria-hidden="true">' +
+        // viewBox und Breite 100 %: wächst mit, falls das Papier doch etwas breiter oder schmaler ist
+        div.innerHTML = '<svg viewBox="0 0 ' + r2(d.width) + " " + Math.max(1, Math.ceil(maxY + 4)) + '" width="100%" aria-hidden="true">' +
             '<g fill="none" stroke="#000" stroke-width="' + r2(Math.max(1, 0.0095 * g)) + '" stroke-linecap="butt" stroke-linejoin="miter">' +
             teile + "</g></svg>";
     }

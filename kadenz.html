@@ -76,7 +76,7 @@
 				<option value="736">Vorlage: Mollkadenz 7m7b5 3⁷ 6m</option>
 			</select>
 			<div id="vorlage-hinweis" hidden>
-				<p class="hinweis">Griffbilder genau wie in deinen Blättern, in die gewählte Tonart verschoben.</p>
+				<p class="hinweis" id="vorlage-text">Griffbilder genau wie in deinen Blättern, in die gewählte Tonart verschoben.</p>
 				<label class="vorlage-verm"><input type="checkbox" id="verm"> Dominante mit verminderten Tönen (7b9)</label>
 			</div>
 
@@ -95,7 +95,7 @@
 					<select id="ton" name="ton"></select>
 				</div>
 				<div>
-					<label for="form-wahl">Form</label>
+					<label for="form-wahl">Form oder Lage</label>
 					<select id="form-wahl" name="form"></select>
 				</div>
 			</div>
@@ -202,7 +202,7 @@
 		</ul>
 	</footer>
 	<script src="kadenz-vorlagen.js?v=1"></script>
-	<script src="kadenz.js?v=9"></script>
+	<script src="kadenz.js?v=10"></script>
 	<script>
 	(function () {
 		var $ = function (id) { return document.getElementById(id); };
@@ -215,6 +215,8 @@
 			var liste = art ? KADENZ.ART_VORLAGE[art].formen : KADENZ.FORMEN_FREI;
 			$("form-wahl").innerHTML = "";
 			liste.forEach(function (f) { $("form-wahl").add(new Option(f + "-Form", f)); });
+			$("form-wahl").add(new Option("I. Lage (offen)", "lage1"));
+			liste = liste.concat("lage1");
 			var passend = liste.filter(function (f) { return f.charAt(0) === (alt || "A").charAt(0); })[0];
 			$("form-wahl").value = passend || liste[0];
 			$("eigene").hidden = $("farben").hidden = !!art;
@@ -229,7 +231,11 @@
 		};
 		function zeigen() {
 			var z = $("zeige").value;
-			$("zeige-hinweis").textContent = ZEIGE[z];
+			var offen = $("form-wahl").value === "lage1";
+			$("zeige-hinweis").textContent = offen && z === "akkord" ? "Offene Griffe aus deinen Akkordtabellen. Wo es keinen gibt, der passendste Griff in den ersten Bünden. × = nicht spielen." :
+				ZEIGE[z] + (offen ? " I. Lage: leere Saiten bis 4. Bund." : "");
+			$("vorlage-text").textContent = offen ? "Akkorde und Farben wie in deinen Blättern, die Töne in der I. Lage mit Leersaiten." :
+				"Griffbilder genau wie in deinen Blättern, in die gewählte Tonart verschoben.";
 			$("opt-skala").hidden = z === "arpeggio" || z === "akkord";   // dort gibt es keine übrigen Töne
 			$("klang").options[0].text = $("art").value ? "wie in der Vorlage" : "wie eingegeben";
 		}
@@ -244,7 +250,7 @@
 		if (q.get("vorlage")) $("art").value = q.get("vorlage");
 		$("verm").checked = q.get("verm") === "1";
 		formen();
-		if (q.get("form")) $("form-wahl").value = q.get("vorlage") ? q.get("form") : q.get("form").toUpperCase();
+		if (q.get("form")) $("form-wahl").value = q.get("vorlage") || q.get("form") === "lage1" ? q.get("form") : q.get("form").toUpperCase();
 		if (q.get("pfeile") !== null) $("pfeile").value = q.get("pfeile");
 		if (!$("ton").value) $("ton").value = "C";
 		["zeige", "klang"].forEach(function (k) { if ($(k).selectedIndex < 0) $(k).value = ""; });
