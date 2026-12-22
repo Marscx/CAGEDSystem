@@ -565,7 +565,7 @@ var KADENZ = (function () {
             .map(function (t) { return encodeURIComponent(t); }).join("=");
     }
 
-    return { quelle: quelle, folge: folge, akkorde: akkordListe, musicxml: musicxml, ireal: ireal, titel: titelVon, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,
+    return { quelle: quelle, HELL: HELL, folge: folge, akkorde: akkordListe, musicxml: musicxml, ireal: ireal, titel: titelVon, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,
              hoehe: hoehe, stufenton: stufenton, stufenText: stufenText, abfrage: abfrage, alsKlang: alsKlang, BARRE: BARRE, SAMMLUNG: SAMMLUNG, vorlagen: V,   // für formen.js
              FARBEN: FARBEN, FORMEN_FREI: FORMEN_FREI, ART_VORLAGE: ART_VORLAGE };
 })();

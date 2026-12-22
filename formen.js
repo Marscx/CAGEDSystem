@@ -6,13 +6,14 @@
 //
 //   formen=orientierung   «CAGED Orientierung»: je Form die Saite, auf der ihr Grundton liegt
 //                         (C-Form H-Saite, A-Form A-Saite, G-Form G-Saite, E-Form E-Saite, D-Form D-Saite),
-//                         alle Töne der Tonart grün und beschriftet, Bund 0–12. In C-Dur = die Stammtöne wie im Blatt.
+//                         alle Töne der Tonart beschriftet (Pentatonik hellblau, 4 grün, 7 rot), Bund 0–12. In C-Dur = die Stammtöne wie im Blatt.
 //   formen=power          «Powerchords CAGED»: dieselben Saiten, dazu der Powerchord der Form an seinem Platz.
 //   formen=barre          «CAGED Barré Akkorde»: Tabelle Formen × Dur, Dur7, Moll, Moll7 (+ F-Form).
 //                         ton=frei: verschiebbare Formen ohne Lage wie im Blatt, sonst in der Tonart an ihrem Bund.
 //   formen=system         «CAGED Gitarrenlogik / Fingersatz-System»: je Form eine Spalte mit der Tonleiter
 //                         (Pentatonik hellblau, 4 grün, 7 rot, Grundton mit Ring) und den Arpeggios der Stufen
-//                         I–VII (Tonika blau, Subdominante grün, Dominante rot, VII gelb, wie im Blatt).
+//                         I–VII (Tonika blau, Subdominante grün, Dominante rot, VII gelb, wie im Blatt); übrige Töne
+//                         hell in der Akkordfarbe, 4 grün, 7 rot.
 //   formen=akkorde        Akkordtabellen: sammlung=lage1 («CAGED Akkorde I. Lage», Finger aus «Die Akkorde der 1. Lage»),
 //                         mini («Mini Akkorde»), erweitert («Die Erweiterten Akkorde»), ukulele («Ukulele Akkorde»)
 //                         oder eigene Liste akkorde=C,G,Am,F (i=ukulele für Ukulele); zahlen=finger für den Fingersatz.
@@ -94,6 +95,8 @@ var FORMEN = (function () {
         if (h === 5 || h === 11) return e.penta ? "o" : h === 5 ? "gleit" : "leit";
         return "penta";
     }
+    // übrige Töne neben einem Akkord: Pentatonik hell in der Akkordfarbe, 4 grün, 7 rot (wie auf dem Kadenz-Blatt)
+    function restFarbe(h, farbe, e) { var f = leiterFarbe(h, e); return f === "penta" ? K.HELL[farbe] : f; }
     function text(e, h, wurzel) {   // Text im Punkt: Stufe der Tonart, Intervall zum Akkordgrundton oder Tonname
         if (e.zahlen === "stufe") return stufe(h);
         if (e.zahlen === "akkord") return INTERVALL[mod(h - (wurzel || 0))];
@@ -130,8 +133,7 @@ var FORMEN = (function () {
         for (var b = 0; b <= 12; b++) {
             var h = mod(OFFEN[s - 1] + b - K.hoehe(e.k));
             if (DUR.indexOf(h) < 0) continue;
-            // grün wie in Marcs Blatt (weisse Punkte würden in griff.js ohne andere Farben blau)
-            liste.push({ s: s, b: b, farbe: "gleit", ring: h === 0, h: h, text: K.name(tonVon(e.k, h), e.sprache), midi: MIDI_OFFEN[s - 1] + b });
+            liste.push({ s: s, b: b, farbe: leiterFarbe(h, {}), ring: h === 0, h: h, text: K.name(tonVon(e.k, h), e.sprache), midi: MIDI_OFFEN[s - 1] + b });
         }
         return liste;
     }
@@ -229,8 +231,8 @@ var FORMEN = (function () {
                     m.forEach(function (p) {
                         var dabei = a.toene.indexOf(mod(p[2])) >= 0;
                         if (!dabei && e.rest === "aus") return;
-                        pk.push([p[0], p[1], dabei ? FUNKTION[z - 1] : "o", dabei && mod(p[2]) === a.grund ? 1 : 0, p[2],
-                            !dabei && e.rest === "leer" ? "" : text(e, p[2], a.grund)]);
+                        pk.push([p[0], p[1], dabei ? FUNKTION[z - 1] : restFarbe(p[2], FUNKTION[z - 1], e), dabei && mod(p[2]) === a.grund ? 1 : 0, p[2],
+                            !dabei && e.rest === "leer" ? "" : text(e, p[2], a.grund), !dabei]);   // zuletzt: übriger Ton, nicht in MusicXML
                     });
                     oben = be.akkord + " (" + be.roem + ")";
                     harmonie = { akkord: a };
@@ -240,8 +242,8 @@ var FORMEN = (function () {
                 var ab = +(/&ab=(\d+)/.exec(abfrage) || [0, 1])[1];
                 var punkte = pk.map(function (p) {
                     var b = ab + p[1] - 1;
-                    return { s: p[0], b: b, farbe: p[2], h: p[4], midi: MIDI_OFFEN[p[0] - 1] + b };
-                }).filter(function (p) { return p.farbe !== "o"; });
+                    return { s: p[0], b: b, farbe: p[2], h: p[4], midi: MIDI_OFFEN[p[0] - 1] + b, rest: p[6] };
+                }).filter(function (p) { return p.farbe !== "o" && !p.rest; });
                 reihen.push({ form: form, zeile: z, abfrage: abfrage, oben: oben, punkte: punkte, harmonie: harmonie });
             });
         });

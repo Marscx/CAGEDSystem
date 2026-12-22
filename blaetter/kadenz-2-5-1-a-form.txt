@@ -1,15 +1,16 @@
 # Nachbau von «2m 5 1 A Form Griffbilder» (marcscheidegger.ch). Zahlen = Stufen der Dur-Tonleiter,
-# Ring = Grundton des Akkords. Farben wie in der Vorlage: 2m grün, 57 rot (4 grün), 1 blau.
+# Ring = Grundton des Akkords. Akkordtöne 2m grün, 57 rot (4 grün), 1 blau;
+# übrige Töne: Pentatonik hell in der Akkordfarbe, 4 grün (Gleitton), 7 rot (Leitton).
 titel: Dur Kadenz 2 5 1 A Form
 format: quer
 autor: -
 fuss: CC BY-NC-SA 4.0 Marc Scheidegger
 abstand: 2
 spalten: 3
-griff: frei=1&buende=5&t=1-2-o-5,1-4-gleit-6,2-2-gleit!-2,2-4-o-3,2-5-gleit-4,3-1-gleit-6,3-3-o-7,3-4-o-1,4-1-o-3,4-2-gleit-4,4-4-o-5,5-1-o-7,5-2-o-1,5-4-gleit!-2,6-2-o-5,6-4-gleit-6
+griff: frei=1&buende=5&t=1-2-hellgruen-5,1-4-gleit-6,2-2-gleit!-2,2-4-hellgruen-3,2-5-gleit-4,3-1-gleit-6,3-3-leit-7,3-4-hellgruen-1,4-1-hellgruen-3,4-2-gleit-4,4-4-hellgruen-5,5-1-leit-7,5-2-hellgruen-1,5-4-gleit!-2,6-2-hellgruen-5,6-4-gleit-6
   oben: 2m / IIm / Dorisch
-griff: frei=1&buende=5&t=1-2-leit!-5,1-4-o-6,2-2-leit-2,2-4-o-3,2-5-gleit-4,3-1-o-6,3-3-leit-7,3-4-o-1,4-1-o-3,4-2-gleit-4,4-4-leit!-5,5-1-leit-7,5-2-o-1,5-4-leit-2,6-2-leit!-5,6-4-o-6
+griff: frei=1&buende=5&t=1-2-leit!-5,1-4-hellrot-6,2-2-leit-2,2-4-hellrot-3,2-5-gleit-4,3-1-hellrot-6,3-3-leit-7,3-4-hellrot-1,4-1-hellrot-3,4-2-gleit-4,4-4-leit!-5,5-1-leit-7,5-2-hellrot-1,5-4-leit-2,6-2-leit!-5,6-4-hellrot-6
   oben: 5⁷ / V7 / Mixolydisch
-griff: frei=1&buende=5&t=1-2-akk-5,1-4-o,2-2-o,2-4-akk-3,2-5-o,3-1-o,3-3-o,3-4-akk!-1,4-1-akk-3,4-2-o,4-4-akk-5,5-1-o,5-2-akk!-1,5-4-o,6-2-akk-5,6-4-o
+griff: frei=1&buende=5&t=1-2-akk-5,1-4-penta,2-2-penta,2-4-akk-3,2-5-gleit,3-1-penta,3-3-leit,3-4-akk!-1,4-1-akk-3,4-2-gleit,4-4-akk-5,5-1-leit,5-2-akk!-1,5-4-penta,6-2-akk-5,6-4-penta
   oben: 1 / I / Ionisch
 pfeile: klammer 1-2, bogen 2-3

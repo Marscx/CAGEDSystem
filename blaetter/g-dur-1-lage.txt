@@ -4,4 +4,4 @@ titel: G-Dur-Tonleiter in der 1. Lage
 format: hoch
 spalten: 1
 noten: s=gitarre&tonart=G&n=E-4,F-4,G-4,A-4,H-4,c-4,d-4,e-4,f-4,g-4,a-4,h-4,c'-4,d'-4,e'-4,f'-4,g'-4&text=E,F#,G&oben=,,,,,,,,f#,,,,,,,f#',g'
-griff: i=gitarre&t=1-0-o,1-2-weiss-f%23%27,1-3-weiss-g%27,2-0-o,2-1-weiss,2-3-weiss,3-0-weiss-g,3-2-weiss,4-0-o,4-2-weiss,4-4-weiss-f%23,5-0-o,5-2-weiss,5-3-weiss,6-0-weiss-E,6-2-weiss-F%23,6-3-weiss-G&buende=4
+griff: i=gitarre&t=1-0-penta,1-2-leit-f%23%27,1-3-penta!-g%27,2-0-penta,2-1-gleit,2-3-penta,3-0-penta!-g,3-2-penta,4-0-penta,4-2-penta,4-4-leit-f%23,5-0-penta,5-2-penta,5-3-gleit,6-0-penta-E,6-2-leit-F%23,6-3-penta!-G&buende=4

@@ -147,8 +147,8 @@
 				<div id="opt-rest">
 					<label for="rest">Übrige Töne</label>
 					<select id="rest">
-						<option value="leer">weiss</option>
-						<option value="zahl">weiss mit Stufe</option>
+						<option value="leer">ohne Text</option>
+						<option value="zahl">mit Text</option>
 						<option value="aus">weglassen</option>
 					</select>
 				</div>
@@ -200,16 +200,16 @@
 		</ul>
 	</footer>
 	<script src="kadenz-vorlagen.js?v=1"></script>
-	<script src="kadenz.js?v=13"></script>
-	<script src="formen.js?v=6"></script>
+	<script src="kadenz.js?v=14"></script>
+	<script src="formen.js?v=7"></script>
 	<script>
 	(function () {
 		var $ = function (id) { return document.getElementById(id); };
 		var HINWEIS = {
-			orientierung: "Je Form die Saite mit ihrem Grundton (C-Form H-Saite, A-Form A-Saite, G-Form G-Saite, E-Form E-Saite, D-Form D-Saite), alle Töne der Tonart beschriftet. In C-Dur genau wie dein Blatt.",
+			orientierung: "Je Form die Saite mit ihrem Grundton (C-Form H-Saite, A-Form A-Saite, G-Form G-Saite, E-Form E-Saite, D-Form D-Saite), alle Töne der Tonart beschriftet: Pentatonik hellblau, 4 (Gleitton) grün, 7 (Leitton) rot.",
 			power: "Dieselben Saiten, dazu der Powerchord der Form an seinem Platz in der Tonart (Griffe aus deinem Blatt).",
 			barre: "Die Griffe aus deiner Tabelle. Tonart «frei»: verschiebbare Formen ohne Lage wie im Blatt; sonst an ihrem Bund in der Tonart (C in C = offener C-Akkord).",
-			system: "Je Form eine Spalte: Tonleiter (Pentatonik hellblau, 4 grün, 7 rot, Grundton mit Ring) und die Arpeggios der Stufen (Tonika blau, Subdominante grün, Dominante rot, VII gelb).",
+			system: "Je Form eine Spalte: Tonleiter (Pentatonik hellblau, 4 grün, 7 rot, Grundton mit Ring) und die Arpeggios der Stufen (Tonika blau, Subdominante grün, Dominante rot, VII gelb). Die übrigen Töne sind hell in der Akkordfarbe, 4 grün, 7 rot.",
 			akkorde: "Die Griffe aus deinen Blättern als Tabelle – Grundton mit Ring, leere Saiten weiss, × = nicht spielen. Wahlweise mit Fingersatz (I. Lage), Intervallen oder Tonnamen in den Punkten.",
 			diagonal: "Der diagonale Weg über den ganzen Hals: auf einer Saite 7 1 2 3 4, auf der nächsten 4 5 6 7 – die übrigen Töne der Tonart weiss. In Fis (Start E-Saite) bzw. Cis (Start A-Saite) wie deine Blätter."
 		};
