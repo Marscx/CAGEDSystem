@@ -459,8 +459,11 @@ var KADENZ = (function () {
     // ---------- iReal Pro: Link «irealbook://Titel=Komponist=Stil=Tonart=n=Akkorde» (Protokoll von irealpro.com) ----------
     // Ein Takt je Akkord, auf ganze Zeilen (4 Takte) mit Wiederholungstakten aufgefüllt, als Wiederholung { … } zum Mitspielen.
     var IREAL = { "": "", m: "-", "7": "7", "7b9": "7b9", maj7: "^7", m7: "-7", m7b5: "h7", "°": "o", "°7": "o7" };
-    function ireal(q, stil) {
-        var k = tonart(q.get("ton")), art = q.get("vorlage"), liste = akkordListe(q);
+    // auswahl (freiwillig): Nummern der Griffbilder ab 0, in dieser Reihenfolge; sonst die ganze Kadenz
+    function ireal(q, stil, auswahl) {
+        var k = tonart(q.get("ton")), art = q.get("vorlage"), alle = akkordListe(q);
+        var liste = auswahl ? auswahl.map(function (i) { return alle[i]; }).filter(Boolean) : alle;
+        var teil = liste.length !== alle.length || liste.some(function (a, i) { return a !== alle[i]; });
         var takte = liste.map(function (a) { return name(stufenton(k, a.stufe - 1, a.vz), "en") + IREAL[a.art]; });
         if (!takte.length) return "";
         while (takte.length % 4) takte.push("x");   // x = Takt wiederholen
@@ -470,6 +473,7 @@ var KADENZ = (function () {
         var MOLL_LISTE = ["C-", "C#-", "D-", "Eb-", "E-", "F-", "F#-", "G-", "G#-", "A-", "Bb-", "B-"];
         var tonartText = art === "736" ? MOLL_LISTE[mod(hoehe(k) + 9)] : DUR_LISTE[hoehe(k)];
         var titel = titelVon(q).replace(/⁷/g, "7").replace(/\s*\([^)]*-Form\)( – .*)?\s*$/, "");
+        if (teil && liste.length <= 8) titel = liste.map(function (a) { return beschriftung(a, k, q.get("namen") === "en" ? "en" : "de").akkord; }).join(" ");
         return "irealbook://" + [titel, "Scheidegger Marc", stil || "Medium Swing", tonartText, "", akk]
             .map(function (t) { return encodeURIComponent(t); }).join("=");
     }

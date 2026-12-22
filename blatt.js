@@ -52,7 +52,7 @@
         return zeichnen(lesen(text));
     }).then(function () {
         allePfeile();
-        if (formen === "akkorde" || formen === "barre") auswahlKnoepfe();
+        if (formen === "akkorde" || formen === "barre" || kadenz) auswahlKnoepfe();
         document.body.classList.add("fertig");   // Zeichen für das PDF-Werkzeug
     }).catch(function (e) {
         blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + esc(name || kadenz || formen || lesenArt) + ').</p>';
@@ -189,7 +189,7 @@
         return Promise.resolve();
     }
 
-    // ---------- Akkordtabellen: Akkorde auswählen und zusammen als ein Bild kopieren ----------
+    // ---------- Akkordtabellen und Kadenz-Blätter: Akkorde auswählen und zusammen als ein Bild kopieren ----------
     // Nur am Bildschirm, blatt.css blendet Knöpfe, Leiste und Markierung beim Drucken aus.
     // Alles kommt in EIN Bild, weil die Browser nur ein Bild auf einmal in die Zwischenablage lassen.
     // Reihenfolge im Bild = Reihenfolge des Antippens (die Nummer steht auf dem Knopf).
@@ -218,12 +218,12 @@
             '<button type="button" data-a="alle">Alle</button> <button type="button" data-a="keine">Aufheben</button>';
         document.body.appendChild(leiste);
         var zahl = leiste.querySelector("span"), kopieren = leiste.querySelector(".haupt"), uhr;
-        // iReal Pro: gewählte Akkorde in der Reihenfolge der Wahl; Stil aus dem Formen-Blatt, wenn das Blatt dort als Vorschau steht
+        // iReal Pro: gewählte Akkorde in der Reihenfolge der Wahl; Stil aus dem Eingabeblatt, wenn das Blatt dort als Vorschau steht
         var ireal = leiste.querySelector(".ireal");
         function irealLink() {
             var stil = "";
             try { if (parent !== window) stil = parent.document.getElementById("stil").value; } catch (e) { }
-            return FORMEN.ireal(q, stil, wahl.map(function (k) { return karten.indexOf(k); }));
+            return (kadenz ? KADENZ : FORMEN).ireal(q, stil, wahl.map(function (k) { return karten.indexOf(k); }));
         }
         ireal.addEventListener("click", function () { ireal.href = irealLink(); });
         leiste.addEventListener("click", function (e) {
@@ -266,7 +266,7 @@
             navigator.clipboard.write([new ClipboardItem({ "image/png": bild })]).then(function () { melden("Kopiert ✓"); }, sichern);
         }
 
-        // Vorschau im Formen-Blatt: der Rahmen ist so hoch wie das ganze Blatt und verkleinert. Die Leiste dort an den
+        // Vorschau im Eingabeblatt: der Rahmen ist so hoch wie das ganze Blatt und verkleinert. Die Leiste dort an den
         // unteren Rand des sichtbaren Teils setzen, in normaler Grösse. Sonst genügt «fixed» aus blatt.css.
         function aussen() { try { return window.frameElement; } catch (e) { return null; } }
         function platzieren() {
