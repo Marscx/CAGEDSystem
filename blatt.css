@@ -42,12 +42,12 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .auswahl { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px;
            padding: 10px 12px 10px 16px; white-space: nowrap; background: #0b1220; color: #fff; border-radius: 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, .35);
            font: 15px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
-.auswahl[hidden] { display: none; }
-.auswahl button { font: inherit; padding: 8px 12px; color: #fff; background: none; border: 1px solid #5a6785; border-radius: 6px; cursor: pointer; }
+.auswahl[hidden], .auswahl [hidden] { display: none; }
+.auswahl button, .auswahl .ireal { font: inherit; text-decoration: none; padding: 8px 12px; color: #fff; background: none; border: 1px solid #5a6785; border-radius: 6px; cursor: pointer; }
 .auswahl .haupt { min-width: 7em; color: #0b1220; background: #fff; border-color: #fff; font-weight: 600; }
 @media screen {
     .gewaehlt { outline: 2px solid #2f5fd0; outline-offset: 5px; border-radius: 3px; }
-    body:has(.auswahl:not([hidden])):not(.eingebettet) { padding-bottom: 80px; }   /* letzte Reihe bleibt über der Leiste erreichbar */
+    body:has(.auswahl:not([hidden])):not(.eingebettet) { padding-bottom: 120px; }   /* letzte Reihe bleibt über der Leiste erreichbar */
 }
 .oben, .unten { font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-size: 12px; line-height: 1.25; }
 .oben { text-align: left; margin-bottom: 2mm; }
@@ -90,4 +90,8 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 /* sehr schmal: «Auswählen» unter das Bild, sonst verdeckt der Knopf den Akkordnamen */
 @media screen and (max-width: 640px) {
     .waehlen { position: relative; top: 0; margin-top: 4px; }
+    .auswahl { flex-wrap: wrap; justify-content: center; width: calc(100% - 16px); bottom: 8px; padding: 10px 8px; gap: 6px; font-size: 14px; }
+    .auswahl button, .auswahl .ireal { padding: 8px; }
+    .auswahl .haupt { min-width: 6em; }
+    .auswahl span { flex-basis: 100%; text-align: center; }
 }

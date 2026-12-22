@@ -214,9 +214,18 @@
         var leiste = document.createElement("div");
         leiste.className = "auswahl"; leiste.setAttribute("role", "toolbar"); leiste.setAttribute("aria-label", "Ausgewählte Akkorde");
         leiste.innerHTML = '<span aria-live="polite"></span> <button type="button" data-a="kopieren" class="haupt">Kopieren</button> ' +
+            '<a class="ireal" target="_top" href="#" title="Playalong mit den gewählten Akkorden, je ein Takt">iReal Pro</a> ' +
             '<button type="button" data-a="alle">Alle</button> <button type="button" data-a="keine">Aufheben</button>';
         document.body.appendChild(leiste);
         var zahl = leiste.querySelector("span"), kopieren = leiste.querySelector(".haupt"), uhr;
+        // iReal Pro: gewählte Akkorde in der Reihenfolge der Wahl; Stil aus dem Formen-Blatt, wenn das Blatt dort als Vorschau steht
+        var ireal = leiste.querySelector(".ireal");
+        function irealLink() {
+            var stil = "";
+            try { if (parent !== window) stil = parent.document.getElementById("stil").value; } catch (e) { }
+            return FORMEN.ireal(q, stil, wahl.map(function (k) { return karten.indexOf(k); }));
+        }
+        ireal.addEventListener("click", function () { ireal.href = irealLink(); });
         leiste.addEventListener("click", function (e) {
             var k = e.target.closest("button"); if (!k) return;
             if (k.dataset.a === "alle") { wahl = karten.slice(); zeigen(); }
@@ -234,6 +243,8 @@
                 k.knopf.setAttribute("aria-label", (k.namen.join(" ") || "Akkord") + (nr ? " ausgewählt, Nummer " + nr : " auswählen"));
             });
             leiste.hidden = !wahl.length;
+            var l = wahl.length ? irealLink() : "";
+            ireal.href = l || "#"; ireal.hidden = !l;   // verschiebbare Barré-Formen haben keine Tonhöhe
             zahl.textContent = wahl.length + (wahl.length === 1 ? " Akkord" : " Akkorde");
             clearTimeout(uhr); kopieren.textContent = "Kopieren";
             platzieren();

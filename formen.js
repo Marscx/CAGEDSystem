@@ -234,7 +234,8 @@ var FORMEN = (function () {
                 var extra = e.frei ? "&frei=1&buende=" + Math.max(4, hoch) : "";
                 var name = e.frei ? form + "-Form " + ARTEN[a].spalte : K.name(e.k, e.sprache) + ARTEN[a].text + " (" + form + "-Form)";
                 bilder.push({ form: form, abfrage: adresse(alle, extra), punkte: pk, akkord: pk, oben: name,
-                    harmonie: { ton: e.k, kind: ARTEN[a].kind, text: ARTEN[a].text } });
+                    harmonie: { ton: e.k, kind: ARTEN[a].kind, text: ARTEN[a].text },
+                    ireal: e.frei ? "" : K.name(e.k, "en") + ARTEN[a].ireal });
             });
         });
         return {
@@ -519,13 +520,24 @@ var FORMEN = (function () {
     }
 
     // ---------- iReal Pro: Begleitung zum Üben (Protokoll irealbook:// von irealpro.com) ----------
-    function ireal(q, stil) {
-        var b = bauen(q), k = b.e.k, x = b.ireal;
+    // auswahl (nur Akkordtabelle und Barré): Nummern der gewählten Bilder ohne leere Felder, in der Reihenfolge der Wahl
+    function ireal(q, stil, auswahl) {
+        var b = bauen(q), k = b.e.k, x = b.ireal, titel = b.titel, tonart = "";
         if (!x || b.e.frei && b.e.art === "barre") return "";
         var en = function (h) { return K.name(tonVon(k, h), "en"); };
         var IR = { "": "", m: "-", "7": "7", maj7: "^7", m7: "-7", m7b5: "h7", "°": "o" };
         var takte;
-        if (x.liste) takte = x.liste.slice();                                                    // Akkordtabelle: je Akkord ein Takt
+        if (auswahl) {
+            var alle = b.bilder.filter(function (y) { return !y.leer; }), gewaehlt = auswahl.map(function (i) { return alle[i]; }).filter(function (y) { return y && y.ireal; });
+            if (!gewaehlt.length) return "";
+            takte = gewaehlt.map(function (y) { return y.ireal; });
+            if (b.e.art === "akkorde" && gewaehlt.length <= 8) titel = gewaehlt.map(function (y) { return y.oben; }).join(" ");   // Song heisst z. B. «C G Am F»
+            // Tonart: Grundton des ersten Akkords, Moll bei einem Mollakkord (nur Namen aus der Liste von iReal Pro)
+            var erster = gewaehlt[0], h1 = K.hoehe(erster.harmonie.ton), moll = /^m(7)?$/.test(erster.harmonie.text);
+            tonart = moll ? ["C-", "C#-", "D-", "Eb-", "E-", "F-", "F#-", "G-", "G#-", "A-", "Bb-", "B-"][h1] : "";
+            if (!moll) k = erster.harmonie.ton;
+        }
+        else if (x.liste) takte = x.liste.slice();                                                    // Akkordtabelle: je Akkord ein Takt
         else if (x.vamp) takte = [en(0) + "^7", "x", en(5) + "^7", "x"];                           // Tonleiter: I – IV
         else if (x.art === "5") takte = [0, 5, 7, 0].map(function (h) { return en(h) + "5"; });  // Powerchords: I IV V I
         else if (x.akkorde) takte = x.akkorde.map(function (a) { return en(0) + a; });           // Barré: die Arten auf dem Grundton
@@ -536,7 +548,7 @@ var FORMEN = (function () {
         if (!takte.length) return "";
         while (takte.length % 4) takte.push("x");
         var DUR_LISTE = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-        return "irealbook://" + [b.titel, "Scheidegger Marc", stil || x.stil, DUR_LISTE[K.hoehe(k)], "", "T44{" + takte.join(" |") + " }"]
+        return "irealbook://" + [titel, "Scheidegger Marc", stil || x.stil, tonart || DUR_LISTE[K.hoehe(k)], "", "T44{" + takte.join(" |") + " }"]
             .map(function (w) { return encodeURIComponent(w); }).join("=");
     }
 
