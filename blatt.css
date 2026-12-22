@@ -33,7 +33,7 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .bild { margin: 0; text-align: center; break-inside: avoid; }
 .bild .grafik svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
 .bild.griff .grafik svg { width: var(--griff, 100%); }
-/* Akkordtabellen: «Auswählen» oben rechts neben dem Akkordnamen, ohne Einfluss auf das Layout; Leiste unten */
+/* Alle Blätter: «Auswählen» oben rechts neben der Beschriftung, ohne Einfluss auf das Layout; Leiste unten */
 .waehlbar { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .waehlen { position: absolute; right: 0; top: -5px; padding: 3px 8px; font: 11px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif;
            color: #0b1220; background: #f4f6fb; border: 1px solid #c5cddd; border-radius: 6px; cursor: pointer; }
@@ -46,6 +46,7 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .auswahl button, .auswahl .ireal { font: inherit; text-decoration: none; padding: 8px 12px; color: #fff; background: none; border: 1px solid #5a6785; border-radius: 6px; cursor: pointer; }
 .auswahl .haupt { min-width: 7em; color: #0b1220; background: #fff; border-color: #fff; font-weight: 600; }
 @media screen {
+    .noten .waehlen { position: relative; display: block; top: 0; margin: 4px auto 0; }   /* Notenbilder: darunter, oben stehen oft Zeichen */
     .gewaehlt { outline: 2px solid #2f5fd0; outline-offset: 5px; border-radius: 3px; }
     body:has(.auswahl:not([hidden])):not(.eingebettet) { padding-bottom: 120px; }   /* letzte Reihe bleibt über der Leiste erreichbar */
 }

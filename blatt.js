@@ -52,7 +52,7 @@
         return zeichnen(lesen(text));
     }).then(function () {
         allePfeile();
-        if (formen === "akkorde" || formen === "barre" || kadenz) auswahlKnoepfe();
+        auswahlKnoepfe();
         document.body.classList.add("fertig");   // Zeichen für das PDF-Werkzeug
     }).catch(function (e) {
         blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + esc(name || kadenz || formen || lesenArt) + ').</p>';
@@ -189,17 +189,19 @@
         return Promise.resolve();
     }
 
-    // ---------- Akkordtabellen und Kadenz-Blätter: Akkorde auswählen und zusammen als ein Bild kopieren ----------
+    // ---------- Alle Blätter: Griff- und Notenbilder auswählen und zusammen als ein Bild kopieren ----------
     // Nur am Bildschirm, blatt.css blendet Knöpfe, Leiste und Markierung beim Drucken aus.
     // Alles kommt in EIN Bild, weil die Browser nur ein Bild auf einmal in die Zwischenablage lassen.
     // Reihenfolge im Bild = Reihenfolge des Antippens (die Nummer steht auf dem Knopf).
     function auswahlKnoepfe() {
-        var karten = [], wahl = [];
-        [].forEach.call(blatt.querySelectorAll(".bild.griff"), function (feld) {
-            var svg = feld.querySelector(".grafik svg"), oben = feld.querySelector(".oben");
+        var karten = [], wahl = [], sache = kadenz || formen === "akkorde" || formen === "barre" ? ["Akkord", "Akkorde"] : ["Bild", "Bilder"];
+        [].forEach.call(blatt.querySelectorAll(".bild.griff, .bild.noten"), function (feld) {
+            var svg = feld.querySelector(".grafik svg"), oben = feld.querySelector(".oben"), kasten = feld.querySelector(".kasten");
             if (!svg) return;
             var namen = oben ? oben.innerHTML.split("<br>").map(function (h) { var d = document.createElement("div"); d.innerHTML = h; return d.textContent; }) : [];
-            var knopf = document.createElement("button"), karte = { feld: feld, svg: svg, namen: namen, knopf: knopf };
+            if (kasten) namen.unshift(kasten.textContent);
+            var spalten = +(/repeat\((\d+)/.exec(feld.parentNode.style.gridTemplateColumns) || [0, 1])[1];
+            var knopf = document.createElement("button"), karte = { feld: feld, svg: svg, namen: namen, knopf: knopf, noten: feld.classList.contains("noten"), spalten: spalten, eng: spalten > 4 };
             knopf.type = "button"; knopf.className = "waehlen";
             feld.appendChild(knopf); feld.classList.add("waehlbar");
             feld.addEventListener("click", function () {   // Knopf oder Bild antippen
@@ -212,7 +214,7 @@
         if (!karten.length) return;
 
         var leiste = document.createElement("div");
-        leiste.className = "auswahl"; leiste.setAttribute("role", "toolbar"); leiste.setAttribute("aria-label", "Ausgewählte Akkorde");
+        leiste.className = "auswahl"; leiste.setAttribute("role", "toolbar"); leiste.setAttribute("aria-label", "Ausgewählte " + sache[1]);
         leiste.innerHTML = '<span aria-live="polite"></span> <button type="button" data-a="kopieren" class="haupt">Kopieren</button> ' +
             '<a class="ireal" target="_top" href="#" title="Playalong mit den gewählten Akkorden, je ein Takt">iReal Pro</a> ' +
             '<button type="button" data-a="alle">Alle</button> <button type="button" data-a="keine">Aufheben</button>';
@@ -223,6 +225,7 @@
         function irealLink() {
             var stil = "";
             try { if (parent !== window) stil = parent.document.getElementById("stil").value; } catch (e) { }
+            if (!kadenz && !formen) return "";
             return (kadenz ? KADENZ : FORMEN).ireal(q, stil, wahl.map(function (k) { return karten.indexOf(k); }));
         }
         ireal.addEventListener("click", function () { ireal.href = irealLink(); });
@@ -238,14 +241,14 @@
             karten.forEach(function (k) {
                 var nr = wahl.indexOf(k) + 1;
                 k.feld.classList.toggle("gewaehlt", nr > 0);
-                k.knopf.textContent = nr ? "✓ " + nr : "Auswählen";
+                k.knopf.textContent = nr ? "✓ " + nr : k.eng ? "+" : "Auswählen";   // fünf und mehr Spalten: kein Platz für das Wort
                 k.knopf.setAttribute("aria-pressed", nr ? "true" : "false");
-                k.knopf.setAttribute("aria-label", (k.namen.join(" ") || "Akkord") + (nr ? " ausgewählt, Nummer " + nr : " auswählen"));
+                k.knopf.setAttribute("aria-label", (k.namen.join(" ") || sache[0] + " " + (karten.indexOf(k) + 1)) + (nr ? " ausgewählt, Nummer " + nr : " auswählen"));
             });
             leiste.hidden = !wahl.length;
             var l = wahl.length ? irealLink() : "";
-            ireal.href = l || "#"; ireal.hidden = !l;   // verschiebbare Barré-Formen haben keine Tonhöhe
-            zahl.textContent = wahl.length + (wahl.length === 1 ? " Akkord" : " Akkorde");
+            ireal.href = l || "#"; ireal.hidden = !l;   // nur wo Akkorde gewählt sind (nicht bei Tonleitern, Noten, verschiebbaren Barré-Formen)
+            zahl.textContent = wahl.length + " " + sache[wahl.length === 1 ? 0 : 1];
             clearTimeout(uhr); kopieren.textContent = "Kopieren";
             platzieren();
         }
@@ -256,7 +259,7 @@
                 bild.then(function (blob) {
                     var a = document.createElement("a"), url = URL.createObjectURL(blob);
                     var datei = liste.map(function (k) { return k.namen.join(" "); }).join(" ").replace(/[^\wäöüÄÖÜ# -]+/g, "").trim();
-                    a.href = url; a.download = (datei && datei.length <= 60 ? datei : "Akkorde") + ".png";
+                    a.href = url; a.download = (datei && datei.length <= 60 ? datei : sache[1]) + ".png";
                     a.click(); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
                     melden("Gespeichert");
                 }).catch(function () { melden("Geht nicht"); });
@@ -284,26 +287,39 @@
         }
     }
 
-    // Griffbilder mit den Akkordnamen darüber als ein PNG auf weissem Grund, höchstens vier nebeneinander
+    // Bilder mit ihrer Beschriftung darüber als ein PNG auf weissem Grund. Griffbilder höchstens vier nebeneinander (fünf, wenn
+    // das Blatt fünf Spalten hat), lange Griffbretter zwei oder eins. Notenbilder behalten ihre Grösse zueinander.
     function akkordBild(liste) {
-        var spalten = Math.min(4, liste.length), w = liste.length === 1 ? 900 : 600, rand = Math.round(w / 15);
+        var vb = function (k) { return k.svg.viewBox.baseVal; };
+        var noten = liste.filter(function (k) { return k.noten; }), n = liste.length;
+        var spalten = Math.min(liste[0].spalten > 4 ? 5 : 4, n), w = n === 1 ? 900 : 600, s = 1, lang = 0;   // s: Schriftgrösse im Verhältnis zu w
+        if (noten.length) {
+            lang = Math.max.apply(null, noten.map(function (k) { return vb(k).width; }));
+            spalten = Math.min(noten.length < n || lang > 400 ? 1 : lang > 220 ? 2 : 4, n); w = Math.min(1600, Math.round(lang * 3)); s = Math.min(1, 240 / lang);
+        } else {
+            var flach = Math.max.apply(null, liste.map(function (k) { return vb(k).width / vb(k).height; }));
+            if (flach > 3) { spalten = Math.min(flach > 5 ? 1 : 2, n); w = spalten === 1 ? 1600 : 1000; s = spalten === 1 ? 0.4 : 0.6; }
+        }
+        var rand = Math.round(w / 15 * s);
+        var breit = function (k) { return k.noten ? w * vb(k).width / lang : w; };
         var masse = function () {
-            var zeilen = [], y = 0, zeile = w * 0.071;
+            var zeilen = [], y = 0, zeile = w * 0.071 * s;
             for (var i = 0; i < liste.length; i += spalten) {
                 var teil = liste.slice(i, i + spalten);
-                var kopf = Math.max.apply(null, teil.map(function (k) { return k.namen.length; })) * zeile + w * 0.018;
-                var h = Math.max.apply(null, teil.map(function (k) { var b = k.svg.viewBox.baseVal; return w * b.height / b.width; }));
+                var kopf = Math.max.apply(null, teil.map(function (k) { return k.namen.length; })) * zeile + w * 0.018 * s;
+                var h = Math.max.apply(null, teil.map(function (k) { return breit(k) * vb(k).height / vb(k).width; }));
                 zeilen.push({ y: y, kopf: kopf }); y += kopf + h + rand;
             }
             return { zeilen: zeilen, zeile: zeile, breite: Math.ceil(spalten * w + (spalten - 1) * rand), hoehe: Math.ceil(y - rand) };
         };
         var m = masse();
-        if (m.breite * m.hoehe > 16e6) { w = Math.floor(w * Math.sqrt(16e6 / (m.breite * m.hoehe))); rand = Math.round(w / 15); m = masse(); }   // Grenze von Safari auf dem iPad
+        if (m.breite * m.hoehe > 16e6) { w = Math.floor(w * Math.sqrt(16e6 / (m.breite * m.hoehe))); rand = Math.round(w / 15 * s); m = masse(); }   // Grenze von Safari auf dem iPad
         return Promise.all(liste.map(function (k) {
             return new Promise(function (fertig, fehler) {
-                var box = k.svg.viewBox.baseVal, kopie = k.svg.cloneNode(true), bild = new Image();
+                var box = vb(k), kopie = k.svg.cloneNode(true), bild = new Image();
+                kopie.removeAttribute("style");   // Notenbilder: Breite fürs Blatt
                 kopie.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-                kopie.setAttribute("width", w); kopie.setAttribute("height", Math.round(w * box.height / box.width));
+                kopie.setAttribute("width", breit(k)); kopie.setAttribute("height", Math.round(breit(k) * box.height / box.width));
                 bild.onload = function () { fertig(bild); }; bild.onerror = fehler;
                 bild.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(kopie));
             });
@@ -311,11 +327,11 @@
             var c = document.createElement("canvas"); c.width = m.breite; c.height = m.hoehe;
             var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
             g.fillStyle = "#000"; g.textBaseline = "middle";
-            g.font = "600 " + Math.round(w * 0.058) + 'px "Avenir Next", "Helvetica Neue", Arial, sans-serif';
+            g.font = "600 " + Math.round(w * 0.058 * s) + 'px "Avenir Next", "Helvetica Neue", Arial, sans-serif';
             liste.forEach(function (k, i) {
-                var x = (i % spalten) * (w + rand), z = m.zeilen[Math.floor(i / spalten)], box = k.svg.viewBox.baseVal;
-                k.namen.forEach(function (n, j) { g.fillText(n, x + w * 0.022, z.y + w * 0.009 + m.zeile * (j + 0.5), w * 0.95); });
-                g.drawImage(bilder[i], x, z.y + z.kopf, w, w * box.height / box.width);
+                var x = (i % spalten) * (w + rand), z = m.zeilen[Math.floor(i / spalten)], box = vb(k);
+                k.namen.forEach(function (n, j) { g.fillText(n, x + w * 0.022 * s, z.y + w * 0.009 * s + m.zeile * (j + 0.5), w * 0.95); });
+                g.drawImage(bilder[i], x, z.y + z.kopf, breit(k), breit(k) * box.height / box.width);
             });
             return new Promise(function (fertig, fehler) { c.toBlob(function (b) { b ? fertig(b) : fehler(new Error("kein Bild")); }, "image/png"); });
         });

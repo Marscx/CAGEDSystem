@@ -59,6 +59,7 @@ var FORMEN = (function () {
         m: { iv: [0, 3, 7], kind: "minor", ireal: "-" }, m7: { iv: [0, 3, 7, 10], kind: "minor-seventh", ireal: "-7" },
         maj7: { iv: [0, 4, 7, 11], kind: "major-seventh", ireal: "^7" }, m7b5: { iv: [0, 3, 6, 10], kind: "half-diminished", ireal: "h7" }
     };
+    var IREAL_ART = { "": "", m: "-", "7": "7", maj7: "^7", m7: "-7", m7b5: "h7", "°": "o" };
     var UKE_OFFEN = [9, 4, 0, 7], UKE_MIDI = [69, 64, 60, 67];   // Saiten 1–4 (A E C G), G hoch
 
     var INTERVALL = { 0: "1", 1: "b9", 2: "9", 3: "b3", 4: "3", 5: "4", 6: "b5", 7: "5", 8: "#5", 9: "6", 10: "b7", 11: "7" };
@@ -235,7 +236,7 @@ var FORMEN = (function () {
                             !dabei && e.rest === "leer" ? "" : text(e, p[2], a.grund), !dabei]);   // zuletzt: übriger Ton, nicht in MusicXML
                     });
                     oben = be.akkord + " (" + be.roem + ")";
-                    harmonie = { akkord: a };
+                    harmonie = { akkord: a, ton: K.stufenton(e.k, z - 1, 0), text: a.art };
                 }
                 var abfrage = K.abfrage(pk, e.k, felder);
                 // Lage der Punkte (Bund) aus der Adresse, für MusicXML
@@ -244,7 +245,8 @@ var FORMEN = (function () {
                     var b = ab + p[1] - 1;
                     return { s: p[0], b: b, farbe: p[2], h: p[4], midi: MIDI_OFFEN[p[0] - 1] + b, rest: p[6] };
                 }).filter(function (p) { return p.farbe !== "o" && !p.rest; });
-                reihen.push({ form: form, zeile: z, abfrage: abfrage, oben: oben, punkte: punkte, harmonie: harmonie });
+                reihen.push({ form: form, zeile: z, abfrage: abfrage, oben: oben, punkte: punkte, harmonie: harmonie,
+                    ireal: harmonie ? K.name(harmonie.ton, "en") + IREAL_ART[harmonie.akkord.art] : "" });
             });
         });
         return {
@@ -478,12 +480,11 @@ var FORMEN = (function () {
     }
 
     // ---------- iReal Pro: Begleitung zum Üben (Protokoll irealbook:// von irealpro.com) ----------
-    // auswahl (nur Akkordtabelle und Barré): Nummern der gewählten Bilder ohne leere Felder, in der Reihenfolge der Wahl
+    // auswahl (Akkordtabelle, Barré, Arpeggios im Fingersatz-System): Nummern der gewählten Bilder ohne leere Felder, in der Reihenfolge der Wahl
     function ireal(q, stil, auswahl) {
         var b = bauen(q), k = b.e.k, x = b.ireal, titel = b.titel, tonart = "";
         if (!x || b.e.frei && b.e.art === "barre") return "";
         var en = function (h) { return K.name(tonVon(k, h), "en"); };
-        var IR = { "": "", m: "-", "7": "7", maj7: "^7", m7: "-7", m7b5: "h7", "°": "o" };
         var takte;
         if (auswahl) {
             var alle = b.bilder.filter(function (y) { return !y.leer; }), gewaehlt = auswahl.map(function (i) { return alle[i]; }).filter(function (y) { return y && y.ireal; });
@@ -492,8 +493,8 @@ var FORMEN = (function () {
             if (b.e.art === "akkorde" && gewaehlt.length <= 8) titel = gewaehlt.map(function (y) { return y.oben; }).join(" ");   // Song heisst z. B. «C G Am F»
             // Tonart: Grundton des ersten Akkords, Moll bei einem Mollakkord (nur Namen aus der Liste von iReal Pro)
             var erster = gewaehlt[0], h1 = K.hoehe(erster.harmonie.ton), moll = /^m(7)?$/.test(erster.harmonie.text);
-            tonart = moll ? ["C-", "C#-", "D-", "Eb-", "E-", "F-", "F#-", "G-", "G#-", "A-", "Bb-", "B-"][h1] : "";
-            if (!moll) k = erster.harmonie.ton;
+            if (b.e.art !== "system") tonart = moll ? ["C-", "C#-", "D-", "Eb-", "E-", "F-", "F#-", "G-", "G#-", "A-", "Bb-", "B-"][h1] : "";
+            if (!moll && b.e.art !== "system") k = erster.harmonie.ton;   // System: Tonart des Blatts
         }
         else if (x.liste) takte = x.liste.slice();                                                    // Akkordtabelle: je Akkord ein Takt
         else if (x.vamp) takte = [en(0) + "^7", "x", en(5) + "^7", "x"];                           // Tonleiter: I – IV
@@ -501,7 +502,7 @@ var FORMEN = (function () {
         else if (x.akkorde) takte = x.akkorde.map(function (a) { return en(0) + a; });           // Barré: die Arten auf dem Grundton
         else takte = x.stufen.map(function (z) {                                                 // System: die Stufen der Zeilen
             var a = K.akkord(TOKEN[z - 1][b.e.sept ? 1 : 0]);
-            return en(a.grund) + IR[a.art];
+            return en(a.grund) + IREAL_ART[a.art];
         });
         if (!takte.length) return "";
         while (takte.length % 4) takte.push("x");
