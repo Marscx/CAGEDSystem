@@ -33,12 +33,22 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .bild { margin: 0; text-align: center; break-inside: avoid; }
 .bild .grafik svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
 .bild.griff .grafik svg { width: var(--griff, 100%); }
-/* Akkordtabellen: Knopf oben rechts neben dem Akkordnamen, ohne Einfluss auf das Layout */
-.bild.griff { position: relative; }
-.kopieren { position: absolute; right: 0; top: -5px; padding: 3px 8px; font: 11px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif;
-            color: #0b1220; background: #f4f6fb; border: 1px solid #c5cddd; border-radius: 6px; cursor: pointer; }
-.kopieren::before { content: ""; position: absolute; inset: -6px; }   /* grössere Tippfläche für das iPad */
-.kopieren:hover { background: #e7ebf4; }
+/* Akkordtabellen: «Auswählen» oben rechts neben dem Akkordnamen, ohne Einfluss auf das Layout; Leiste unten */
+.waehlbar { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.waehlen { position: absolute; right: 0; top: -5px; padding: 3px 8px; font: 11px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+           color: #0b1220; background: #f4f6fb; border: 1px solid #c5cddd; border-radius: 6px; cursor: pointer; }
+.waehlen:hover { background: #e7ebf4; }
+.gewaehlt .waehlen { color: #fff; background: #2f5fd0; border-color: #2f5fd0; font-weight: 600; }
+.auswahl { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px;
+           padding: 10px 12px 10px 16px; white-space: nowrap; background: #0b1220; color: #fff; border-radius: 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, .35);
+           font: 15px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+.auswahl[hidden] { display: none; }
+.auswahl button { font: inherit; padding: 8px 12px; color: #fff; background: none; border: 1px solid #5a6785; border-radius: 6px; cursor: pointer; }
+.auswahl .haupt { min-width: 7em; color: #0b1220; background: #fff; border-color: #fff; font-weight: 600; }
+@media screen {
+    .gewaehlt { outline: 2px solid #2f5fd0; outline-offset: 5px; border-radius: 3px; }
+    body:has(.auswahl:not([hidden])):not(.eingebettet) { padding-bottom: 80px; }   /* letzte Reihe bleibt über der Leiste erreichbar */
+}
 .oben, .unten { font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-size: 12px; line-height: 1.25; }
 .oben { text-align: left; margin-bottom: 2mm; }
 .unten { margin-top: 1mm; }
@@ -64,7 +74,7 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 
 @media print {
     body { background: #fff; }
-    .knoepfe, .kopieren { display: none; }
+    .knoepfe, .waehlen, .auswahl { display: none; }
     .blatt { margin: 0; padding: 0; width: auto; min-height: 0; box-shadow: none; }
     .hoch .blatt { min-height: 271mm; }
     .quer .blatt { width: auto; min-height: 184mm; }
@@ -77,7 +87,7 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
     .blatt, .quer .blatt { width: auto; min-height: 0; padding: 16px; margin: 0; box-shadow: none; }
     .autor { position: static; }
 }
-/* sehr schmal: «Kopieren» unter das Bild, sonst verdeckt der Knopf den Akkordnamen */
+/* sehr schmal: «Auswählen» unter das Bild, sonst verdeckt der Knopf den Akkordnamen */
 @media screen and (max-width: 640px) {
-    .kopieren { position: relative; top: 0; margin-top: 4px; }
+    .waehlen { position: relative; top: 0; margin-top: 4px; }
 }
