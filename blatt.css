@@ -33,6 +33,12 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .bild { margin: 0; text-align: center; break-inside: avoid; }
 .bild .grafik svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
 .bild.griff .grafik svg { width: var(--griff, 100%); }
+/* Akkordtabellen: Knopf oben rechts neben dem Akkordnamen, ohne Einfluss auf das Layout */
+.bild.griff { position: relative; }
+.kopieren { position: absolute; right: 0; top: -5px; padding: 3px 8px; font: 11px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+            color: #0b1220; background: #f4f6fb; border: 1px solid #c5cddd; border-radius: 6px; cursor: pointer; }
+.kopieren::before { content: ""; position: absolute; inset: -6px; }   /* grössere Tippfläche für das iPad */
+.kopieren:hover { background: #e7ebf4; }
 .oben, .unten { font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-size: 12px; line-height: 1.25; }
 .oben { text-align: left; margin-bottom: 2mm; }
 .unten { margin-top: 1mm; }
@@ -58,7 +64,7 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 
 @media print {
     body { background: #fff; }
-    .knoepfe { display: none; }
+    .knoepfe, .kopieren { display: none; }
     .blatt { margin: 0; padding: 0; width: auto; min-height: 0; box-shadow: none; }
     .hoch .blatt { min-height: 271mm; }
     .quer .blatt { width: auto; min-height: 184mm; }
@@ -70,4 +76,8 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 @media screen and (max-width: 820px) {
     .blatt, .quer .blatt { width: auto; min-height: 0; padding: 16px; margin: 0; box-shadow: none; }
     .autor { position: static; }
+}
+/* sehr schmal: «Kopieren» unter das Bild, sonst verdeckt der Knopf den Akkordnamen */
+@media screen and (max-width: 640px) {
+    .kopieren { position: relative; top: 0; margin-top: 4px; }
 }

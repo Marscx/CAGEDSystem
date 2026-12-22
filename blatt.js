@@ -52,6 +52,7 @@
         return zeichnen(lesen(text));
     }).then(function () {
         allePfeile();
+        if (formen === "akkorde" || formen === "barre") kopierKnoepfe();
         document.body.classList.add("fertig");   // Zeichen für das PDF-Werkzeug
     }).catch(function (e) {
         blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + esc(name || kadenz || formen || lesenArt) + ').</p>';
@@ -150,7 +151,7 @@
 
     // ---------- Griffbild: griff.js mit einer Ersatz-Seite ausführen (wie werkzeug/vorschau.js) ----------
     function griff(platz, abfrage) {
-        var laden = griffQuelle || (griffQuelle = Promise.all([holen("instrumente.js?v=9"), holen("griff.js?v=5")]));
+        var laden = griffQuelle || (griffQuelle = Promise.all([holen("instrumente.js?v=9"), holen("griff.js?v=6")]));
         return laden.then(function (q) {
             function element() {
                 return { hidden: false, innerHTML: "", textContent: "", className: "", style: {}, dataset: {},
@@ -186,6 +187,53 @@
         }
         platz.style.width = ""; platz.style.height = "";
         return Promise.resolve();
+    }
+
+    // ---------- Akkordtabellen: «Kopieren» bei jedem Akkord (nur am Bildschirm, blatt.css blendet es beim Drucken aus) ----------
+    function kopierKnoepfe() {
+        [].forEach.call(blatt.querySelectorAll(".bild.griff"), function (feld) {
+            var svg = feld.querySelector(".grafik svg"), oben = feld.querySelector(".oben");
+            if (!svg) return;
+            var namen = oben ? oben.innerHTML.split("<br>").map(function (h) { var d = document.createElement("div"); d.innerHTML = h; return d.textContent; }) : [];
+            var knopf = document.createElement("button");
+            knopf.type = "button"; knopf.className = "kopieren"; knopf.textContent = "Kopieren";
+            knopf.setAttribute("aria-label", (namen.join(" ") || "Akkord") + " als Bild kopieren");
+            knopf.addEventListener("click", function () {
+                var bild = akkordBild(svg, namen);
+                var melden = function (t) { knopf.textContent = t; setTimeout(function () { knopf.textContent = "Kopieren"; }, 1800); };
+                var sichern = function () {   // Ausweg, wenn der Browser keine Bilder in die Zwischenablage lässt
+                    bild.then(function (blob) {
+                        var a = document.createElement("a"), url = URL.createObjectURL(blob);
+                        a.href = url; a.download = (namen.join(" ") || "Akkord").replace(/[^\wäöüÄÖÜ# -]+/g, "").trim() + ".png";
+                        a.click(); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+                        melden("Gespeichert");
+                    }).catch(function () { melden("Geht nicht"); });
+                };
+                if (!navigator.clipboard || !window.ClipboardItem) { sichern(); return; }
+                // Safari (iPad) verlangt, dass das Bild als Promise im selben Klick übergeben wird
+                navigator.clipboard.write([new ClipboardItem({ "image/png": bild })]).then(function () { melden("Kopiert ✓"); }, sichern);
+            });
+            feld.appendChild(knopf);
+        });
+    }
+    // Griffbild mit dem Akkordnamen darüber als PNG auf weissem Grund, 900 px breit
+    function akkordBild(svg, namen) {
+        return new Promise(function (fertig, fehler) {
+            var box = svg.viewBox.baseVal, w = 900, h = Math.round(w * box.height / box.width), zeile = 64, kopf = namen.length ? namen.length * zeile + 16 : 0;
+            var kopie = svg.cloneNode(true), bild = new Image();
+            kopie.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+            kopie.setAttribute("width", w); kopie.setAttribute("height", h);
+            bild.onload = function () {
+                var c = document.createElement("canvas"); c.width = w; c.height = h + kopf;
+                var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+                g.fillStyle = "#000"; g.font = '600 52px "Avenir Next", "Helvetica Neue", Arial, sans-serif'; g.textBaseline = "middle";
+                namen.forEach(function (n, i) { g.fillText(n, 20, 8 + zeile * (i + 0.5), w - 40); });
+                g.drawImage(bild, 0, kopf, w, h);
+                c.toBlob(function (b) { b ? fertig(b) : fehler(new Error("kein Bild")); }, "image/png");
+            };
+            bild.onerror = fehler;
+            bild.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(kopie));
+        });
     }
 
     // ---------- Klammer und Bogenpfeil zwischen Bildern einer Reihe ----------
