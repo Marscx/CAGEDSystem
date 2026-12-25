@@ -10,11 +10,13 @@
 //   fuss: CC BY-NC-SA 4.0 Marc Scheidegger   Fusszeile (Standard so)
 //   rahmen: 1                                jedes Bild als Kärtchen mit gestrichelter Schnittlinie (Rhythmus-Kärtli)
 //   groesse: 90                              Noten- und Griffbilder in Prozent (Standard 100), wenn ein Blatt knapp nicht auf A4 passt
+//   raster: 1                                Notenbilder so breit wie ihre Spalte (Blätter mit noten=nur)
 //   dicht: 1                                 weniger Abstand zwischen den Bildreihen (viele Reihen auf einer Seite)
 //   text: Ein Absatz …                       Text; **fett** ist erlaubt
 //   spalten: 3                               die folgenden Bilder nebeneinander (bis zur nächsten «spalten:»-Zeile)
 //   griff: g=x02210&titel=Am                 Griffbild, Schreibweise wie griff.html
 //   leer                                     leeres Feld in einer Reihe (z. B. damit ein Bild in der Mitte steht)
+//     noten: s=gitarre&abc=…                 (eingerückt unter griff:) Noten im selben Bild über dem Griffbild
 //   noten: s=rhythmus&m=4/4&n=4,4,4,4        Notenbild, Schreibweise wie noten.html
 //     kasten: Sm 1 (4/4)                     Beschriftung im Rahmen über dem Bild
 //     oben: 2m / IIm / Dorisch               Beschriftung über dem Bild (« / » = neue Zeile)
@@ -51,6 +53,7 @@
      kadenz && typeof KADENZ !== "undefined" ? Promise.resolve(KADENZ.quelle(q)) : holen("blaetter/" + name + ".txt")).then(function (text) {
         return zeichnen(lesen(text));
     }).then(function () {
+        gleichHoch(); aufSeiten();
         allePfeile();
         auswahlKnoepfe();
         document.body.classList.add("fertig");   // Zeichen für das PDF-Werkzeug
@@ -84,7 +87,7 @@
     }
 
     function zeichnen(liste) {
-        var kopf = { titel: "", autor: "Marc Scheidegger", format: "hoch", fuss: "CC BY-NC-SA 4.0 Marc Scheidegger", groesse: "100", dicht: "", rahmen: "" };
+        var kopf = { titel: "", autor: "Marc Scheidegger", format: "hoch", fuss: "CC BY-NC-SA 4.0 Marc Scheidegger", groesse: "100", dicht: "", rahmen: "", raster: "" };
         liste.forEach(function (b) { if (b.art in kopf) kopf[b.art] = b.wert; });
         document.title = (kopf.titel || "Arbeitsblatt") + " – Marc Scheidegger";
         document.body.classList.add(kopf.format === "quer" ? "quer" : "hoch");
@@ -98,6 +101,7 @@
         var html = '<header class="kopf"><h1>' + esc(kopf.titel) + '</h1>' +
             (kopf.autor && kopf.autor !== "-" ? '<p class="autor">' + esc(kopf.autor) + '</p>' : "") + '</header>';
         blatt.innerHTML = html;
+        if (kopf.raster) blatt.classList.add("mit-noten", "raster");
         var spalten = 1, reihe = null, auftraege = [];
 
         liste.forEach(function (b) {
@@ -139,7 +143,7 @@
                     reihe.appendChild(feld);
                     if (b.art === "griff") reihe.classList.add("mit-griff");
                     reihe.classList.toggle("nur-noten", !reihe.classList.contains("mit-griff"));
-                    auftraege.push(b.art === "griff" ? griff(platz, b.wert) : noten(platz, b.wert, Math.max(30, Math.min(300, +kopf.groesse || 100)) / 100));
+                    auftraege.push(b.art === "griff" ? griff(platz, b.wert).then(function () { if (b.noten) notenDarueber(platz, b.noten); }) : noten(platz, b.wert, Math.max(30, Math.min(300, +kopf.groesse || 100)) / 100));
                     break;
             }
         });
@@ -182,11 +186,69 @@
             svg.removeAttribute("width"); svg.removeAttribute("height");
             // Breite wie in noten.html (1 Einheit = 1 px bei 100 %), aber nie breiter als die Spalte
             svg.style.width = (w * faktor) + "px";
+            if (blatt.classList.contains("raster")) svg.style.width = "100%"; else
             svg.dataset.breite = w * faktor;
             svg.style.maxWidth = "100%";
         }
         platz.style.width = ""; platz.style.height = "";
         return Promise.resolve();
+    }
+
+    // Noten über das Griffbild setzen, beides in EINEM SVG: so bleiben Auswählen, Kopieren, Klammer und Bogen, wie sie sind.
+    // Das Griffbild behält seine Koordinaten, die Noten stehen darüber (viewBox beginnt weiter oben).
+    function notenDarueber(platz, abfrage) {
+        var bild = platz.querySelector("svg"), halter = document.createElement("div"); if (!bild) return;
+        halter.style.cssText = "position:absolute;visibility:hidden;width:1200px"; blatt.appendChild(halter);
+        noten(halter, abfrage, 1);
+        var n = halter.querySelector("svg"); halter.remove(); if (!n) return;
+        var g = bild.viewBox.baseVal, v = n.viewBox.baseVal;
+        // eine oder zwei Spalten: Griffbild schmaler als die Noten, sonst wird es unnötig gross (lange Griffbretter nicht)
+        var spalten = +(/repeat\((\d+)/.exec(platz.closest(".reihe").style.gridTemplateColumns) || [0, 1])[1];
+        if (spalten <= 2 && g.width / g.height < 3) { var b = Math.round(g.width / 0.65); g = { x: Math.round(g.x - (b - g.width) / 2), y: g.y, width: b, height: g.height }; }
+        var hoehe = Math.round(g.width * v.height / v.width), luecke = Math.round(g.width * 0.03);
+        n.removeAttribute("style"); n.removeAttribute("data-breite");
+        n.setAttribute("x", g.x); n.setAttribute("y", g.y - hoehe - luecke); n.setAttribute("width", g.width); n.setAttribute("height", hoehe);
+        bild.setAttribute("viewBox", [g.x, g.y - hoehe - luecke, g.width, g.height + hoehe + luecke].join(" "));
+        bild.appendChild(n);
+        blatt.classList.add("mit-noten");
+    }
+
+    // Bilder einer Reihe gleich hoch machen (oben Platz dazu), damit die Beschriftungen auf einer Linie stehen
+    function gleichHoch() {
+        [].forEach.call(document.querySelectorAll(".mit-noten .reihe.mit-griff"), function (reihe) {
+            var svgs = [].slice.call(reihe.querySelectorAll(".griff .grafik > svg"));
+            var min = Math.min.apply(null, svgs.map(function (s) { return s.viewBox.baseVal.y; }));
+            svgs.forEach(function (s) { var v = s.viewBox.baseVal; s.setAttribute("viewBox", [v.x, min, v.width, v.height + v.y - min].join(" ")); });
+        });
+    }
+
+    // Blätter mit Noten: Bildgrösse so wählen, dass alles auf eine A4-Seite passt (bzw. jeder Teil zwischen «seite»).
+    // Ginge das nur mit sehr kleinen Bildern, werden es mehr Seiten. Gemessen mit den Massen des Papiers (druckmass).
+    function aufSeiten() {
+        if (!blatt.classList.contains("mit-noten")) return;
+        var body = document.body, mm = 96 / 25.4, H = (body.classList.contains("quer") ? 184 : 271) * mm, teile = [[]];
+        body.classList.add("druckmass"); linienAusrichten();
+        [].forEach.call(blatt.children, function (k) {
+            if (k.className === "seitenumbruch") { teile.push([]); return; }
+            var st = getComputedStyle(k), svg = k.querySelectorAll(".grafik > svg"), teil = teile[teile.length - 1];
+            var bild = Math.max.apply(null, [0].concat([].map.call(svg, function (s) { return s.getBoundingClientRect().height; })));
+            var rest = k.offsetHeight + (parseFloat(st.marginTop) || 0) + (parseFloat(st.marginBottom) || 0) - bild;
+            if (/pfeile/.test(k.className)) teil[teil.length - 1].rest += 18 * mm;   // hängt an der Reihe darüber, wird erst danach gezeichnet
+            else teil.push({ bild: bild, rest: rest });
+        });
+        body.classList.remove("druckmass");
+        var seiten = function (teil, f) {   // Reihen der Höhe nach auf Seiten verteilen
+            var n = 1, y = 0;
+            teil.forEach(function (r) { var h = r.rest + r.bild * f; if (y && y + h > H) { n++; y = 0; } y += h; });
+            return n;
+        };
+        var f = 1, n;
+        for (n = 1; n < 20; n++) {
+            for (f = 1; f >= 0.58; f -= 0.02) if (teile.every(function (t) { return seiten(t, f) <= n; })) break;
+            if (f >= 0.58) break;
+        }
+        body.style.setProperty("--griff", Math.round(f * 100) + "%");
+        blatt.classList.toggle("mehrseitig", n > 1 || teile.length > 1);
     }
 
     // ---------- Alle Blätter: Griff- und Notenbilder auswählen und zusammen als ein Bild kopieren ----------

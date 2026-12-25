@@ -395,7 +395,7 @@ var KADENZ = (function () {
     }
 
     // ---------- ganzes Blatt (Schreibweise von blatt.js) ----------
-    function quelle(q) {
+    function grundQuelle(q) {   // nur Griffbilder; quelle() setzt mit noten= die Noten dazu
         var k = tonart(q.get("ton")), sprache = q.get("namen") === "en" ? "en" : "de";
         var skala = ["zahl", "leer", "aus"].indexOf(q.get("skala")) >= 0 ? q.get("skala") : "zahl";
         var zeige = ANSICHT[q.get("zeige")] ? q.get("zeige") : "", klang = q.get("klang");
@@ -453,17 +453,60 @@ var KADENZ = (function () {
         return z.join("\n");
     }
 
+    // ---------- Noten und TAB auf dem Blatt (noten=noten | tab | nur) ----------
+    // noten: Noten über jedem Griffbild · tab: Noten und TAB über jedem Griffbild · nur: Noten und TAB statt Griffbild.
+    // Die Noten kommen aus derselben Berechnung wie die MusicXML-Datei: gleiche Töne, Vorzeichen, Saiten und Bünde.
+    var NOTEN_ART = ["noten", "tab", "nur"], DUR_TONART = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"];
+    function notenArt(q) { return NOTEN_ART.indexOf(q.get("noten")) >= 0 ? q.get("noten") : ""; }
+    // text: Blatt mit «griff:»-Zeilen; daten: { quinten, takte: [{ bild, inhalt }] } aus musicxml(…, true); bild = Nummer der Griff-Zeile
+    function mitNoten(text, daten, art, uke, lang) {   // lang: langes Griffbrett, Akkorde brauchen dort mehr Breite
+        var bilder = {}, meiste = 1, ganze = true, ZEICHEN = { "flat-flat": "__", flat: "_", natural: "=", sharp: "^", "double-sharp": "^^" };
+        daten.takte.forEach(function (t) {
+            var b = bilder[t.bild] || (bilder[t.bild] = { abc: [], tab: [], n: 0 }), gruppe = "", folge = [];
+            (t.inhalt.match(/<note>.*?<\/note>/g) || []).forEach(function (n) {
+                if (/<rest\/>/.test(n)) return;
+                var w = function (x) { var m = new RegExp("<" + x + ">([^<]*)<").exec(n); return m ? m[1] : ""; }, o = +w("octave"), s = w("step");
+                var ton = (ZEICHEN[w("accidental")] || "") + (o >= 5 ? s.toLowerCase() + "'".repeat(o - 5) : s + ",".repeat(Math.max(0, 4 - o)));
+                var tab = w("string") ? w("string") + "-" + w("fret") : "";
+                if (/<chord\/>/.test(n)) { folge[folge.length - 1].t.push(ton); folge[folge.length - 1].tab.push(tab); }
+                else folge.push({ t: [ton], tab: [tab], d: w("type") === "whole" ? 16 : 2 });
+            });
+            if (t.saiten && folge.length) folge[0].tab = t.saiten;   // Griff: alle Saiten, auch wenn zwei denselben Ton haben (Ukulele)
+            // Balken je vier Achtel, ein einzelnes letztes Achtel kommt noch zur Gruppe davor
+            folge.forEach(function (x, i) { if (x.d === 2) ganze = false; gruppe += (i && i % 4 === 0 && i < folge.length - 1 ? " " : "") + "[" + x.t.join("") + "]" + x.d; b.tab.push(x.tab.join("+")); });
+            b.abc.push(gruppe); b.n += folge.length;
+            meiste = Math.max(meiste, b.n + b.abc.length - 1);
+        });
+        var vz = Math.abs(daten.quinten), breite = ganze ? (lang ? 300 : 150) + 8 * vz : Math.max(150, 50 + 8 * vz + 21 * meiste);   // alle gleich breit: gleich grosse Noten auf dem ganzen Blatt
+        var nr = 0;
+        return text.split("\n").map(function (z) {
+            if (art === "nur" && /^pfeile: /.test(z)) return "";
+            if (art === "nur" && /^titel: /.test(z)) return z + "\nraster: 1";
+            if (!/^griff: /.test(z)) return z;
+            var b = bilder[nr++]; if (!b) return z;
+            var a = "s=" + (uke ? "violin" : "gitarre") + "&tonart=" + encodeURIComponent(DUR_TONART[daten.quinten + 7]) + "&breite=" + breite + "&abc=" + encodeURIComponent(b.abc.join(" | ") + " |]") +
+                (art === "noten" ? "&strecken=1" : "&saiten=" + (uke ? 4 : 6) + "&tab=" + encodeURIComponent(b.tab.join(",")));
+            return art === "nur" ? "noten: " + a : z + "\n  noten: " + a;
+        }).filter(Boolean).join("\n");
+    }
+    function quelle(q) {
+        var art = notenArt(q), text = grundQuelle(q);
+        if (!art) return text;
+        var qx = new URLSearchParams(q); qx.set("xml", q.get("zeige") === "akkord" ? "akkorde" : "auf");   // Akkordbild: der Griff; sonst die Akkordtöne des Bilds aufwärts
+        return mitNoten(text, musicxml(qx, true), art, false);
+    }
+
     // ---------- MusicXML (für Noteflight, MuseScore …): ein Takt je Akkord, Akkordsymbol, Stufe als Liedtext ----------
     var KIND = { "": "major", m: "minor", "7": "dominant", "7b9": "dominant", maj7: "major-seventh", m7: "minor-seventh",
                  m7b5: "half-diminished", "°": "diminished", "°7": "diminished-seventh" };
-    function titelVon(q) { return /^titel: (.*)$/m.exec(quelle(q))[1]; }
+    function titelVon(q) { return /^titel: (.*)$/m.exec(grundQuelle(q))[1]; }
     // xml=akkorde: ein Takt je Akkord (Ganze). xml=auf / aufab (Standard): Arpeggio aus genau den Akkordtönen des Griffbilds,
     // tiefster bis höchster Ton (und zurück) in Achteln mit Balken, ein Takt je Akkord, ohne sichtbare Taktart
     // (damit alle Töne Platz haben), mit Saite und Bund für eine TAB-Zeile.
     var MIDI_OFFEN = [64, 59, 55, 50, 45, 40];   // klingend; notiert eine Oktave höher
-    function musicxml(q) {
+    function musicxml(q, nurTakte) {   // nurTakte: Takte für mitNoten() statt der ganzen Datei
         var k = tonart(q.get("ton")), modus = q.get("xml") || "aufab", liste = akkordListe(q);   // gleiche Reihenfolge wie die Griffbilder
-        var griffe = quelle(q).split("\n").filter(function (z) { return /^griff: /.test(z); }).map(function (z) {
+        var griffe = grundQuelle(q).split("\n").filter(function (z) { return /^griff: /.test(z); }).map(function (z) {
             var t = /[?&]?t=([^&]*)/.exec(z.slice(7));
             return t ? t[1].split(",").filter(function (p) { return !/-x$/.test(p); }).map(function (p) { var x = p.split("-"); return { s: +x[0], b: +x[1] }; }) : [];
         });
@@ -531,6 +574,7 @@ var KADENZ = (function () {
             });
             takte.push({ achtel: Math.max(1, folgeT.length), inhalt: harmonie + noten.join("") });
         });
+        if (nurTakte) { takte.forEach(function (t, i) { t.bild = i; }); return { quinten: quinten, takte: takte }; }
         var inhalt = takte.map(function (t, i) {
             var neu = !i || t.achtel !== takte[i - 1].achtel;
             return '<measure number="' + (i + 1) + '">' + (neu ? attribute(!i, t.achtel) : "") + t.inhalt +
@@ -565,7 +609,7 @@ var KADENZ = (function () {
             .map(function (t) { return encodeURIComponent(t); }).join("=");
     }
 
-    return { quelle: quelle, HELL: HELL, folge: folge, akkorde: akkordListe, musicxml: musicxml, ireal: ireal, titel: titelVon, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,
+    return { quelle: quelle, notenArt: notenArt, mitNoten: mitNoten, HELL: HELL, folge: folge, akkorde: akkordListe, musicxml: musicxml, ireal: ireal, titel: titelVon, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,
              hoehe: hoehe, stufenton: stufenton, stufenText: stufenText, abfrage: abfrage, alsKlang: alsKlang, BARRE: BARRE, SAMMLUNG: SAMMLUNG, vorlagen: V,   // für formen.js
              FARBEN: FARBEN, FORMEN_FREI: FORMEN_FREI, ART_VORLAGE: ART_VORLAGE };
 })();

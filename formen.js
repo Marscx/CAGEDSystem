@@ -79,7 +79,7 @@ var FORMEN = (function () {
             zeilen: (q.get("zeilen") || "0,1,2,3,4,5,6,7").split(",").map(Number).filter(function (z) { return z >= 0 && z <= 7; }),
             sammlung: SAMMLUNG[q.get("sammlung")] ? q.get("sammlung") : q.get("akkorde") ? "" : "lage1",
             liste: q.get("akkorde") || "", instrument: q.get("i") === "ukulele" ? "ukulele" : "gitarre",
-            titel: q.get("titel")
+            titel: q.get("titel"), noten: K.notenArt(q)
         };
     }
 
@@ -249,6 +249,8 @@ var FORMEN = (function () {
                     ireal: harmonie ? K.name(harmonie.ton, "en") + IREAL_ART[harmonie.akkord.art] : "" });
             });
         });
+        // mit Noten: je Form ein Block (Tonleiter, I–VII) zu zwei Spalten, sonst werden die Noten zu klein
+        if (e.noten) reihen.sort(function (x, y) { return formen.indexOf(x.form) - formen.indexOf(y.form) || x.zeile - y.zeile; });
         return {
             titel: "CAGED Fingersatz-System in " + K.name(e.k, e.sprache) + "-Dur", format: "hoch", spalten: formen.length, dicht: true,
             bilder: reihen, ireal: { stil: "Pop", stufen: e.zeilen.filter(function (z) { return z > 0; }) }
@@ -376,25 +378,33 @@ var FORMEN = (function () {
     }
 
     // ---------- Blatt (Schreibweise von blatt.js) ----------
+    function blattFormat(art, noten) { return noten && (art === "orientierung" || art === "power") ? "hoch" : BLAETTER[art].format; }   // mit Noten drei Reihen untereinander
     function quelle(q) {
-        var b = bauen(q), z = ["titel: " + b.titel, "format: " + b.format, "autor: -", "fuss: CC BY-NC-SA 4.0 Marc Scheidegger",
+        var b = bauen(q), noten = b.e.frei && b.e.art === "barre" ? "" : b.e.noten;   // verschiebbare Formen haben keine Tonhöhe
+        var jeForm = noten && b.e.art === "system" ? b.e.zeilen.length : 0;
+        if (jeForm) b.spalten = 2;
+        if (noten) b.groesse = 0;
+        if (noten && b.linien) b.linien = 2;
+        if (noten) b.format = blattFormat(b.e.art, noten);
+        var z = ["titel: " + b.titel, "format: " + b.format, "autor: -", "fuss: CC BY-NC-SA 4.0 Marc Scheidegger",
             "spalten: " + Math.max(1, b.spalten)];
         if (b.dicht) z.push("dicht: 1");
         if (b.groesse) z.push("groesse: " + b.groesse);
-        b.bilder.forEach(function (x) {
+        b.bilder.forEach(function (x, i) {
             if (x.leer) { z.push("leer"); return; }
+            if (jeForm && i && i % jeForm === 0) z.push(jeForm > 4 ? "seite" : "spalten: 2");   // neue Form: neue Seite bzw. neue Reihe
             z.push("griff: " + x.abfrage);
-            if (x.oben) z.push("  oben: " + x.oben);
+            if (x.oben) z.push("  oben: " + x.oben + (jeForm && x.zeile ? " – " + x.form + "-Form" : ""));
         });
         if (b.linien) z.push("abstand: 1", "linien: " + b.linien);
         if (b.fehlt && b.fehlt.length) z.push("text: Kein Griff gefunden für: " + b.fehlt.join(", "));
-        return z.join("\n");
+        return noten ? K.mitNoten(z.join("\n"), musicxml(q, true), noten, b.uke, b.e.art === "power") : z.join("\n");
     }
     function titel(q) { return bauen(q).titel; }
 
     // ---------- MusicXML: Tonleitern und Arpeggios auf und ab (Achtel, TAB), Akkorde als Ganze ----------
     var KIND_TEXT = { major: "", dominant: "7", minor: "m", "minor-seventh": "m7", power: "5", "major-seventh": "maj7", "half-diminished": "m7b5" };
-    function musicxml(q) {
+    function musicxml(q, nurTakte) {   // nurTakte: für die Noten auf dem Blatt, nur aufwärts
         var b = bauen(q), k = b.e.k;
         var esc = function (x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
         var quinten = [0, 2, 4, -1, 1, 3, 5][k.b] + 7 * k.v;
@@ -442,28 +452,30 @@ var FORMEN = (function () {
             }).join("");
         }
         var takte = [], liste = b.bilder.filter(function (x) { return !x.leer; });
+        liste.forEach(function (x, i) { x.nr = i; });
         if (b.e.art === "system") liste.sort(function (x, y) { return REIHE.indexOf(x.form) - REIHE.indexOf(y.form) || x.zeile - y.zeile; });
         liste.forEach(function (x) {
             gesehen = {};
             if (x.weg) {   // diagonaler Weg: auf und ab in 4/4-Takten zu acht Achteln
-                var auf = ordnen(x.punkte), alle = auf.concat(auf.slice(0, -1).reverse());
+                var auf = ordnen(x.punkte), alle = nurTakte ? auf : auf.concat(auf.slice(0, -1).reverse());
                 for (var i = 0; i < alle.length; i += 8) {
                     gesehen = {};
                     var stueck = alle.slice(i, i + 8), inhalt = achtel(stueck, i === 0 ? x.oben.replace(/^.*: /, "") : "");
                     for (var r = stueck.length; r < 8; r++) inhalt += note(null, 1, "eighth");
-                    takte.push({ achtel: 8, sichtbar: true, inhalt: inhalt });
+                    takte.push({ bild: x.nr, achtel: 8, sichtbar: true, inhalt: inhalt });
                 }
                 return;
             }
             if (x.akkord) {   // Griff als Akkord (Ganze)
                 var tone = ordnen(x.akkord);
-                takte.push({ achtel: 8, inhalt: harmonie(x.harmonie) + tone.map(function (p, i) { return note(schreib(p), 8, "whole", i > 0, i ? "" : x.oben); }).join("") });
+                takte.push({ bild: x.nr, saiten: x.akkord.map(function (p) { return p.s + "-" + p.b; }), achtel: 8, inhalt: harmonie(x.harmonie) + tone.map(function (p, i) { return note(schreib(p), 8, "whole", i > 0, i ? "" : x.oben); }).join("") });
                 return;
             }
-            var t0 = ordnen(x.punkte), folge = b.e.art === "orientierung" ? t0 : t0.concat(t0.slice(0, -1).reverse());
+            var t0 = ordnen(x.punkte), folge = nurTakte || b.e.art === "orientierung" ? t0 : t0.concat(t0.slice(0, -1).reverse());
             var lyric = b.e.art === "orientierung" ? function (p) { return K.name(tonVon(k, p.midi - K.hoehe(k)), b.e.sprache); } : x.oben;
-            takte.push({ achtel: Math.max(1, folge.length), inhalt: harmonie(x.harmonie) + achtel(folge, lyric) });
+            takte.push({ bild: x.nr, achtel: Math.max(1, folge.length), inhalt: harmonie(x.harmonie) + achtel(folge, lyric) });
         });
+        if (nurTakte) return { quinten: quinten, takte: takte };
         var inhalt = takte.map(function (x, i) {
             var neu = !i || x.achtel !== takte[i - 1].achtel;
             var attr = neu ? "<attributes>" + (!i ? "<divisions>2</divisions><key><fifths>" + quinten + "</fifths></key>" : "") +
@@ -511,6 +523,6 @@ var FORMEN = (function () {
             .map(function (w) { return encodeURIComponent(w); }).join("=");
     }
 
-    return { quelle: quelle, titel: titel, musicxml: musicxml, ireal: ireal, bauen: bauen, BLAETTER: BLAETTER, REIHE: REIHE, BARRE: BARRE, POWER: POWER };
+    return { quelle: quelle, format: blattFormat, titel: titel, musicxml: musicxml, ireal: ireal, bauen: bauen, BLAETTER: BLAETTER, REIHE: REIHE, BARRE: BARRE, POWER: POWER };
 })();
 if (typeof module !== "undefined") module.exports = FORMEN;

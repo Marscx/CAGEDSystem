@@ -121,6 +121,15 @@
 			</div>
 			<p class="hinweis" id="zeige-hinweis"></p>
 
+			<label for="noten">Noten</label>
+			<select id="noten">
+				<option value="">keine, nur Griffbilder</option>
+				<option value="noten">Noten über dem Griffbild</option>
+				<option value="tab">Noten und TAB über dem Griffbild</option>
+				<option value="nur">Noten und TAB ohne Griffbild</option>
+			</select>
+			<p class="hinweis" id="noten-hinweis">Notiert sind die Akkordtöne des Griffbilds vom tiefsten bis zum höchsten Ton, bei «Akkordbilder» der Griff.</p>
+
 			<div id="farben">
 			<label>Farben je Akkord</label>
 			<div class="akkorde" id="akkorde"></div>
@@ -206,7 +215,7 @@
 		</ul>
 	</footer>
 	<script src="kadenz-vorlagen.js?v=1"></script>
-	<script src="kadenz.js?v=14"></script>
+	<script src="kadenz.js?v=15"></script>
 	<script src="opendaw.js?v=2"></script>
 	<script>
 	(function () {
@@ -251,14 +260,14 @@
 			$("kadenz").value = q.get("kadenz").split(",").map(function (t) { return t.split(":")[0]; }).join(" ");
 			q.get("kadenz").split(",").forEach(function (t, i) { var p = t.split(":"); if (p[1]) farbenAusLink[i] = [p[1], p[2] || p[1]]; });
 		}
-		["ton", "namen", "skala", "titel", "zeige", "klang"].forEach(function (k) { if (q.get(k) !== null) $(k).value = q.get(k); });
+		["ton", "namen", "skala", "titel", "zeige", "klang", "noten"].forEach(function (k) { if (q.get(k) !== null) $(k).value = q.get(k); });
 		if (q.get("vorlage")) $("art").value = q.get("vorlage");
 		$("verm").checked = q.get("verm") === "1";
 		formen();
 		if (q.get("form")) $("form-wahl").value = q.get("vorlage") || q.get("form") === "lage1" ? q.get("form") : q.get("form").toUpperCase();
 		if (q.get("pfeile") !== null) $("pfeile").value = q.get("pfeile");
 		if (!$("ton").value) $("ton").value = "C";
-		["zeige", "klang"].forEach(function (k) { if ($(k).selectedIndex < 0) $(k).value = ""; });
+		["zeige", "klang", "noten"].forEach(function (k) { if ($(k).selectedIndex < 0) $(k).value = ""; });
 		zeigen();
 
 		function farbwahl(wert) {
@@ -319,6 +328,7 @@
 			if ($("namen").value !== "de") p.set("namen", $("namen").value);
 			if ($("zeige").value) p.set("zeige", $("zeige").value);
 			if ($("klang").value) p.set("klang", $("klang").value);
+			if ($("noten").value) p.set("noten", $("noten").value);
 			if ($("skala").value !== "zahl" && !$("opt-skala").hidden) p.set("skala", $("skala").value);
 			if ($("pfeile").value !== "auto") p.set("pfeile", $("pfeile").value);
 			if ($("titel").value.trim()) p.set("titel", $("titel").value.trim());
@@ -337,11 +347,22 @@
 				irealLink(); opendawLink();
 			}, 250);
 		}
+		var blattHoehe = 0;
 		function einpassen() {   // Vorschau: A4 quer (1123 × 794 px) auf die verfügbare Breite verkleinert
-			var box = $("vorschau"), f = box.clientWidth / 1123;
+			var box = $("vorschau"), f = box.clientWidth / 1123, h = Math.max(794, blattHoehe);
+			$("rahmen").style.height = h + "px";
 			$("rahmen").style.transform = "scale(" + f + ")";
-			box.style.height = Math.ceil(794 * f) + "px";
+			box.style.height = Math.ceil(h * f) + "px";
 		}
+		// Mit Noten kann das Blatt mehrere Seiten haben: Vorschau so hoch wie das ganze Blatt
+		$("rahmen").addEventListener("load", function () {
+			var d = this.contentDocument, mal = 0;
+			(function warten() {
+				if (!d || !d.body || d !== $("rahmen").contentDocument) return;
+				if (!d.body.classList.contains("fertig") && mal++ < 100) { setTimeout(warten, 50); return; }
+				blattHoehe = d.getElementById("blatt").scrollHeight; einpassen();
+			})();
+		});
 		$("form").addEventListener("input", function (e) { aktualisieren(["kadenz", "ton", "namen", "klang"].indexOf(e.target.id) >= 0); });
 		$("form").addEventListener("change", function (e) {
 			if (e.target.id === "art") formen();

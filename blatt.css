@@ -66,6 +66,14 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .rahmen .bild { border: 1px dashed #888; padding: 6mm 4mm 8mm; display: flex; flex-direction: column; justify-content: space-between; }
 .rahmen .bild .oben { text-align: center; font-size: 15px; }
 
+/* Blätter mit Noten gehen oft über mehrere Seiten */
+.mit-noten { position: relative; }
+.mit-noten .reihe { break-inside: avoid; }
+.mit-noten .bild { width: var(--griff, 100%); justify-self: center; }
+.raster .reihe.nur-noten { display: grid; gap: 6mm 8mm; }
+.mit-noten .bild.griff .grafik svg { width: 100%; }
+@media print { .mehrseitig { display: block; } }
+
 .linien span { display: block; height: 11mm; border-bottom: 1px solid #555; }
 .seitenumbruch { break-after: page; }
 
@@ -77,6 +85,7 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .druckmass .blatt { width: 186mm !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
 .druckmass.quer .blatt, .quer .druckmass .blatt { width: 273mm !important; }
 .druckmass .waehlen { display: none !important; }
+.druckmass .mit-noten .fuss { margin-top: 0; }
 @media print {
     body { background: #fff; }
     .knoepfe, .waehlen, .auswahl { display: none; }

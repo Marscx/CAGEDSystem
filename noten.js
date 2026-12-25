@@ -32,6 +32,9 @@
 //   titel=…                                    Überschrift über dem Bild
 //   tonart=G | F | Bb | Am …                   Vorzeichen am Anfang (Töne in n= dann ohne die Vorzeichen der Tonart schreiben)
 //   tab=2-1,2-1,1-0,,3-2                       TAB-Zeile unter den Noten: Saite-Bund je Note (Saite 1 = hohe E), leer = keine Zahl
+//   saiten=6 | 4                               TAB-Zeile selbst zeichnen, dicht unter den Noten (6 = Gitarre, 4 = Ukulele);
+//                                              Akkorde in tab= dann mit +: tab=6-1+5-3+4-3
+//   strecken=1                                 Noten auf die ganze breite= verteilen (bei saiten= immer)
 //   markiert=1,17,8-9                          rote Ellipse um diese Noten (gezählt wie bei text=, ab 1; 8-9 = eine Ellipse um zwei Noten)
 //   dyn=p,mp,mf,f                              Dynamik unter den Noten (pp p mp mf f ff fff, je Note ein Eintrag)
 //   puls=gleit,leit                            Punkte dieser Farben blenden langsam ein und aus (Animation, 3 s)
@@ -137,6 +140,7 @@ var NOTEN = (function () {
         // abcjs zeichnet bei «treble-8» die 8 unter den Schlüssel, verschiebt die Noten aber nicht;
         // darum oben schon eine Oktave höher geschrieben.
         var kopf = ["X:1", "M:" + takt, "L:1/16"];
+        if (q.get("saiten") || q.get("strecken")) kopf.push("%%stretchlast 1");   // Zeile füllt immer die ganze breite=, auch mit wenig Tönen
         if (zeilenUnten(q).length || q.get("oben")) kopf.push("%%annotationfont Times 11");   // Silben in normaler Schrift
         var tonart = /^[A-G][b#]?m?$/.test(q.get("tonart") || "") ? q.get("tonart") : "C";
         kopf.push("K:" + tonart + " clef=" + schluessel + (rhythmus ? " stafflines=1" : ""));
@@ -145,11 +149,14 @@ var NOTEN = (function () {
         // TAB: je Note «Saite-Bund» (Taktstriche zählen nicht); markiert: Nummern der Noten mit roter Ellipse
         var tab = q.get("tab") ? q.get("tab").split(",").map(function (x) { return x.trim(); }).filter(function (x) { return !STRICH.test(x); })
             .map(function (x) { var m = /^([1-6])-(\d{1,2})$/.exec(x); return m ? { saite: +m[1], bund: m[2] } : null; }) : null;
+        var saiten = +q.get("saiten"), griffe = tab && (saiten === 6 || saiten === 4) ? q.get("tab").split(",").filter(function (x) { return !STRICH.test(x.trim()); })
+            .map(function (x) { return (x.match(/[1-6]-\d{1,2}/g) || []).map(function (y) { return { saite: +y[0], bund: y.slice(2) }; }); }) : null;
+        if (griffe) tab = null;   // dann nicht von abcjs
         var markiert = (q.get("markiert") || "").split(",").map(function (x) { var m = /^(\d+)(?:-(\d+))?$/.exec(x.trim()); return m ? [+m[1], +(m[2] || m[1])] : null; })
             .filter(function (x) { return x && x[0] > 0; });
         var punkte = q.get("punkte") ? q.get("punkte").split(",").map(function (x) { return x.trim(); }) : null;
         return { text: kopf.join("\n") + "\n" + koerper + "\n", gitarre: schluessel === "treble-8", bass: schluessel === "bass", rhythmus: rhythmus, anzahl: anzahl,
-                 tab: tab, markiert: markiert, punkte: punkte,
+                 tab: tab, griffe: griffe, saiten: saiten, markiert: markiert, punkte: punkte,
                  puls: (q.get("puls") || "").toLowerCase().split(",").filter(Boolean) };
     }
 
@@ -293,6 +300,34 @@ var NOTEN = (function () {
         });
     }
 
+    // Eigene TAB-Zeile (saiten=): unter dem System, Saite und Bund genau wie in tab=, auch für Akkorde und Ukulele.
+    // Immer gleich weit unter dem System, damit die Zeilen mehrerer Bilder nebeneinander auf einer Höhe stehen.
+    function tabZeile(svg, info, ys) {
+        if (!info.griffe || ys.length < 5) return;
+        var a = (ys[4] - ys[0]) / 4, d = a * 1.5, y0 = ys[4] + a * 5.4, n = info.saiten, ns = "http://www.w3.org/2000/svg", doc = svg.ownerDocument;
+        var m = /^M\s*([\d.]+)\s+[\d.]+\s*L\s*([\d.]+)/.exec(svg.querySelector(".abcjs-staff path").getAttribute("d")), x0 = +m[1], x1 = +m[2];
+        var g = doc.createElementNS(ns, "g"); g.setAttribute("class", "tab-zeile"); g.setAttribute("stroke", "none");
+        var neu = function (art, werte, text) { var e = doc.createElementNS(ns, art); Object.keys(werte).forEach(function (k) { e.setAttribute(k, typeof werte[k] === "number" ? +werte[k].toFixed(2) : werte[k]); }); if (text) e.textContent = text; g.appendChild(e); };
+        var senkrecht = function (x) { neu("path", { d: "M" + x.toFixed(2) + " " + y0.toFixed(2) + "V" + (y0 + (n - 1) * d).toFixed(2), stroke: "#000", "stroke-width": 0.8, fill: "none" }); };
+        for (var i = 0; i < n; i++) neu("path", { d: "M" + x0 + " " + (y0 + i * d).toFixed(2) + "H" + x1, stroke: "#000", "stroke-width": 0.6, fill: "none" });
+        senkrecht(x0); senkrecht(x1);
+        [].slice.call(svg.querySelectorAll(".abcjs-bar"), 0, -1).forEach(function (b) {   // Taktstriche innerhalb der Zeile
+            var p = /M\s*([\d.]+)/.exec((b.querySelector("path") || b).getAttribute("d") || ""); if (p) senkrecht(+p[1]);
+        });
+        var schrift = "Arial, Helvetica, sans-serif", hoch = (n - 1) * d / 3;
+        ["T", "A", "B"].forEach(function (z, k) { neu("text", { x: x0 + a * 1.6, y: y0 + hoch * (k + 0.5) + a * 0.7, "text-anchor": "middle", "font-family": schrift, "font-size": a * 1.9, "font-weight": "bold", fill: "#000" }, z); });
+        [].forEach.call(svg.querySelectorAll(".abcjs-note, .abcjs-rest"), function (note, k) {
+            var kopf = koepfe(note)[0]; if (!kopf || !info.griffe[k]) return;
+            info.griffe[k].forEach(function (p) {
+                var y = y0 + (p.saite - 1) * d, b = a * (p.bund.length > 1 ? 2.3 : 1.3);
+                neu("rect", { x: kopf.x - b / 2, y: y - a * 0.7, width: b, height: a * 1.4, fill: "#fff" });
+                neu("text", { x: kopf.x, y: y + a * 0.68, "text-anchor": "middle", "font-family": schrift, "font-size": a * 1.9, fill: "#000" }, p.bund);
+            });
+        });
+        svg.appendChild(g);
+        info.tabUnten = y0 + (n - 1) * d - a;   // für die Bildhöhe
+    }
+
     // Rote Ellipse um einzelne Noten (Tonumfang markieren), gezählt wie text= (Noten und Pausen der ersten Notenzeile)
     function ellipsen(svg, info, ys) {
         if (!info.markiert || !info.markiert.length || ys.length < 5) return;
@@ -384,6 +419,7 @@ var NOTEN = (function () {
         schluessel(svg, info, ys);
         schlagzeichen(svg, ys);
         tabZahlen(svg, info);
+        tabZeile(svg, info, ys);
         ellipsen(svg, info, ys);
         var rand = stufenpunkte(svg, info, ys);
         if (w && h && ys.length >= 5) {

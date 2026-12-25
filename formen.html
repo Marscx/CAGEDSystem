@@ -133,6 +133,17 @@
 			</div>
 			<div id="opt-leiter" class="haken"><label><input type="checkbox" id="penta"> nur Pentatonik farbig (4 und 7 weiss)</label></div>
 
+			<div id="opt-noten">
+			<label for="noten">Noten</label>
+			<select id="noten">
+				<option value="">keine, nur Griffbilder</option>
+				<option value="noten">Noten über dem Griffbild</option>
+				<option value="tab">Noten und TAB über dem Griffbild</option>
+				<option value="nur">Noten und TAB ohne Griffbild</option>
+			</select>
+			<p class="hinweis" id="noten-hinweis">Notiert ist, was das Griffbild zeigt: Tonleitern und Arpeggios aufwärts, Griffe als Akkord.</p>
+			</div>
+
 			<div class="zwei">
 				<div id="opt-zahlen">
 					<label for="zahlen">Text in den Punkten</label>
@@ -200,8 +211,8 @@
 		</ul>
 	</footer>
 	<script src="kadenz-vorlagen.js?v=1"></script>
-	<script src="kadenz.js?v=14"></script>
-	<script src="formen.js?v=8"></script>
+	<script src="kadenz.js?v=15"></script>
+	<script src="formen.js?v=9"></script>
 	<script>
 	(function () {
 		var $ = function (id) { return document.getElementById(id); };
@@ -255,8 +266,15 @@
 			$("ireal-hinweis").textContent = IREAL[art];
 			if (art === "barre") { if (!frei.parentNode) $("ton").add(frei, 0); }
 			else if (frei.parentNode) { if ($("ton").value === "frei") $("ton").value = "C"; frei.remove(); }
-			$("vorschau").classList.toggle("hoch", FORMEN.BLAETTER[art].format === "hoch");
+			$("vorschau").classList.toggle("hoch", FORMEN.format(art, $("noten").value) === "hoch");
 			einpassen();
+		}
+
+		function notenHinweis() {
+			var art = $("art").value;
+			$("noten-hinweis").textContent = art === "barre" && $("ton").value === "frei" ? "Für verschiebbare Formen gibt es keine Noten – wähle eine Tonart." :
+				"Notiert ist, was das Griffbild zeigt: Tonleitern und Arpeggios aufwärts, Griffe als Akkord." +
+				(art === "system" ? " Mit Noten stehen die Bilder nach Formen geordnet in zwei Spalten, bei mehr als vier Zeilen je Form auf einer eigenen Seite." : "");
 		}
 
 		// Werte aus der Adresse übernehmen (Rückweg über «Bearbeiten»)
@@ -264,13 +282,15 @@
 		if (q.get("formen") && FORMEN.BLAETTER[q.get("formen")]) $("art").value = q.get("formen");
 		zeigen();
 		if (q.get("formen") === "akkorde") { $("sammlung").value = q.get("sammlung") || (q.get("akkorde") ? "" : "lage1"); if (q.get("akkorde")) $("akkorde").value = q.get("akkorde").split(",").join(" "); if (q.get("i")) $("instrument").value = q.get("i"); zeigen(); }
-		["ton", "namen", "zahlen", "rest", "start", "titel"].forEach(function (k) { if (q.get(k) !== null) $(k).value = q.get(k); });
+		["ton", "namen", "zahlen", "rest", "start", "titel", "noten"].forEach(function (k) { if (q.get(k) !== null) $(k).value = q.get(k); });
 		if (q.get("form")) setzen("form", q.get("form").split(","));
 		if (q.get("zeilen")) setzen("zeile", q.get("zeilen").split(","));
 		if (q.get("arten")) setzen("arten", q.get("arten").split(","));
 		$("sept").checked = q.get("sept") === "1";
 		$("penta").checked = q.get("leiter") === "penta";
 		if (!$("ton").value) $("ton").value = "C";
+		if ($("noten").selectedIndex < 0) $("noten").value = "";
+		zeigen(); notenHinweis();
 
 		function adresse() {
 			var art = $("art").value, p = new URLSearchParams();
@@ -291,6 +311,7 @@
 			if ((art === "system" || art === "diagonal") && $("penta").checked) p.set("leiter", "penta");
 			if ((art === "system" || art === "diagonal") && $("rest").value !== "leer") p.set("rest", $("rest").value);
 			if (art !== "orientierung" && $("zahlen").value !== "aus") p.set("zahlen", $("zahlen").value);
+			if ($("noten").value) p.set("noten", $("noten").value);
 			if ($("namen").value !== "de") p.set("namen", $("namen").value);
 			if ($("titel").value.trim()) p.set("titel", $("titel").value.trim());
 			return p.toString().replace(/%2C/g, ",");
@@ -307,13 +328,25 @@
 				irealLink();
 			}, 250);
 		}
+		var blattHoehe = 0;
 		function einpassen() {   // Vorschau: A4 (hoch 794 × 1123, quer 1123 × 794 px) auf die verfügbare Breite verkleinert
 			var box = $("vorschau"), hoch = box.classList.contains("hoch"), w = hoch ? 794 : 1123, h = hoch ? 1123 : 794, f = box.clientWidth / w;
+			h = Math.max(h, blattHoehe);
+			$("rahmen").style.height = h + "px";
 			$("rahmen").style.transform = "scale(" + f + ")";
 			box.style.height = Math.ceil(h * f) + "px";
 		}
+		// Mit Noten kann das Blatt mehrere Seiten haben: Vorschau so hoch wie das ganze Blatt
+		$("rahmen").addEventListener("load", function () {
+			var d = this.contentDocument, mal = 0;
+			(function warten() {
+				if (!d || !d.body || d !== $("rahmen").contentDocument) return;
+				if (!d.body.classList.contains("fertig") && mal++ < 100) { setTimeout(warten, 50); return; }
+				blattHoehe = d.getElementById("blatt").scrollHeight; einpassen();
+			})();
+		});
 		$("form").addEventListener("input", aktualisieren);
-		$("form").addEventListener("change", function (e) { if (e.target.id === "art" || e.target.id === "sammlung") zeigen(); aktualisieren(); });
+		$("form").addEventListener("change", function (e) { if (e.target.id === "art" || e.target.id === "sammlung") zeigen(); if (e.target.id === "noten") zeigen(); notenHinweis(); aktualisieren(); });
 		$("form").addEventListener("submit", function (e) { e.preventDefault(); });
 		window.addEventListener("resize", einpassen);
 		$("link").addEventListener("click", function () {
