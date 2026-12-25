@@ -41,7 +41,7 @@ Auf dem Blatt: «Drucken / als PDF sichern» (Browser-Druck, A4) und «PDF herun
 PDFs erzeugen: `node werkzeug/blattpdf.js` (alle) oder `node werkzeug/blattpdf.js schlagmuster` (braucht Google Chrome).
 Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten-Wörterspiel (F A C E), nachgebaut nach den PDFs auf marcscheidegger.ch.
 
-### Gitarre nach Stufen (Pilot, Stufen 1 und 2)
+### Gitarre nach Stufen (Pilot, Stufen 1 bis 3)
 
 `stufen.html`: ein Einstieg für alle Blätter nach dem Stoffplan: Stufe → Thema → Darstellung (Griffbild, TAB, Noten, einzeln oder zusammen).
 Die Themen stehen als Liste in `stufen.js` (dort oben erklärt, auch wie man ein neues ergänzt), die Bedienung in `stufen-seite.js`, das Aussehen in `stufen.css`.

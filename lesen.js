@@ -33,9 +33,11 @@ var LESEN = (function () {
         tagate: { n: "16_16_8", silben: "ta,ga,te", b: 110 },
         tatege: { n: "8_16_16", silben: "ta,te,ge", b: 110 },
         tage: { n: "8._16", silben: "ta,ge", b: 90 },
+        triole: { n: "3:8_8_8", silben: "ta,te,ti", b: 110 },
+        synkope: { n: "16_8_16", silben: "ta,ga,ge", b: 110 },   // kurz – lang – kurz
         pause: { n: "z4", silben: "–", b: 60 }
     };
-    var REIHE = ["ta", "tate", "tagatege", "tagate", "tatege", "tage", "pause"];
+    var REIHE = ["ta", "tate", "tagatege", "tagate", "tatege", "tage", "triole", "synkope", "pause"];
     var STANDARD_FIG = ["ta", "tate", "tagatege", "tagate", "tatege"];   // wie Marcs Kärtlivorlage
 
     // Sätze aus Marcs Blättern (Noten-Wörteraufgabe, FACE Wörterspiel) – für «Zufällige Sätze» auf der Eingabeseite
@@ -156,14 +158,14 @@ var LESEN = (function () {
 
     // ---------- MusicXML: Rhythmus auf einer Linie (Schlagzeug) bzw. die Noten der Wörter mit Buchstaben als Liedtext ----------
     function musicxml(q) {
-        var b = bauen(q), e = b.e, takte = [];
+        var b = bauen(q), e = b.e, takte = [], T = e.art !== "woerter" && e.fig.indexOf("triole") >= 0 ? 3 : 1;   // Triolen: feinere Einteilung (12 statt 4 je Viertel)
         var esc = function (x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
         var TYP = { 1: "whole", 2: "half", 4: "quarter", 8: "eighth", 16: "16th" };
-        function note(d, punkt, pause, balken, silbe, ton) {   // d in 1/16 (divisions 4)
+        function note(d, punkt, pause, balken, silbe, ton, tr) {   // d in 1/16 (divisions 4); tr: Triole, 1–3 = wievielte Note
             var s = "<note>" + (pause ? "<rest/>" : ton ? "<pitch><step>" + ton.step + "</step>" + (ton.alter ? "<alter>" + ton.alter + "</alter>" : "") +
                 "<octave>" + ton.oct + "</octave></pitch>" : "<unpitched><display-step>B</display-step><display-octave>4</display-octave></unpitched>") +
-                "<duration>" + d + "</duration><type>" + TYP[punkt ? 16 / (d / 1.5) : 16 / d] + "</type>" + (punkt ? "<dot/>" : "") +
-                (pause ? "" : "<stem>up</stem>") + (balken || "") +
+                "<duration>" + d * T * (tr ? 2 / 3 : 1) + "</duration><type>" + TYP[punkt ? 16 / (d / 1.5) : 16 / d] + "</type>" + (punkt ? "<dot/>" : "") + (tr ? "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>" : "") +
+                (pause ? "" : "<stem>up</stem>") + (balken || "") + (tr === 1 || tr === 3 ? "<notations><tuplet type=\"" + (tr === 1 ? "start" : "stop") + "\"/></notations>" : "") +
                 (silbe ? "<lyric><text>" + esc(silbe) + "</text></lyric>" : "") + "</note>";
             return s;
         }
@@ -183,7 +185,7 @@ var LESEN = (function () {
             while (schlaege.length % 4) schlaege.push("pause");
             for (var j = 0; j < schlaege.length; j += 4) {
                 takte.push(schlaege.slice(j, j + 4).map(function (f) {
-                    var x = FIGUREN[f], teile = x.n.split("_"), si = x.silben.split(",");
+                    var x = FIGUREN[f], tr = /^3:/.test(x.n), teile = x.n.replace(/^3:/, "").split("_"), si = x.silben.split(",");
                     return teile.map(function (d, k) {
                         var p = /^z/.test(d), punkt = /\.$/.test(d), w = 16 / parseInt(d.replace(/^z/, ""), 10) * (punkt ? 1.5 : 1);
                         var balken = teile.length > 1 ? "<beam number=\"1\">" + (k === 0 ? "begin" : k === teile.length - 1 ? "end" : "continue") + "</beam>" : "";
@@ -192,14 +194,14 @@ var LESEN = (function () {
                             var vor = k > 0 && d16[k - 1], nach = k < teile.length - 1 && d16[k + 1];
                             balken += "<beam number=\"2\">" + (vor && nach ? "continue" : vor ? "end" : nach ? "begin" : (k === 0 ? "forward hook" : "backward hook")) + "</beam>";
                         }
-                        return note(w, punkt, p, balken, e.silben || e.art === "karten" ? (p ? "" : si[k]) : "");
+                        return note(w, punkt, p, balken, e.silben || e.art === "karten" ? (p ? "" : si[k]) : "", null, tr ? k + 1 : 0);
                     }).join("");
                 }).join(""));
             }
         }
         var rhythmus = e.art !== "woerter";
         var inhalt = takte.map(function (t, i) {
-            return '<measure number="' + (i + 1) + '">' + (!i ? "<attributes><divisions>4</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time>" +
+            return '<measure number="' + (i + 1) + '">' + (!i ? "<attributes><divisions>" + 4 * T + "</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time>" +
                 (rhythmus ? "<staff-details><staff-lines>1</staff-lines></staff-details><clef><sign>percussion</sign></clef>" : "<clef><sign>G</sign><line>2</line></clef>") +
                 "</attributes>" : "") + t + (i === takte.length - 1 ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : "") + "</measure>";
         }).join("");

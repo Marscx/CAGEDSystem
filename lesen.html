@@ -136,7 +136,7 @@
 			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
 		</ul>
 	</footer>
-	<script src="lesen.js?v=1"></script>
+	<script src="lesen.js?v=2"></script>
 	<script>
 	(function () {
 		var $ = function (id) { return document.getElementById(id); };
@@ -145,7 +145,7 @@
 			rhythmus: "Takte aus zufällig gewählten Figuren. «Neue Zeilen würfeln» gibt ein neues Blatt; der Link merkt sich die Folge.",
 			woerter: "Sätze unter einem leeren Notensystem: Buchstaben, die Notennamen sind, als Noten schreiben (Noten-Wörteraufgabe) oder lesen (FACE-Wörterspiel)."
 		};
-		var NAMEN = { ta: "ta", tate: "ta te", tagatege: "ta ga te ge", tagate: "ta ga te", tatege: "ta te ge", tage: "ta – ge (punktiert)", pause: "Pause" };
+		var NAMEN = { ta: "ta", tate: "ta te", tagatege: "ta ga te ge", tagate: "ta ga te", tatege: "ta te ge", tage: "ta – ge (punktiert)", triole: "ta te ti (Triole)", synkope: "ta ga – ge (Synkope)", pause: "Pause" };
 		LESEN.REIHE.forEach(function (f, i) {
 			var l = document.createElement("label");
 			l.innerHTML = '<input type="checkbox" name="fig" value="' + f + '"' + (i < 5 ? " checked" : "") + "> " + NAMEN[f];

@@ -14,6 +14,7 @@
 //                                              Dauer: 1 ganze, 2 halbe, 4 Viertel, 8 Achtel, 16; Punkt: 4. ; z = Pause
 //                                              Taktstrich als eigener Eintrag: |
 //                                              Zusammenklang mit +: d'+f'-1 (Intervall, Akkord)
+//                                              Triole mit 3: davor: 3:8_8_8 (Achtel) oder 3:4_8 (Shuffle)
 //                                              Balken mit _: c'-8_d'-8 ; Wiederholung: |: :| [|: :|]
 //   s=ohne                                     fünf Linien ohne Schlüssel (leeres Notensystem: abc=x16 x16)
 //   s=rhythmus | linie                         Rhythmus auf einer Linie (mit Schlagzeugschlüssel | ohne Schlüssel):
@@ -133,7 +134,8 @@ var NOTEN = (function () {
             anzahl = teile.length || 1;
             koerper = teile.map(function (teil) {
                 if (STRICH.test(teil)) return teil;
-                return teil.split("_").map(element).join("");   // mit _ verbunden = Balken
+                var tr = /^3:/.test(teil), l = (tr ? teil.slice(2) : teil).split("_");
+                return (tr ? "(3:2:" + l.length : "") + l.map(element).join("");   // mit _ verbunden = Balken
             }).join(" ");
             var ende = q.get("ende") || (rhythmus ? "|" : "|]");
             if (ende !== "0") koerper += " " + ende;

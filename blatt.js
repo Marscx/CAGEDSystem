@@ -517,7 +517,7 @@
                 return '<li><a href="?b=' + encodeURIComponent(p[0].trim()) + '">' + esc((p[1] || p[0]).trim()) + "</a></li>";
             });
             blatt.innerHTML = '<header class="kopf"><h1>Arbeitsblätter</h1></header><ul class="liste">' + eintraege.join("") + "</ul>" +
-                '<p class="liste">Selbst erstellen: <a href="stufen.html">Gitarre nach Stufen (Pilot: Stufen 1 und 2)</a> · <a href="kadenz.html">Kadenz-Blatt (Stufen, Tonart, Griffbilder)</a> · ' +
+                '<p class="liste">Selbst erstellen: <a href="stufen.html">Gitarre nach Stufen (Pilot: Stufen 1 bis 3)</a> · <a href="kadenz.html">Kadenz-Blatt (Stufen, Tonart, Griffbilder)</a> · ' +
                 '<a href="formen.html">Formen-Blatt (CAGED: Orientierung, Powerchords, Barré, Fingersatz, diagonal, Akkordtabellen)</a> · ' +
                 '<a href="lesen.html">Lese-Blatt (Rhythmus-Kärtli, Rhythmus lesen, Noten-Wörter)</a></p>';
             document.body.classList.add("fertig");
