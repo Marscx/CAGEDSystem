@@ -23,7 +23,7 @@
     function aufbauen() {
         var t = STUFEN.thema(w.thema);
         $("stufen").replaceChildren.apply($("stufen"), STUFEN.LISTE.map(function (s) {
-            var b = knopf("Stufe " + s.nr + (s.fertig ? " – " + s.name : ""), s.nr === t.stufe, function () { });
+            var b = knopf("Stufe " + s.nr + (s.fertig ? " – " + s.name : ""), s.nr === t.stufe, function () { w = STUFEN.werte(new URLSearchParams({ stufe: s.nr })); neuZeigen(); });
             b.disabled = !s.fertig; if (!s.fertig) b.title = s.name + " (folgt)";
             return b;
         }));
@@ -64,10 +64,10 @@
             box.append(titel, reihe);
             return box;
         }));
-        var h = t.hinweis || ""; if (typeof h === "object") h = h[w.ton] || "";
+        var h = t.hinweis || ""; if (typeof h === "function") h = h(w); else if (typeof h === "object") h = h[w.ton] || "";
         $("hinweis").textContent = h; $("hinweis").hidden = !h;
         $("neu").hidden = !t.neu;
-        $("xml").hidden = $("ireal").hidden = !t.rechner;
+        $("xml").hidden = !t.rechner; $("ireal").hidden = !t.rechner && !t.ireal;
         $("mehr").hidden = !t.mehr;
     }
     var merk = "", gewaehlt = false;   // gewaehlt: Darstellung schon einmal selbst eingestellt
@@ -90,7 +90,8 @@
         history.replaceState(null, "", "?" + a);
         laden(a + "&vorschau=1");
         $("oeffnen").href = "blatt.html?" + a;
-        if (t.rechner) $("ireal").href = rechner().ireal(new URLSearchParams(a), "Pop") || "#";
+        if (t.ireal) $("ireal").href = t.ireal(w);
+        else if (t.rechner) $("ireal").href = rechner().ireal(new URLSearchParams(a), "Pop") || "#";
         if (t.mehr) $("mehr").href = t.mehr + "?" + a;
     }
     function laden(a) {
