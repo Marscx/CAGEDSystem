@@ -109,3 +109,8 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
     .auswahl .haupt { min-width: 6em; }
     .auswahl span { flex-basis: 100%; text-align: center; }
 }
+
+/* «Üben» in stufen.html: ein einzelnes Bild ohne Titel, Fusszeile und Auswahl */
+.karte .kopf, .karte .fuss, .karte .text, .karte .waehlen, .karte .auswahl { display: none !important; }
+.karte .bild { pointer-events: none; }
+.karte:not(.breit) .reihe[style*="repeat(1,"] { width: 330px; margin-inline: auto; }

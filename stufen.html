@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+	<meta charset="utf-8">
+	<title>Gitarre nach Stufen – Marc Scheidegger</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="Gitarre lernen nach Stufen: Akkorde, Powerchords, Kadenzen, Töne, Zupf- und Schlagmuster als Griffbild, TAB und Noten, zum Üben und Ausdrucken">
+	<meta name="theme-color" content="#0b1220">
+	<link rel="icon" href="favicon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="marke.css?v=7">
+	<link rel="stylesheet" href="stufen.css?v=1">
+</head>
+
+<body>
+	<!-- Gemeinsame Kopfleiste aller Übe-Tools (Aussehen in marke.css) -->
+	<header class="ms-bar">
+		<div class="ms-bar-inner">
+			<a class="ms-brand" href="https://marcscheidegger.ch/" aria-label="Marc Scheidegger – Startseite"><b class="ms-knopf" aria-hidden="true"></b><span>Marc</span> <span>Scheidegger</span></a>
+			<nav aria-label="Übe-Tools">
+				<ul class="ms-nav">
+					<li><a href="https://zufall.marcscheidegger.ch/">Würfel</a></li>
+					<li><a href="https://uebetimer.marcscheidegger.ch/">Übe-Timer</a></li>
+					<li><a href="https://caged.marcscheidegger.ch/" aria-current="page">Instrumentengrafiken</a></li>
+					<li><a href="https://marcscheidegger.ch/lernen.html">Lernen</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<div class="tool-head">
+		<span class="kicker">Übe-Tool · Pilot</span>
+		<h1>Gitarre nach Stufen</h1>
+	</div>
+	<main class="seite">
+		<!-- Stufen und Themen kommen aus stufen.js -->
+		<div class="reiter" id="stufen" role="group" aria-label="Stufe"></div>
+		<p class="ziel" id="ziel"></p>
+		<div class="themen" id="themen" role="group" aria-label="Thema"></div>
+
+		<section class="werkbank">
+			<form class="eingabe" id="form" autocomplete="off">
+				<h2 id="name"></h2>
+				<p class="hinweis" id="kann"></p>
+				<fieldset id="darstellung">
+					<legend>Zeigen als</legend>
+					<div class="knoepfe-wahl">
+						<button type="button" data-teil="griff">Griffbild</button>
+						<button type="button" data-teil="tab">TAB</button>
+						<button type="button" data-teil="noten">Noten</button>
+					</div>
+				</fieldset>
+				<div id="felder"></div>
+				<p class="hinweis" id="hinweis"></p>
+				<div class="aktionen">
+					<button type="button" id="ueben" class="haupt">Üben</button>
+					<button type="button" id="neu">Neue Zeilen</button>
+					<button type="button" id="drucken">Drucken / PDF</button>
+					<a id="oeffnen" href="#" target="_blank" rel="noopener">Blatt öffnen</a>
+					<button type="button" id="link">Link kopieren</button>
+					<a id="ireal" href="#">In iReal Pro öffnen</a>
+					<button type="button" id="xml">MusicXML</button>
+				</div>
+				<p class="hinweis"><a id="mehr" href="#">Alle Einstellungen</a></p>
+			</form>
+
+			<div class="ansicht">
+				<div id="karte" class="karte" hidden>
+					<div class="karte-kopf"><span id="zaehler"></span><button type="button" id="schluss">Zurück zum Blatt</button></div>
+					<p id="aufgabe"></p>
+					<p id="frage" aria-live="polite"></p>
+					<div id="karte-knoepfe" class="karte-knoepfe" hidden>
+						<button type="button" id="aufdecken" class="haupt">Zeigen</button>
+						<button type="button" id="nochmals">Nochmals üben</button>
+						<button type="button" id="weiter">Kann ich, weiter</button>
+					</div>
+				</div>
+				<div class="vorschau" id="vorschau"><iframe id="rahmen" title="Blatt"></iframe></div>
+			</div>
+		</section>
+	</main>
+	<p class="fuss"><a href="kadenz.html">Kadenz-Blatt</a> · <a href="formen.html">Formen-Blatt</a> · <a href="lesen.html">Lese-Blatt</a> · <a href="blatt.html">Alle Arbeitsblätter</a></p>
+	<footer class="ms-foot">
+		<p>Gitarre nach Stufen von <a href="https://marcscheidegger.ch/">Marc Scheidegger</a> ·
+		<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" rel="license">CC BY-NC-SA 4.0</a></p>
+		<ul>
+			<li><a href="https://marcscheidegger.ch/impressum.html">Impressum</a></li>
+			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
+		</ul>
+	</footer>
+	<script src="kadenz-vorlagen.js?v=1"></script>
+	<script src="kadenz.js?v=18"></script>
+	<script src="formen.js?v=11"></script>
+	<script src="stufen.js?v=1"></script>
+	<script src="stufen-seite.js?v=1"></script>
+</body>
+
+</html>

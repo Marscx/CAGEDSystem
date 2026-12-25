@@ -31,6 +31,8 @@
 // blatt.html?formen=system&ton=G ein CAGED-Formen-Blatt (formen.js, Eingabe: formen.html),
 // blatt.html?lesen=rhythmus&z=7 ein Rhythmus- oder Noten-Wörter-Blatt (lesen.js, Eingabe: lesen.html).
 //
+// blatt.html?stufe=1&thema=power&… ein Thema aus «Gitarre nach Stufen» (stufen.js, Eingabe: stufen.html).
+//
 // Gezeichnet wird mit genau dem Code von griff.html (instrumente.js + griff.js) und noten.html (noten.js + abcjs).
 // Es wird nichts von fremden Servern geladen.
 
@@ -44,11 +46,14 @@
     var lesenArt = q.get("lesen");                       // blatt.html?lesen=woerter&noten=FACE … (Blatt aus lesen.js)
     if (formen || lesenArt) kadenz = null;
     if (lesenArt) formen = null;
-    if (!name && !kadenz && !formen && !lesenArt) { verzeichnis(); return; }
+    var stufe = typeof STUFEN !== "undefined" && q.get("thema") ? q.get("thema") : null;   // blatt.html?stufe=1&thema=power … (stufen.js)
+    if (q.get("karte")) document.body.classList.add("karte"), document.body.classList.toggle("breit", !!lesenArt);   // einzelnes Bild ohne Titel, für «Üben» in stufen.html
+    if (!name && !kadenz && !formen && !lesenArt && !stufe) { verzeichnis(); return; }
 
     var griffQuelle = null;   // instrumente.js + griff.js als Text, einmal geladen
 
-    (lesenArt && typeof LESEN !== "undefined" ? Promise.resolve(LESEN.quelle(q)) :
+    (stufe && STUFEN.zeichnetSelbst(q) ? Promise.resolve(STUFEN.quelle(q, holen)) :
+     lesenArt && typeof LESEN !== "undefined" ? Promise.resolve(LESEN.quelle(q)) :
      formen && typeof FORMEN !== "undefined" ? Promise.resolve(FORMEN.quelle(q)) :
      kadenz && typeof KADENZ !== "undefined" ? Promise.resolve(KADENZ.quelle(q)) : holen("blaetter/" + name + ".txt")).then(function (text) {
         return zeichnen(lesen(text));
@@ -58,7 +63,7 @@
         auswahlKnoepfe();
         document.body.classList.add("fertig");   // Zeichen für das PDF-Werkzeug
     }).catch(function (e) {
-        blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + esc(name || kadenz || formen || lesenArt) + ').</p>';
+        blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + esc(name || kadenz || formen || lesenArt || stufe) + ').</p>';
         console.error(e);
         document.body.classList.add("fertig");
     });
@@ -509,7 +514,7 @@
                 return '<li><a href="?b=' + encodeURIComponent(p[0].trim()) + '">' + esc((p[1] || p[0]).trim()) + "</a></li>";
             });
             blatt.innerHTML = '<header class="kopf"><h1>Arbeitsblätter</h1></header><ul class="liste">' + eintraege.join("") + "</ul>" +
-                '<p class="liste">Selbst erstellen: <a href="kadenz.html">Kadenz-Blatt (Stufen, Tonart, Griffbilder)</a> · ' +
+                '<p class="liste">Selbst erstellen: <a href="stufen.html">Gitarre nach Stufen (Pilot: Stufe 1)</a> · <a href="kadenz.html">Kadenz-Blatt (Stufen, Tonart, Griffbilder)</a> · ' +
                 '<a href="formen.html">Formen-Blatt (CAGED: Orientierung, Powerchords, Barré, Fingersatz, diagonal, Akkordtabellen)</a> · ' +
                 '<a href="lesen.html">Lese-Blatt (Rhythmus-Kärtli, Rhythmus lesen, Noten-Wörter)</a></p>';
             document.body.classList.add("fertig");
@@ -519,9 +524,9 @@
     // ---------- Knöpfe: Drucken / PDF, PDF herunterladen, Link kopieren ----------
     var leiste = document.getElementById("knoepfe");
     if (q.get("vorschau")) document.body.classList.add("eingebettet");
-    if (leiste && (name || kadenz || formen || lesenArt) && !q.get("vorschau")) {   // vorschau=1: eingebettet im Eingabeblatt, ohne Knöpfe
+    if (leiste && (name || kadenz || formen || lesenArt || stufe) && !q.get("vorschau")) {   // vorschau=1: eingebettet im Eingabeblatt, ohne Knöpfe
         leiste.hidden = false;
-        if (kadenz || formen || lesenArt) { var bea = document.getElementById("bearbeiten"); bea.href = (lesenArt ? "lesen.html" : formen ? "formen.html" : "kadenz.html") + location.search; bea.hidden = false; }
+        if (kadenz || formen || lesenArt || stufe) { var bea = document.getElementById("bearbeiten"); bea.href = (stufe ? "stufen.html" : lesenArt ? "lesen.html" : formen ? "formen.html" : "kadenz.html") + location.search; bea.hidden = false; }
         var pdf = "blaetter/pdf/" + name + ".pdf";
         if (name) fetch(pdf, { method: "HEAD" }).then(function (r) {
             if (r.ok) document.getElementById("pdf").href = pdf, document.getElementById("pdf").hidden = false;

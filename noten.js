@@ -34,6 +34,8 @@
 //   tab=2-1,2-1,1-0,,3-2                       TAB-Zeile unter den Noten: Saite-Bund je Note (Saite 1 = hohe E), leer = keine Zahl
 //   saiten=6 | 4                               TAB-Zeile selbst zeichnen, dicht unter den Noten (6 = Gitarre, 4 = Ukulele);
 //                                              Akkorde in tab= dann mit +: tab=6-1+5-3+4-3
+//   nurtab=1                                   (mit saiten=) nur die TAB-Zeile, ohne Notensystem
+//   unter=D,Z,M,R                              (mit saiten=) Text unter der TAB-Zeile, je Note ein Eintrag
 //   strecken=1                                 Noten auf die ganze breite= verteilen (bei saiten= immer)
 //   markiert=1,17,8-9                          rote Ellipse um diese Noten (gezählt wie bei text=, ab 1; 8-9 = eine Ellipse um zwei Noten)
 //   dyn=p,mp,mf,f                              Dynamik unter den Noten (pp p mp mf f ff fff, je Note ein Eintrag)
@@ -156,7 +158,7 @@ var NOTEN = (function () {
             .filter(function (x) { return x && x[0] > 0; });
         var punkte = q.get("punkte") ? q.get("punkte").split(",").map(function (x) { return x.trim(); }) : null;
         return { text: kopf.join("\n") + "\n" + koerper + "\n", gitarre: schluessel === "treble-8", bass: schluessel === "bass", rhythmus: rhythmus, anzahl: anzahl,
-                 tab: tab, griffe: griffe, saiten: saiten, markiert: markiert, punkte: punkte,
+                 tab: tab, griffe: griffe, saiten: saiten, nurTab: !!griffe && q.get("nurtab") === "1", unter: griffe && q.get("unter") ? q.get("unter").split(",") : null, markiert: markiert, punkte: punkte,
                  puls: (q.get("puls") || "").toLowerCase().split(",").filter(Boolean) };
     }
 
@@ -323,9 +325,11 @@ var NOTEN = (function () {
                 neu("rect", { x: kopf.x - b / 2, y: y - a * 0.7, width: b, height: a * 1.4, fill: "#fff" });
                 neu("text", { x: kopf.x, y: y + a * 0.68, "text-anchor": "middle", "font-family": schrift, "font-size": a * 1.9, fill: "#000" }, p.bund);
             });
+            if (info.unter && info.unter[k]) neu("text", { x: kopf.x, y: y0 + (n - 1) * d + a * 3.1, "text-anchor": "middle", "font-family": schrift, "font-size": a * 1.9, fill: "#000" }, info.unter[k]);
         });
         svg.appendChild(g);
-        info.tabUnten = y0 + (n - 1) * d - a;   // für die Bildhöhe
+        info.tabUnten = y0 + (n - 1) * d - a + (info.unter ? a * 2.8 : 0);   // für die Bildhöhe
+        info.tabOben = y0 - a * 1.4;
     }
 
     // Rote Ellipse um einzelne Noten (Tonumfang markieren), gezählt wie text= (Noten und Pausen der ersten Notenzeile)
@@ -428,6 +432,10 @@ var NOTEN = (function () {
             if (rand) { y0 = Math.min(y0, rand.min - 3); y1 = Math.max(y1, rand.max + 3); }
             if (info.tabUnten) y1 = Math.max(y1, info.tabUnten + 2 * abstand);
             var hoehe = Math.round((y1 - y0) * 100) / 100;
+            if (info.nurTab && info.tabOben) {   // Notensystem weg, Bild auf die TAB-Zeile zuschneiden
+                [].slice.call(svg.children).forEach(function (e) { if (!/^(title|style)$/.test(e.tagName) && e.getAttribute("class") !== "tab-zeile") svg.removeChild(e); });
+                y0 = info.tabOben; hoehe = Math.round((info.tabUnten + 2.4 * abstand - y0) * 100) / 100;
+            }
             svg.setAttribute("viewBox", "0 " + Math.round(y0 * 100) / 100 + " " + w + " " + hoehe);
             svg.setAttribute("height", hoehe);
         } else if (w && h) svg.setAttribute("viewBox", "0 0 " + w + " " + h);

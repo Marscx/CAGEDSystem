@@ -1,0 +1,45 @@
+/* Gitarre nach Stufen (stufen.html): oben Stufe und Thema, links Auswahl, rechts das Blatt; schmal untereinander */
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ecf2; color: #0b1220; font-family: var(--ms-font); }
+button, input, select { font: inherit; }
+.tool-head, .seite, .fuss { max-width: 1400px; margin: 0 auto; padding-inline: 16px; }
+.tool-head { padding-block: 24px 8px; }
+.kicker { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 3px 10px; font-family: var(--ms-schreib);
+	font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: #5a6785; border: 1px solid #c5cddd; }
+.kicker::before { content: ""; width: 6px; height: 6px; background: var(--ms-akzent); }
+.tool-head h1 { margin: 0; font-size: clamp(2rem, 7vw, 3.2rem); font-weight: 300; line-height: 1.08; letter-spacing: -.03em; }
+
+/* Knöpfe: mindestens 44 px hoch, damit sie auf dem iPad gut zu treffen sind */
+.reiter, .themen, .knoepfe-wahl, .aktionen, .karte-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.seite button, .aktionen a { min-height: 44px; padding: 8px 14px; border: 1px solid #c5cddd; border-radius: 8px; background: #fff; color: #0b1220;
+	font-size: .95rem; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.seite button:hover, .aktionen a:hover { background: #f0f3f9; }
+.seite button[aria-pressed="true"] { background: #0b1220; border-color: #0b1220; color: #fff; }
+.seite button:disabled { background: none; border-style: dashed; color: #5a6785; cursor: default; }
+.seite button.haupt { background: var(--ms-akzent); border-color: var(--ms-akzent); color: var(--ms-akzent-ink); font-weight: 600; }
+.seite button.haupt:hover { background: var(--ms-akzent-2); }
+.seite :focus-visible { outline: 3px solid #2f5fd0; outline-offset: 2px; }
+.ziel { margin: 12px 0 16px; font-size: 1.05rem; }
+.themen { margin-bottom: 16px; }
+
+.werkbank { display: grid; grid-template-columns: minmax(290px, 360px) minmax(0, 1fr); gap: 16px; align-items: start; padding-bottom: 16px; }
+.eingabe { background: #fff; border-radius: 8px; padding: 16px; }
+.eingabe h2 { margin: 0; font-size: 1.25rem; }
+.hinweis { margin: 4px 0 0; font-size: .85rem; line-height: 1.45; color: #5a6785; }
+.hinweis a, .fuss a { color: #44506c; }
+fieldset { border: 0; margin: 16px 0 0; padding: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 6px; font-size: .88rem; font-weight: 600; }
+.aktionen { margin-top: 20px; }
+.aktionen .haupt { flex: 1 0 100%; }
+
+.vorschau { position: relative; overflow: hidden; background: #fff; }
+.vorschau iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+.karte { background: #fff; padding: 16px 16px 4px; text-align: center; }
+.karte-kopf { display: flex; justify-content: space-between; align-items: center; color: #5a6785; font-size: .9rem; }
+#aufgabe { margin: 16px 0 0; }
+#frage { margin: 4px 0 8px; font-size: clamp(1.8rem, 6vw, 3.2rem); line-height: 1.15; }
+.karte-knoepfe { justify-content: center; padding: 8px 0 16px; }
+.karte-knoepfe button { min-width: 150px; }
+.fuss { font-size: .85rem; padding-bottom: 16px; }
+@media (max-width: 900px) { .werkbank { grid-template-columns: minmax(0, 1fr); } }

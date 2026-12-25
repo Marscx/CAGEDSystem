@@ -41,6 +41,14 @@ Auf dem Blatt: «Drucken / als PDF sichern» (Browser-Druck, A4) und «PDF herun
 PDFs erzeugen: `node werkzeug/blattpdf.js` (alle) oder `node werkzeug/blattpdf.js schlagmuster` (braucht Google Chrome).
 Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten-Wörterspiel (F A C E), nachgebaut nach den PDFs auf marcscheidegger.ch.
 
+### Gitarre nach Stufen (Pilot, Stufe 1)
+
+`stufen.html`: ein Einstieg für alle Blätter nach dem Stoffplan: Stufe → Thema → Darstellung (Griffbild, TAB, Noten, einzeln oder zusammen).
+Die Themen stehen als Liste in `stufen.js` (dort oben erklärt, auch wie man ein neues ergänzt), die Bedienung in `stufen-seite.js`, das Aussehen in `stufen.css`.
+Offene Akkorde, Kadenz und Rhythmus zeichnen formen.js, kadenz.js und lesen.js, die Schlagmuster kommen aus `blaetter/schlagmuster.txt`;
+neu in stufen.js sind Powerchords mit 2 Fingern, Stammtöne und Zupfmuster. Link: `blatt.html?stufe=1&thema=power&noten=tab`.
+«Üben» zeigt Karten in zufälliger Reihenfolge (nichts wird gespeichert). Neue Werte für `noten=`: `nurnoten`, `nurtab`, `grifftab`.
+
 ### Kadenz-Blatt (Eingabe ohne Claude)
 
 `kadenz.html`: Stufen mit Art eingeben (z. B. `2m 57 1`, `1 67 2m 57 1`, `3m7b5 67 2m`; Art: nichts = Dur, `m`, `7`, `maj7`,

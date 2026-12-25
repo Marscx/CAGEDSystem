@@ -476,10 +476,11 @@ var KADENZ = (function () {
     // ---------- Noten und TAB auf dem Blatt (noten=noten | tab | nur) ----------
     // noten: Noten über jedem Griffbild · tab: Noten und TAB über jedem Griffbild · nur: Noten und TAB statt Griffbild.
     // Die Noten kommen aus derselben Berechnung wie die MusicXML-Datei: gleiche Töne, Vorzeichen, Saiten und Bünde.
-    var NOTEN_ART = ["noten", "tab", "nur"], DUR_TONART = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"];
+    var NOTEN_ART = ["noten", "tab", "nur", "nurnoten", "nurtab", "grifftab"], DUR_TONART = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"];
     function notenArt(q) { return NOTEN_ART.indexOf(q.get("noten")) >= 0 ? q.get("noten") : ""; }
     // text: Blatt mit «griff:»-Zeilen; daten: { quinten, takte: [{ bild, inhalt }] } aus musicxml(…, true); bild = Nummer der Griff-Zeile
     function mitNoten(text, daten, art, uke, lang) {   // lang: langes Griffbrett, Akkorde brauchen dort mehr Breite
+        var ohneGriff = /^nur/.test(art), nurTab = art === "nurtab" || art === "grifftab", ohneTab = art === "noten" || art === "nurnoten";
         var bilder = {}, meiste = 1, ganze = true, ZEICHEN = { "flat-flat": "__", flat: "_", natural: "=", sharp: "^", "double-sharp": "^^" };
         daten.takte.forEach(function (t) {
             var b = bilder[t.bild] || (bilder[t.bild] = { abc: [], tab: [], n: 0 }), gruppe = "", folge = [];
@@ -500,13 +501,13 @@ var KADENZ = (function () {
         var vz = Math.abs(daten.quinten), breite = ganze ? (lang ? 300 : 150) + 8 * vz : Math.max(150, 50 + 8 * vz + 21 * meiste);   // alle gleich breit: gleich grosse Noten auf dem ganzen Blatt
         var nr = 0;
         return text.split("\n").map(function (z) {
-            if (art === "nur" && /^pfeile: /.test(z)) return "";
-            if (art === "nur" && /^titel: /.test(z)) return z + "\nraster: 1";
+            if (ohneGriff && /^pfeile: /.test(z)) return "";
+            if (ohneGriff && /^titel: /.test(z)) return z + "\nraster: 1";
             if (!/^griff: /.test(z)) return z;
             var b = bilder[nr++]; if (!b) return z;
             var a = "s=" + (uke ? "violin" : "gitarre") + "&tonart=" + encodeURIComponent(DUR_TONART[daten.quinten + 7]) + "&breite=" + breite + "&abc=" + encodeURIComponent(b.abc.join(" | ") + " |]") +
-                (art === "noten" ? "&strecken=1" : "&saiten=" + (uke ? 4 : 6) + "&tab=" + encodeURIComponent(b.tab.join(",")));
-            return art === "nur" ? "noten: " + a : z + "\n  noten: " + a;
+                (ohneTab ? "&strecken=1" : "&saiten=" + (uke ? 4 : 6) + "&tab=" + encodeURIComponent(b.tab.join(",")) + (nurTab ? "&nurtab=1" : ""));
+            return ohneGriff ? "noten: " + a : z + "\n  noten: " + a;
         }).filter(Boolean).join("\n");
     }
     function quelle(q) {
