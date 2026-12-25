@@ -242,7 +242,8 @@ var KADENZ = (function () {
     function pentaVon(a) {
         return (/^(°|m7b5)/.test(a.art) ? [0, 3, 5, 6, 10] : /^m(?!aj)/.test(a.art) ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9]).map(function (i) { return mod(a.grund + i); });
     }
-    // Pentatonik: übrige Töne hell in der Akkordfarbe, wenn sie zur Pentatonik des Akkords gehören, sonst weiss (weg: weglassen).
+    // Pentatonik: farbig sind nur ihre fünf Töne, Akkordtöne kräftig, die anderen hell. Alles andere weiss (weg: weglassen),
+    // auch Akkordtöne ausserhalb der Pentatonik (b7 bei G7, 7 bei Cmaj7)
     // Ganze Tonleiter: übrige Töne nicht weiss, sondern 1 2 3 5 6 hell in der Akkordfarbe (Farbe des Grundtons
     // mit Ring), 4 grün (Gleitton), 7 rot (Leitton) – wie auf dem Formen-Blatt
     var HELL = { akk: "penta", grund: "penta", gleit: "hellgruen", leit: "hellrot", gelb: "hellgelb", orange: "hellorange",
@@ -256,10 +257,10 @@ var KADENZ = (function () {
                 return vor + t.split(",").map(function (p) {
                     var m = /^(\d)-(\d+)-([a-z]+)!?(?=-|$)/.exec(p), h = m && mod(OFFEN[m[1] - 1] + +m[2] - hoehe(k));
                     if (!m || m[3] === "x") return p;
+                    if (penta.indexOf(h) < 0) return weg ? "" : m[1] + "-" + m[2] + "-o" + p.slice(m[0].length);
                     if (a.toene.indexOf(h) >= 0) return m[3] !== "o" ? p :   // Akkordtöne bleiben; in zwei Vorlagen ist einer weiss geblieben
                         m[1] + "-" + m[2] + "-" + (ring ? ring[1] : a.farbe) + (h === a.grund ? "!" : "") + p.slice(m[0].length);
-                    if (penta.indexOf(h) < 0 && weg) return "";
-                    return m[1] + "-" + m[2] + "-" + (penta.indexOf(h) < 0 ? "o" : hell) + p.slice(m[0].length);
+                    return m[1] + "-" + m[2] + "-" + hell + p.slice(m[0].length);
                 }).filter(Boolean).join(",");
             });
         }
@@ -555,6 +556,10 @@ var KADENZ = (function () {
             var g = stufenton(k, a.stufe - 1, a.vz), gH = mod(BH[g.b] + g.v), be = beschriftung(a, k, "en");
             var buchst = {};   // Akkordton (Halbton über C) → Buchstabe und Vorzeichen
             ARTEN[a.art].forEach(function (iv, i) { var b = (g.b + 2 * i) % 7, h = mod(gH + iv); buchst[h] = { b: b, alter: mod(h - BH[b] + 6) - 6 }; });
+            var penta = q.get("zeige") === "penta" ? pentaVon(a) : null;   // Pentatonik-Ansicht: ihre fünf Töne statt des Arpeggios
+            if (penta) penta.forEach(function (t, i) {
+                var b = (g.b + (/^(°|m(?!aj))/.test(a.art) ? [0, 2, 3, 4, 6] : [0, 1, 2, 4, 5])[i]) % 7, h = mod(t + hoehe(k)); buchst[h] = { b: b, alter: mod(h - BH[b] + 6) - 6 };
+            });
             var harmonie = "<harmony><root><root-step>" + BUCHST[g.b] + "</root-step>" + (g.v ? "<root-alter>" + g.v + "</root-alter>" : "") +
                 '</root><kind text="' + esc(a.art) + '">' + KIND[a.art] + "</kind>" +
                 (a.verm ? "<degree><degree-value>9</degree-value><degree-alter>-1</degree-alter><degree-type>add</degree-type></degree>" : "") + "</harmony>";
@@ -580,7 +585,7 @@ var KADENZ = (function () {
             }
             // Arpeggio: Akkordtöne des Griffbilds, nach Tonhöhe; gleiche Tonhöhe auf zwei Saiten nur einmal (tiefere Saite)
             var pkte = (griffe[n] || []).map(function (p) { return { s: p.s, bund: p.b, m: MIDI_OFFEN[p.s - 1] + p.b }; })
-                .filter(function (p) { return (a.verm ? a.toene.slice(1) : a.toene).indexOf(mod(p.m - hoehe(k))) >= 0; })   // 7b9: nur die verminderten Töne   // toene: Halbtöne über der Tonika
+                .filter(function (p) { return (penta || (a.verm ? a.toene.slice(1) : a.toene)).indexOf(mod(p.m - hoehe(k))) >= 0; })   // 7b9: nur die verminderten Töne   // toene: Halbtöne über der Tonika
                 .sort(function (x, y) { return x.m - y.m || y.s - x.s; })
                 .filter(function (p, i, l) { return !i || l[i - 1].m !== p.m; });
             var folgeT = pkte.slice();

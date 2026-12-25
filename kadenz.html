@@ -128,7 +128,7 @@
 				<option value="tab">Noten und TAB über dem Griffbild</option>
 				<option value="nur">Noten und TAB ohne Griffbild</option>
 			</select>
-			<p class="hinweis" id="noten-hinweis">Notiert sind die Akkordtöne des Griffbilds vom tiefsten bis zum höchsten Ton, bei «Akkordbilder» der Griff.</p>
+			<p class="hinweis" id="noten-hinweis">Notiert sind die Akkordtöne des Griffbilds vom tiefsten bis zum höchsten Ton, bei «Pentatonik» die Pentatonik, bei «Akkordbilder» der Griff.</p>
 
 			<div id="farben">
 			<label>Farben je Akkord</label>
@@ -215,7 +215,7 @@
 		</ul>
 	</footer>
 	<script src="kadenz-vorlagen.js?v=1"></script>
-	<script src="kadenz.js?v=16"></script>
+	<script src="kadenz.js?v=17"></script>
 	<script src="opendaw.js?v=2"></script>
 	<script>
 	(function () {
@@ -239,7 +239,7 @@
 
 		var ZEIGE = {
 			"": "Alle Töne der Tonart: die Akkordtöne kräftig, die übrigen Pentatonik-Töne hell in der gleichen Farbe, die 4 (Gleitton) grün, die 7 (Leitton) rot.",
-			penta: "Pentatonik des jeweiligen Akkords (z. B. D-Moll-Pentatonik über Dm): die Akkordtöne kräftig, die übrigen Pentatonik-Töne hell in der gleichen Farbe. Die restlichen Töne der Tonart sind weiss, mit «Übrige Töne: weglassen» verschwinden sie.",
+			penta: "Pentatonik vom Grundton des Akkords aus: Dur 1 2 3 5 6, Moll 1 b3 4 5 b7. Akkordtöne kräftig, die übrigen Pentatonik-Töne hell in der gleichen Farbe. Alle anderen Töne sind weiss (auch die Septime von 7- und maj7-Akkorden), mit «Übrige Töne: weglassen» verschwinden sie.",
 			arpeggio: "Nur die Akkordtöne, über alle Saiten.",
 			akkord: "Ein spielbarer Griff je Akkord, möglichst in der Lage der Form. × = nicht spielen."
 		};

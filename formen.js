@@ -231,11 +231,11 @@ var FORMEN = (function () {
                     var penta = e.penta ? K.pentaVon(a) : null;   // Pentatonik des Akkords, nicht der Tonart
                     pk = [];
                     m.forEach(function (p) {
-                        var dabei = a.toene.indexOf(mod(p[2])) >= 0;
                         var hell = penta && penta.indexOf(mod(p[2])) >= 0;
+                        var dabei = a.toene.indexOf(mod(p[2])) >= 0 && (!penta || hell);   // Akkordton ausserhalb der Pentatonik (b7 bei G7): weiss
                         if (!dabei && e.rest === "aus" && !hell) return;
                         pk.push([p[0], p[1], dabei ? FUNKTION[z - 1] : penta ? (hell ? K.HELL[FUNKTION[z - 1]] : "o") : restFarbe(p[2], FUNKTION[z - 1], e), dabei && mod(p[2]) === a.grund ? 1 : 0, p[2],
-                            !dabei && e.rest === "leer" ? "" : text(e, p[2], a.grund), !dabei]);   // zuletzt: übriger Ton, nicht in MusicXML
+                            !dabei && e.rest === "leer" ? "" : text(e, p[2], a.grund), !dabei && !hell]);   // zuletzt: übriger Ton, nicht in MusicXML
                     });
                     oben = be.akkord + " (" + be.roem + ")";
                     harmonie = { akkord: a, ton: K.stufenton(e.k, z - 1, 0), text: a.art };
