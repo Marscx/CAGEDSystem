@@ -21,7 +21,7 @@
 //                         die übrigen Töne der Tonart weiss. start=6 (Zentrum C-Form) oder start=5 (Zentrum G-Form).
 // Gemeinsam: ton=C (Dur-Tonart), form=C,A,G,E,D (Auswahl und Reihenfolge), namen=de|en,
 //            zahlen=aus|stufe|akkord|ton (Text in den Punkten), rest=leer|zahl|aus (übrige Töne),
-//            leiter=dur|penta (4 und 7 im Weg bzw. in der Tonleiter farbig oder nicht), sept=1 (Vierklänge),
+//            leiter=dur|penta (penta: nur die Pentatonik farbig, bei Arpeggios die des Akkords; übrige Töne weiss), sept=1 (Vierklänge),
 //            arten=dur,7,m,m7 (Barré), zeilen=0,1,…,7 (System: 0 = Tonleiter), titel=…
 
 var FORMEN = (function () {
@@ -221,18 +221,20 @@ var FORMEN = (function () {
                 var m = muster(form), felder = Math.max(5, Math.max.apply(null, m.map(function (p) { return p[1]; })));
                 var pk, oben, harmonie = null;
                 if (z === 0) {
-                    pk = m.map(function (p) {
+                    pk = m.filter(function (p) { return !(e.penta && e.rest === "aus" && leiterFarbe(p[2], e) === "o"); }).map(function (p) {
                         var f = leiterFarbe(p[2], e);
                         return [p[0], p[1], f, p[2] === 0 ? 1 : 0, p[2], f === "o" && e.rest === "leer" ? "" : text(e, p[2], 0)];
                     });
                     oben = form + "-Form – Tonleiter";
                 } else {
                     var a = K.akkord(TOKEN[z - 1][e.sept ? 1 : 0]), be = K.beschriftung(a, e.k, e.sprache);
+                    var penta = e.penta ? K.pentaVon(a) : null;   // Pentatonik des Akkords, nicht der Tonart
                     pk = [];
                     m.forEach(function (p) {
                         var dabei = a.toene.indexOf(mod(p[2])) >= 0;
-                        if (!dabei && e.rest === "aus") return;
-                        pk.push([p[0], p[1], dabei ? FUNKTION[z - 1] : restFarbe(p[2], FUNKTION[z - 1], e), dabei && mod(p[2]) === a.grund ? 1 : 0, p[2],
+                        var hell = penta && penta.indexOf(mod(p[2])) >= 0;
+                        if (!dabei && e.rest === "aus" && !hell) return;
+                        pk.push([p[0], p[1], dabei ? FUNKTION[z - 1] : penta ? (hell ? K.HELL[FUNKTION[z - 1]] : "o") : restFarbe(p[2], FUNKTION[z - 1], e), dabei && mod(p[2]) === a.grund ? 1 : 0, p[2],
                             !dabei && e.rest === "leer" ? "" : text(e, p[2], a.grund), !dabei]);   // zuletzt: übriger Ton, nicht in MusicXML
                     });
                     oben = be.akkord + " (" + be.roem + ")";

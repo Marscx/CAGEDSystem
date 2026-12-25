@@ -16,7 +16,7 @@
 //    251 = 2m 5⁷ 1 (Formen A C D E G), 362 = 3m7b5 6⁷ 2m (A D E), 736 = 7m7b5 3⁷ 6m mit Ziel Moll und
 //    verminderten Tönen (Formen Am Cm Dm Em Gm). Griffbilder genau wie in den Blättern, nur in die Tonart verschoben.
 //    verm=1: die Dominante (5⁷, 6⁷, 3⁷) mit verminderten Tönen zeigen statt als normalen Dominantseptakkord.
-// Darstellung: zeige=tonleiter (Standard) | penta (Dur-Pentatonik der Tonart: 4 und 7 nur, wo sie Akkordtöne sind; übrige Töne hell in der Akkordfarbe) |
+// Darstellung: zeige=tonleiter (Standard) | penta (Pentatonik des Akkords hell in der Akkordfarbe, übrige Töne der Tonleiter weiss) |
 //            arpeggio (nur Akkordtöne) | akkord (spielbare Griffe in der Lage der Form);
 //            klang=3 alle Akkorde als Dreiklänge, klang=4 als Vierklänge (Standard: wie eingegeben bzw. wie in der Vorlage)
 // form=lage1: I. Lage mit Leersaiten (Bund 0–4) statt einer CAGED-Form, für eigene Stufen und Vorlagen. Bei zeige=akkord
@@ -234,18 +234,35 @@ var KADENZ = (function () {
     // Pentatonik: 4 und 7 der Tonart weg, ausser als Akkordton. Arpeggio: nur die Akkordtöne.
     function filtern(punkte, a, zeige) {
         return punkte.filter(function (p) {
-            if (zeige === "arpeggio") return a.toene.indexOf(p[4]) >= 0;
-            return !(zeige === "penta" && (p[4] === 5 || p[4] === 11) && a.toene.indexOf(p[4]) < 0);
+            return zeige !== "arpeggio" || a.toene.indexOf(p[4]) >= 0;
         });
     }
 
-    // Tonleiter und Pentatonik: übrige Töne nicht weiss, sondern 1 2 3 5 6 hell in der Akkordfarbe (Farbe des Grundtons
+    // Pentatonik des Akkords als Halbtöne über der Tonika: Dur 1 2 3 5 6, Moll 1 b3 4 5 b7, vermindert 1 b3 4 b5 b7
+    function pentaVon(a) {
+        return (/^(°|m7b5)/.test(a.art) ? [0, 3, 5, 6, 10] : /^m(?!aj)/.test(a.art) ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9]).map(function (i) { return mod(a.grund + i); });
+    }
+    // Pentatonik: übrige Töne hell in der Akkordfarbe, wenn sie zur Pentatonik des Akkords gehören, sonst weiss (weg: weglassen).
+    // Ganze Tonleiter: übrige Töne nicht weiss, sondern 1 2 3 5 6 hell in der Akkordfarbe (Farbe des Grundtons
     // mit Ring), 4 grün (Gleitton), 7 rot (Leitton) – wie auf dem Formen-Blatt
     var HELL = { akk: "penta", grund: "penta", gleit: "hellgruen", leit: "hellrot", gelb: "hellgelb", orange: "hellorange",
                  tuerkis: "helltuerkis", violett: "hellviolett" };
-    function restFarben(bild, a, k, zeige) {
+    function restFarben(bild, a, k, zeige, weg) {
         if (zeige && zeige !== "penta") return bild;
         var ring = /-([a-z]+)!/.exec(bild), hell = HELL[ring ? ring[1] : a.farbe] || "o";
+        if (zeige === "penta") {
+            var penta = pentaVon(a);
+            return bild.replace(/([?&]?t=)([^&]*)/, function (_, vor, t) {
+                return vor + t.split(",").map(function (p) {
+                    var m = /^(\d)-(\d+)-([a-z]+)!?(?=-|$)/.exec(p), h = m && mod(OFFEN[m[1] - 1] + +m[2] - hoehe(k));
+                    if (!m || m[3] === "x") return p;
+                    if (a.toene.indexOf(h) >= 0) return m[3] !== "o" ? p :   // Akkordtöne bleiben; in zwei Vorlagen ist einer weiss geblieben
+                        m[1] + "-" + m[2] + "-" + (ring ? ring[1] : a.farbe) + (h === a.grund ? "!" : "") + p.slice(m[0].length);
+                    if (penta.indexOf(h) < 0 && weg) return "";
+                    return m[1] + "-" + m[2] + "-" + (penta.indexOf(h) < 0 ? "o" : hell) + p.slice(m[0].length);
+                }).filter(Boolean).join(",");
+            });
+        }
         return bild.replace(/(\d)-(\d+)-o(?=[-,]|$)/g, function (_, s, b) {
             var h = mod(OFFEN[s - 1] + +b - hoehe(k));
             return s + "-" + b + "-" + (h === 5 ? "gleit" : h === 11 ? "leit" : hell);
@@ -398,6 +415,8 @@ var KADENZ = (function () {
     function grundQuelle(q) {   // nur Griffbilder; quelle() setzt mit noten= die Noten dazu
         var k = tonart(q.get("ton")), sprache = q.get("namen") === "en" ? "en" : "de";
         var skala = ["zahl", "leer", "aus"].indexOf(q.get("skala")) >= 0 ? q.get("skala") : "zahl";
+        var weg = q.get("zeige") === "penta" && skala === "aus";   // Pentatonik: nur die weissen Töne weglassen, das macht restFarben()
+        if (weg) skala = "zahl";
         var zeige = ANSICHT[q.get("zeige")] ? q.get("zeige") : "", klang = q.get("klang");
         var zusatz = zeige ? " – " + ANSICHT[zeige] : "", ohneModus = zeige === "akkord" || zeige === "arpeggio";   // Modus nur, wo eine Tonleiter zu sehen ist
         var stufen = function (l) { return l.map(function (a) { return a.eingabe.replace(/^([b#]?\d)7$/, "$1⁷"); }).join(" "); };
@@ -420,15 +439,15 @@ var KADENZ = (function () {
                 var a = x.akkord, b = x.bild, be = beschriftung(a, k, sprache);
                 var nr = a.eingabe.replace(/^(\d)7$/, "$1⁷");
                 if (vg || offen || a.vorher) {
-                    z.push("griff: " + restFarben(vg ? vg[i] : offen ? offeneLage(a, k, skala, zeige) : vorlageBild(b, k, skala, a, zeige), a, k, zeige));
+                    z.push("griff: " + restFarben(vg ? vg[i] : offen ? offeneLage(a, k, skala, zeige) : vorlageBild(b, k, skala, a, zeige), a, k, zeige, weg));
                     z.push("  oben: " + be.akkord + " (" + nr + ") / " + (!a.vorher && !x.verm && ROEM_VORLAGE[b.rolle] || be.roem) + (x.verm || !ohneModus ? " / " + (x.verm ? be.modus : ROLLEN[b.rolle]) : ""));
                 } else if (x.verm) {   // Dominante als verminderte Töne: Marcs Bild, wo es eines gibt, sonst aus dem Dominant-Bild gefärbt
                     var vb = vl.bilder.filter(function (y) { return y.rolle === b.rolle + " vermindert"; })[0];
                     var pk = lesen(b.punkte);
-                    z.push("griff: " + restFarben(vb ? vorlageBild(vb, k, skala, a, zeige) : abfrage(filtern(faerben(pk, a, felderVon(pk), skala), a, zeige), k, felderVon(pk)), a, k, zeige));
+                    z.push("griff: " + restFarben(vb ? vorlageBild(vb, k, skala, a, zeige) : abfrage(filtern(faerben(pk, a, felderVon(pk), skala), a, zeige), k, felderVon(pk)), a, k, zeige, weg));
                     z.push("  oben: " + be.akkord + " (" + nr.replace(/b9$/, "") + ") / " + (ROEM_VORLAGE[b.rolle] || "V7").replace(/^V7/, "V7b9") + " / " + be.modus);
                 } else {
-                    z.push("griff: " + restFarben(vorlageBild(b, k, skala, a, zeige), a, k, zeige));
+                    z.push("griff: " + restFarben(vorlageBild(b, k, skala, a, zeige), a, k, zeige, weg));
                     z.push("  oben: " + be.akkord + " (" + nr + ") / " + (ROEM_VORLAGE[b.rolle] || be.roem) + (ohneModus ? "" : " / " + ROLLEN[b.rolle]));
                 }
             });
@@ -441,7 +460,7 @@ var KADENZ = (function () {
         var gb = zeige === "akkord" && liste.length ? griffbilder(liste, k, offen ? LAGE1 : lageVon(muster(formF), k)) : null;
         liste.forEach(function (a, i) {
             var b = beschriftung(a, k, sprache), modus = ohneModus && MODI.indexOf(b.modus) >= 0 ? "" : b.modus;
-            z.push("griff: " + restFarben(gb ? gb[i] : offen ? offeneLage(a, k, skala, zeige) : frei(a, k, formF, skala, zeige), a, k, zeige));
+            z.push("griff: " + restFarben(gb ? gb[i] : offen ? offeneLage(a, k, skala, zeige) : frei(a, k, formF, skala, zeige), a, k, zeige, weg));
             z.push("  oben: " + b.akkord + " / " + b.roem + (modus ? " / " + modus : ""));
         });
         var pf = q.get("pfeile");
@@ -609,7 +628,7 @@ var KADENZ = (function () {
             .map(function (t) { return encodeURIComponent(t); }).join("=");
     }
 
-    return { quelle: quelle, notenArt: notenArt, mitNoten: mitNoten, HELL: HELL, folge: folge, akkorde: akkordListe, musicxml: musicxml, ireal: ireal, titel: titelVon, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,
+    return { quelle: quelle, notenArt: notenArt, mitNoten: mitNoten, HELL: HELL, pentaVon: pentaVon, folge: folge, akkorde: akkordListe, musicxml: musicxml, ireal: ireal, titel: titelVon, akkord: akkord, tonart: tonart, name: name, beschriftung: beschriftung,
              hoehe: hoehe, stufenton: stufenton, stufenText: stufenText, abfrage: abfrage, alsKlang: alsKlang, BARRE: BARRE, SAMMLUNG: SAMMLUNG, vorlagen: V,   // für formen.js
              FARBEN: FARBEN, FORMEN_FREI: FORMEN_FREI, ART_VORLAGE: ART_VORLAGE };
 })();
