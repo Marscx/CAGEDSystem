@@ -114,3 +114,38 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .karte .kopf, .karte .fuss, .karte .text, .karte .waehlen, .karte .auswahl { display: none !important; }
 .karte .bild { pointer-events: none; }
 .karte:not(.breit) .reihe[style*="repeat(1,"] { width: 330px; margin-inline: auto; }
+
+/* ---------- Griffbilder färben (faerben.js) ---------- */
+.knoepfe button[aria-pressed="true"] { color: #fff; background: #0b1220; border-color: #0b1220; }
+.faerben { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 6; display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+           gap: 10px 14px; width: max-content; max-width: calc(100% - 16px); padding: 12px 14px; background: #0b1220; color: #fff; border-radius: 12px;
+           box-shadow: 0 4px 18px rgba(0, 0, 0, .35); font: 14px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+.faerben[hidden] { display: none; }
+.f-farben > div, .f-gruppe, .f-paar { display: flex; align-items: center; gap: 6px; }
+.f-farben > div + div { margin-top: 6px; }
+.faerben button { font: inherit; padding: 9px 12px; color: #fff; background: none; border: 1px solid #5a6785; border-radius: 6px; cursor: pointer; }
+.faerben button[aria-pressed="true"] { color: #0b1220; background: #fff; border-color: #fff; }
+.faerben button:disabled { opacity: .4; cursor: default; }
+.faerben .haupt { color: #0b1220; background: #fff; border-color: #fff; font-weight: 600; }
+.faerben .f-farbe { width: 32px; height: 32px; padding: 0; border: 2px solid #5a6785; border-radius: 50%; }
+.faerben .f-farbe[aria-pressed="true"] { border-color: #0b1220; box-shadow: 0 0 0 3px #fff; }
+.f-frei { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border: 1px solid #5a6785; border-radius: 6px; cursor: pointer; }
+.f-frei.an { color: #0b1220; background: #fff; border-color: #fff; }
+.f-frei input { width: 34px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
+.f-text { width: 3.2em; padding: 8px 6px; font: inherit; font-size: 16px; text-align: center; color: #0b1220; background: #fff; border: 0; border-radius: 6px; }   /* 16px: iPad zoomt sonst hinein */
+@media screen {
+    /* beim Färben grosse Bilder, damit man die Punkte gut trifft; Druck und Papiermass (druckmass) bleiben wie sonst */
+    .malen .waehlen, .malen .auswahl { display: none; }
+    .malen .bild.griff { cursor: crosshair; touch-action: manipulation; }
+    .malen .gewaehlt { outline: 0; }
+    .malen:not(.druckmass) .reihe.mit-griff[style*="repeat("]:not([style*="repeat(1,"]) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .malen:not(.druckmass) .bild.griff, .malen:not(.druckmass) .bild.griff .grafik svg { width: 100%; }
+    .malen:not(.druckmass) .pfeile, .malen:not(.druckmass) .bild.leer { display: none; }
+    .malen { padding-bottom: var(--leiste, 160px); }
+}
+@media print { .faerben { display: none; } }
+@media screen and (max-width: 640px) {
+    .faerben { gap: 8px; padding: 10px 8px; font-size: 13px; }
+    .faerben button { padding: 7px 8px; }
+    .faerben .f-farbe { width: 28px; height: 28px; }
+}

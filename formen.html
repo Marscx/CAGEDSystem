@@ -176,6 +176,7 @@
 			<div class="knoepfe">
 				<button type="button" id="link">Link kopieren</button>
 				<a id="oeffnen" href="#" target="_blank" rel="noopener">Blatt öffnen</a>
+				<a id="malen" href="#" target="_blank" rel="noopener" title="Blatt öffnen und die Griffbilder selber färben">Selber färben</a>
 				<button type="button" id="drucken">Drucken / PDF</button>
 				<button type="button" id="xml">MusicXML</button>
 			</div>
@@ -324,7 +325,7 @@
 				var a = adresse();
 				history.replaceState(null, "", "?" + a);
 				$("rahmen").src = "blatt.html?" + a + "&vorschau=1";
-				$("oeffnen").href = "blatt.html?" + a;
+				$("oeffnen").href = "blatt.html?" + a; $("malen").href = "blatt.html?" + a + "&malen=1";
 				irealLink();
 			}, 250);
 		}

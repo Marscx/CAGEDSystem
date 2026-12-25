@@ -32,6 +32,7 @@
 // blatt.html?lesen=rhythmus&z=7 ein Rhythmus- oder Noten-Wörter-Blatt (lesen.js, Eingabe: lesen.html).
 //
 // blatt.html?stufe=1&thema=power&… ein Thema aus «Gitarre nach Stufen» (stufen.js, Eingabe: stufen.html).
+// Bei allen: schablone=1|2 und gefaerbt=… für selber gefärbte Griffbilder (siehe faerben.js).
 //
 // Gezeichnet wird mit genau dem Code von griff.html (instrumente.js + griff.js) und noten.html (noten.js + abcjs).
 // Es wird nichts von fremden Servern geladen.
@@ -50,6 +51,7 @@
     if (q.get("karte")) document.body.classList.add("karte"), document.body.classList.toggle("breit", !!lesenArt);   // einzelnes Bild ohne Titel, für «Üben» in stufen.html
     if (!name && !kadenz && !formen && !lesenArt && !stufe) { verzeichnis(); return; }
 
+    var punktFarben = null;   // FARBEN aus instrumente.js, für faerben.js
     var griffQuelle = null;   // instrumente.js + griff.js als Text, einmal geladen
 
     (stufe && STUFEN.zeichnetSelbst(q) ? Promise.resolve(STUFEN.quelle(q, holen)) :
@@ -61,6 +63,7 @@
         gleichHoch(); aufSeiten();
         allePfeile();
         auswahlKnoepfe();
+        if (typeof FAERBEN !== "undefined") FAERBEN.start({ blatt: blatt, q: q, farben: punktFarben, knopf: q.get("vorschau") ? null : document.getElementById("faerben"), fertig: allePfeile });
         document.body.classList.add("fertig");   // Zeichen für das PDF-Werkzeug
     }).catch(function (e) {
         blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + esc(name || kadenz || formen || lesenArt || stufe) + ').</p>';
@@ -172,7 +175,7 @@
             var doc = { getElementById: function (id) { return elemente[id] || null; }, querySelector: function () { return null; },
                         createElement: element, body: element(), title: "" };
             var ort = { search: "?" + abfrage, href: "" };
-            new Function("document", "location", "navigator", "window", q[0] + "\n" + q[1])(doc, ort, {}, {});
+            punktFarben = new Function("document", "location", "navigator", "window", q[0] + "\n" + q[1] + "\nreturn FARBEN;")(doc, ort, {}, {});
             platz.innerHTML = ziel.innerHTML;
             var svg = platz.querySelector("svg");
             if (svg) { svg.removeAttribute("width"); svg.removeAttribute("height"); svg.setAttribute("role", "img"); }

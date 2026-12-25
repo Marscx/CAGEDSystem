@@ -90,6 +90,7 @@
         history.replaceState(null, "", "?" + a);
         laden(a + "&vorschau=1");
         $("oeffnen").href = "blatt.html?" + a;
+        $("malen").href = "blatt.html?" + a + "&malen=1"; $("malen").hidden = !t.darstellung || !STUFEN.teileVon(w.noten).griff;
         if (t.ireal) $("ireal").href = t.ireal(w);
         else if (t.rechner) $("ireal").href = rechner().ireal(new URLSearchParams(a), "Pop") || "#";
         if (t.mehr) $("mehr").href = t.mehr + "?" + a;

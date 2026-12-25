@@ -49,6 +49,12 @@ Offene Akkorde, Kadenz und Rhythmus zeichnen formen.js, kadenz.js und lesen.js, 
 neu in stufen.js sind Powerchords mit 2 und 3 Fingern, Stammtöne, Zupfmuster, kleiner Barré, Tonleitern, Pentatonik und das Blues-Schema. Link: `blatt.html?stufe=1&thema=power&noten=tab`.
 «Üben» zeigt Karten in zufälliger Reihenfolge (nichts wird gespeichert). Neue Werte für `noten=`: `nurnoten`, `nurtab`, `grifftab`.
 
+### Griffbilder selber färben
+
+Knopf «Färben» auf jedem Blatt mit Griffbildern (`faerben.js`): Grundfarben oder eigene Farbe wählen und Punkte antippen, dazu Ring, Text, ×, Löschen,
+«Alles weiss» und «Weiss ohne Text» als Schablone. Die Änderungen stehen im Link (`schablone=1|2`, `gefaerbt=…`), auf dem Server wird nichts gespeichert.
+Sie gelten auch beim Kopieren und Drucken. `malen=1` öffnet das Färben gleich.
+
 ### Kadenz-Blatt (Eingabe ohne Claude)
 
 `kadenz.html`: Stufen mit Art eingeben (z. B. `2m 57 1`, `1 67 2m 57 1`, `3m7b5 67 2m`; Art: nichts = Dur, `m`, `7`, `maj7`,
