@@ -21,19 +21,20 @@ var MUSTER = (function () {
     }
 
     // ---------- Schlagmuster ----------
-    var ART = [["an", "Schlag an/aus"], ["richtung", "Ab / Auf"], ["stumm", "× gedämpft"], ["betont", "> betont"]], modus = "an";
+    var ART = [["an", "Schlag"], ["-", "⌒ Halten"], ["0", "Pause"], ["richtung", "Ab / Auf"], ["stumm", "× gedämpft"], ["betont", "> betont"]], modus = "an";
     function schlag(platz, o) {
         var w = o.w, box = teil("div", "schlag-eingabe"), wahl, raster; platz.appendChild(box);
         wahl = reihe(box, ART.map(function (a) { return knopf(a[1], function () { modus = a[0]; zeichnen(); }); })); wahl.setAttribute("role", "group"); wahl.setAttribute("aria-label", "Was Antippen bewirkt");
         raster = teil("div", "schlag-raster"); box.appendChild(raster);
-        reihe(box, [knopf("Alle füllen", function () { setzen(voll()); }), knopf("Leeren", function () { setzen(w.p.replace(/./g, "-")); }), knopf("Nur Abschläge", function () { setzen(w.p.replace(/[uo]/g, "d").replace(/[UO]/g, "D").replace(/[yz]/g, "x").replace(/[YZ]/g, "X")); }), knopf("Ab und auf im Wechsel", function () { setzen(w.p.split("").map(function (z, i) { return z === "-" ? z : richtung(z, i % BAUSTEIN.platzZahl(w) % 2 ? 1 : 0); }).join("")); })]
+        reihe(box, [knopf("Alle füllen", function () { setzen(voll()); }), knopf("Leeren", function () { setzen(w.p.replace(/./g, "0")); }), knopf("Alle Pausen halten", function () { setzen(w.p.replace(/0/g, "-")); }), knopf("Alles Gehaltene als Pause", function () { setzen(w.p.replace(/-/g, "0")); }), knopf("Nur Abschläge", function () { setzen(w.p.replace(/[uo]/g, "d").replace(/[UO]/g, "D").replace(/[yz]/g, "x").replace(/[YZ]/g, "X")); }), knopf("Ab und auf im Wechsel", function () { setzen(w.p.split("").map(function (z, i) { return /[-0]/.test(z) ? z : richtung(z, i % BAUSTEIN.platzZahl(w) % 2 ? 1 : 0); }).join("")); })]
             .concat(w.takte > 1 ? [knopf("Takt 1 in alle Takte", function () { var n = BAUSTEIN.platzZahl(w); setzen(w.p.slice(0, n).repeat(w.takte)); })] : []));
         function voll() { var m = BAU.lesen("thema=schlagbau&takt=" + w.takt + "&unter=" + w.unter + "&takte=" + w.takte); return m.w.p; }
         function setzen(p) { w.p = p; o.aendern(p); zeichnen(); }
         function richtung(z, r) { var i = "duoxyz".indexOf(z.toLowerCase()), n = "duoxyz".charAt((i > 2 ? 3 : 0) + r); return z === z.toLowerCase() ? n : n.toUpperCase(); }
         function tippen(k) {
             var z = w.p.charAt(k), i = "duoxyz".indexOf(z.toLowerCase());
-            if (z === "-") z = voll().charAt(k);   // jede Art schaltet einen leeren Schlag zuerst ein
+            if (modus === "-" || modus === "0") z = z === modus ? voll().charAt(k) : modus;   // nochmals antippen: wieder ein Schlag
+            else if (i < 0) z = voll().charAt(k);   // jede andere Art schaltet einen leeren Platz zuerst ein
             else if (modus === "an") z = "-";
             else if (modus === "richtung") z = richtung(z, (i % 3 + 1) % 3);
             else if (modus === "stumm") { i = "duoxyz".charAt((i + 3) % 6); z = z === z.toLowerCase() ? i : i.toUpperCase(); }
@@ -47,9 +48,9 @@ var MUSTER = (function () {
                 if (s.neu && w.takte > 1) raster.appendChild(teil("p", "schlag-takt", "Takt " + (s.takt + 1)));
                 var g = teil("div", "schlag-gruppe");
                 for (var k = s.von; k < s.bis; k++) (function (k) {
-                    var z = w.p.charAt(k), i = "duoxyz".indexOf(z.toLowerCase()), da = z !== "-", zahl = BAUSTEIN.zaehlen(w, k % n, "zahl");
-                    var b = knopf("", function () { tippen(k); }, "Schlag " + (zahl || "·") + ": " + (da ? ["Abschlag", "Aufschlag", "ohne Zeichen"][i % 3] + (i > 2 ? ", gedämpft" : "") + (z === z.toLowerCase() ? "" : ", betont") : "nicht gespielt"));
-                    druck(b, da); b.append(teil("small", "", zahl || "·"), teil("b", "", da ? ["↓", "↑", "•"][i % 3] : ""), teil("small", "", da ? (i > 2 ? "×" : "") + (z === z.toLowerCase() ? "" : ">") : ""));
+                    var z = w.p.charAt(k), i = "duoxyz".indexOf(z.toLowerCase()), da = i >= 0, zahl = BAUSTEIN.zaehlen(w, k % n, "zahl");
+                    var b = knopf("", function () { tippen(k); }, "Schlag " + (zahl || "·") + ": " + (da ? ["Abschlag", "Aufschlag", "ohne Zeichen"][i % 3] + (i > 2 ? ", gedämpft" : "") + (z === z.toLowerCase() ? "" : ", betont") : z === "0" ? "Pause" : "klingt weiter"));
+                    druck(b, da); b.append(teil("small", "", zahl || "·"), teil("b", "", da ? ["↓", "↑", "•"][i % 3] : z === "0" ? "𝄽" : "⌒"), teil("small", "", da ? (i > 2 ? "×" : "") + (z === z.toLowerCase() ? "" : ">") : ""));
                     g.appendChild(b);
                 })(k);
                 raster.appendChild(g);
@@ -60,19 +61,19 @@ var MUSTER = (function () {
 
     // ---------- Zupfmuster ----------
     function zupf(platz, o) {
-        var w = o.w, zeilen = ["1", "2", "3", "4", "5", "6", "b"], raster = teil("div", "zupf-raster"); platz.appendChild(raster);
+        var w = o.w, zeilen = ["1", "2", "3", "4", "5", "6", "b", "0"], raster = teil("div", "zupf-raster"); platz.appendChild(raster);
         reihe(platz, [knopf("Leeren", function () { setzen(w.p.split(".").map(function () { return ""; })); })].concat(w.takte > 1 ? [knopf("Takt 1 in alle Takte", function () { var n = BAUSTEIN.platzZahl(w), l = w.p.split(".").slice(0, n), a = []; for (var i = 0; i < w.takte; i++) a = a.concat(l); setzen(a); })] : []));
-        platz.appendChild(teil("p", "hinweis", "«Bass» zupft den tiefsten Ton des Akkords. Saiten, die der Akkord dämpft, bleiben still."));
+        platz.appendChild(teil("p", "hinweis", "«Bass» zupft den tiefsten Ton des Akkords. Ist eine Spalte leer, klingt der Ton davor weiter; «Pause» macht dort eine Pause. Saiten, die der Akkord dämpft, bleiben still."));
         function setzen(l) { w.p = l.join("."); o.aendern(w.p); zeichnen(); }
         function zeichnen() {
             var x = raster.scrollLeft, l = w.p.split("."), n = BAUSTEIN.platzZahl(w); raster.replaceChildren();
-            var namen = teil("div", "zupf-namen"); namen.append(teil("small", "", "")); SAITEN.concat("Bass").forEach(function (s) { namen.append(teil("span", "", s)); }); raster.appendChild(namen);
+            var namen = teil("div", "zupf-namen"); namen.append(teil("small", "", "")); SAITEN.concat("Bass", "Pause").forEach(function (s) { namen.append(teil("span", "", s)); }); raster.appendChild(namen);
             schlaege(w).forEach(function (s) {
                 var g = teil("div", "zupf-gruppe" + (s.neu && s.takt ? " strich" : ""));
                 for (var k = s.von; k < s.bis; k++) (function (k) {
                     var sp = teil("div", "zupf-spalte"), zahl = BAUSTEIN.zaehlen(w, k % n, "zahl"); sp.append(teil("small", "", zahl || "·"));
                     zeilen.forEach(function (z, i) {
-                        var an = l[k].indexOf(z) >= 0, b = knopf("", function () { l[k] = an ? l[k].replace(z, "") : zeilen.filter(function (y) { return y === z || l[k].indexOf(y) >= 0; }).join(""); setzen(l); }, (i < 6 ? SAITEN[i] + "-Saite" : "Bass") + ", Schlag " + (zahl || "·") + (s.takt ? ", Takt " + (s.takt + 1) : ""));
+                        var an = l[k].indexOf(z) >= 0, b = knopf("", function () { l[k] = z === "0" ? (an ? "" : "0") : an ? l[k].replace(z, "") : zeilen.filter(function (y) { return y === z || y !== "0" && l[k].indexOf(y) >= 0; }).join(""); setzen(l); }, (i < 6 ? SAITEN[i] + "-Saite" : i === 6 ? "Bass" : "Pause") + ", Schlag " + (zahl || "·") + (s.takt ? ", Takt " + (s.takt + 1) : ""));
                         druck(b, an); sp.appendChild(b);
                     });
                     g.appendChild(sp);
@@ -100,7 +101,7 @@ var MUSTER = (function () {
         }
         function schieben(n) {   // Form auf dem Hals verschieben; leere Saiten können nicht mit
             var g = l[nr], z = g.punkte.filter(function (p) { return p.farbe !== "x" || p.b; }), neu = z.map(function (p) { return p.b + n; }); if (!z.length) { g.ab = Math.max(1, g.ab + n); fertig(); return; }
-            if (Math.min.apply(null, neu) < 0 || Math.max.apply(null, neu) > 20) return;
+            if (Math.min.apply(null, neu) < 0 || Math.max.apply(null, neu) > 22) return;
             z.forEach(function (p) { if (!p.b && n > 0 && /^o/.test(p.farbe)) p.farbe = p.farbe === "o!" ? "akk!" : "akk"; p.b += n; if (!p.b && /^akk/.test(p.farbe)) p.farbe = p.farbe === "akk!" ? "o!" : "o"; });
             var r = BAUSTEIN.bereich(neu); if (g.buende < 12) { g.ab = r.ab; g.buende = Math.max(g.buende, r.buende); } fertig();
         }
@@ -131,7 +132,7 @@ var MUSTER = (function () {
             box.appendChild(brett);
             reihe(box, [knopf("Ansicht ◀", function () { g.ab = Math.max(1, g.ab - 1); fertig(); }, "Bereich einen Bund tiefer"), knopf("Ansicht ▶", function () { g.ab = Math.min(20, g.ab + 1); fertig(); }, "Bereich einen Bund höher"), knopf("Griff ◀", function () { schieben(-1); }, "Alle Punkte einen Bund tiefer"), knopf("Griff ▶", function () { schieben(1); }, "Alle Punkte einen Bund höher"),
                 knopf("Leeren", function () { g.punkte = []; fertig(); })]);
-            var n = reihe(box, [4, 5, 6, 12, 15].map(function (x) { var b = knopf(x + " Bünde", function () { g.buende = x; fertig(); }); druck(b, g.buende === x); return b; })); n.setAttribute("role", "group"); n.setAttribute("aria-label", "Anzahl Bünde");
+            var n = reihe(box, [4, 5, 6, 7, 8, 10, 12, 15, 22].map(function (x) { var b = knopf(x < 15 ? x + " Bünde" : "Ganzes Griffbrett (" + x + ")", function () { g.buende = x; if (x >= 12) g.ab = 1; fertig(); }); druck(b, g.buende === x); return b; })); n.setAttribute("role", "group"); n.setAttribute("aria-label", "Anzahl Bünde");
         }
         zeichnen();
     }

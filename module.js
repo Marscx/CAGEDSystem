@@ -12,13 +12,13 @@
 //   titel=…          Überschrift           name=1      Zeile für Name und Datum
 //   eine=1           Bilder so weit verkleinern, dass alles auf eine Seite passt
 //   m=…              ein Modul, so oft wie nötig: thema=akkorde&liste=C+G&noten=tab, dazu
-//                    gr=k|m|g (Grösse), halb=1 (halbe Breite), h=… (eigene Überschrift, «-» = keine)
+//                    gr=sk|k|m|g|sg (Grösse), bu=4…22 (Bünde der Griffbilder, 15 und 22 = ganzes Griffbrett), pz=1…8 (Griffbilder pro Zeile), halb=1 (halbe Breite), h=… (eigene Überschrift, «-» = keine)
 //   schablone, gefaerbt   selber gefärbte Griffbilder, siehe faerben.js
 //
 // Eigene TAB (thema=riff), t=8_6-0,8_6-3_H,4~_5-2,8t_5-2+4-2,…
 //   je Eintrag: Dauer (1 2 4 8 16, mit . = punktiert, t = Triole, ~ = Bogen zur nächsten Note) _ Saite-Bund (+ = zusammen, z = Pause) _ Text darunter
-// Schlagmuster p=du-x…: je Kästchen - = nicht gespielt, d/u/o = ab/auf/ohne Zeichen, x/y/z = dasselbe gedämpft, gross = betont
-// Zupfmuster   p=b.3.2.1…: je Kästchen die Saiten (1 = hohe e … 6 = tiefe E, b = Basston des Akkords), leer = nichts
+// Schlagmuster p=du-0x…: je Kästchen - = der Schlag davor klingt weiter, 0 = Pause, d/u/o = ab/auf/ohne Zeichen, x/y/z = dasselbe gedämpft, gross = betont
+// Zupfmuster   p=b.3.2.1…: je Kästchen die Saiten (1 = hohe e … 6 = tiefe E, b = Basston des Akkords), leer = klingt weiter, 0 = Pause
 // Griffbilder  t=Name~Bund~Bünde~Punkte;…  Punkte wie in griff.html (Saite-Bund-Farbe-Text)
 
 var BAU = (function () {
@@ -105,7 +105,6 @@ var BAU = (function () {
     var TAKT = { id: "takt", name: "Taktart", liste: true, werte: paare(B.TAKTARTEN) }, WDH = { id: "wdh", name: "Wiederholungszeichen", werte: JA };
     var UNTER = { id: "unter", name: "Unterteilung", werte: [["8", "Achtel"], ["16", "Sechzehntel"], ["8t", "Triolen"], ["4", "Viertel"]], erlaubt: function (w, x) { return !/8$/.test(w.takt) || x === "8" || x === "16"; } };
     var MTAKTE = { id: "takte", name: "Länge des Musters", werte: [["1", "1 Takt"], ["2", "2 Takte"], ["4", "4 Takte"]] };
-    var HALTEN = { id: "halten", name: "Nicht gespielte Schläge", werte: [["ja", "klingen lassen (Haltebogen)"], ["nein", "Pause"]] };
     var GRIFFE = { id: "griffe", name: "Griffbilder der Akkorde", werte: JA };
     var PUNKTE = { id: "text", name: "In den Punkten", werte: [["finger", "Finger"], ["akkord", "Akkordtöne"], ["ton", "Tonnamen"], ["aus", "nichts"]] };
     var HILFE = "Mit Leerschlag trennen: C G Am7 Dsus4 D/Fis (B = b, H = h). Eigener Griff: Name=x32010, tiefste Saite zuerst";
@@ -118,13 +117,13 @@ var BAU = (function () {
         ["Sm 1", { takt: "4/4", unter: "4", p: "dddd", worte: "D D D D" }], ["Sm 2", { takt: "4/4", unter: "4", p: "dddd", worte: "D zmr D zmr" }], ["Sm 3", { takt: "3/4", unter: "4", p: "ddd", worte: "D zmr zmr" }], ["Sm 4", { takt: "4/4", unter: "4", p: "dxdx", worte: "D zmr D zmr" }],
         ["Sm 5", { takt: "4/4", unter: "8", p: "dudududu" }], ["Sm 6", { takt: "4/4", unter: "8", p: "d-dud-du" }], ["Sm 7", { takt: "3/4", unter: "8", p: "d-dudu" }], ["Sm 8", { takt: "4/4", unter: "8", p: "dddudddu" }], ["Sm 9", { takt: "4/4", unter: "8", p: "duxuduxu" }], ["Sm 10", { takt: "4/4", unter: "8", p: "ddxuddxu" }],
         ["Sm 11", { takt: "2/4", unter: "4", p: "dx" }], ["Sm 12", { takt: "6/4", unter: "8", p: "d-dud-d-dud-" }], ["Sm 13", { takt: "6/8", unter: "8", p: "duuduu" }], ["Sm 14", { takt: "6/8", unter: "8", p: "d--d--" }],
-        ["Funk 1", { takt: "4/4", unter: "16", p: "dyxuxuxydyxuxuxy" }], ["Funk 2", { takt: "4/4", unter: "16", p: "xydyxydyxydyxydy" }], ["Reggae: 2 und 4", { takt: "4/4", unter: "4", p: "-d-d", halten: "nein" }],
+        ["Funk 1", { takt: "4/4", unter: "16", p: "dyxuxuxydyxuxuxy" }], ["Funk 2", { takt: "4/4", unter: "16", p: "xydyxydyxydyxydy" }], ["Reggae: 2 und 4", { takt: "4/4", unter: "4", p: "0d0d" }],
         ["Shuffle", { takt: "4/4", unter: "8t", p: "d-ud-ud-ud-u" }], ["Country: Bass und Akkord", { takt: "4/4", unter: "8", p: "d-dud-du", worte: "D zmr zmr D zmr zmr" }]
-    ].map(function (x) { return [x[0], Object.assign({ takte: "1", halten: "ja", worte: "" }, x[1])]; });
+    ].map(function (x) { return [x[0], Object.assign({ takte: "1", worte: "" }, x[1])]; });
     var ZM = [
         ["D Z M R", { takt: "4/4", unter: "8", p: "b.3.2.1.b.3.2.1" }], ["D Z M R M Z", { takt: "6/8", unter: "8", p: "b.3.2.1.2.3" }], ["D ZMR D ZMR (geschlossen)", { takt: "4/4", unter: "4", p: "b.321.b.321" }], ["D ZMR ZMR (geschlossen)", { takt: "3/4", unter: "4", p: "b.321.321" }],
         ["Folkpicking", { takt: "4/4", unter: "8", p: "b.2.4.3.b.2.4.3" }], ["Folkpicking mit Melodieton", { takt: "4/4", unter: "8", p: "b1.2.4.3.b.2.4.3" }], ["D Z M R + D ZMR", { takt: "4/4", unter: "8", p: "b.3.2.1.b..321." }]
-    ].map(function (x) { return [x[0], Object.assign({ takte: "1", halten: "ja" }, x[1])]; });
+    ].map(function (x) { return [x[0], Object.assign({ takte: "1" }, x[1])]; });
 
     // ---------- Die frei einstellbaren Module ----------
     var GRUND = [
@@ -144,13 +143,13 @@ var BAU = (function () {
                    { id: "form", name: "Lage", werte: [["lage1", "I. Lage"]].concat(["C", "A", "G", "E", "D"].map(function (f) { return [f, f + "-Form"]; })) }],
           blatt: function (w) { return { kadenz: w.liste.trim().split(/[\s,–]+/).join(",").replace(/⁷/g, "7") }; }, rechner: "KADENZ" },
         { id: "schlagbau", name: "Schlagmuster selber bauen", kann: "Takt mit Unterteilung füllen, Schläge wählen, Ab- und Aufschlag setzen", darstellung: false,
-          felder: [{ ausgang: SM, name: "Ausgangspunkt" }, TAKT, UNTER, MTAKTE, { id: "p", name: "Muster", eingabe: "schlag", start: "" }, HALTEN,
+          felder: [{ ausgang: SM, name: "Ausgangspunkt" }, TAKT, UNTER, MTAKTE, { id: "p", name: "Muster", eingabe: "schlag", start: "" },
                    { id: "zaehlen", name: "Unter den Noten", werte: [["zahl", "1 und 2 und"], ["silben", "ta te"], ["beide", "beides"], ["aus", "nichts"]] },
                    { id: "worte", name: "Text unter den Schlägen", eingabe: "zeile", start: "", hilfe: "Ein Wort je gespieltem Schlag, zum Beispiel D zmr D zmr. Ein - lässt einen Schlag leer." },
                    { id: "liste", name: "Akkorde darüber (freiwillig)", eingabe: "akkorde", start: "", hilfe: HILFE_TAKT }, GRIFFE, WDH],
           quelle: schlagQuelle, takte: folgeTakte },
         { id: "zupfbau", name: "Zupfmuster selber schreiben", kann: "Saiten im Raster antippen, die TAB entsteht für jeden Akkord", darstellung: true, ohneGriff: true, start: "nurtab",
-          felder: [{ ausgang: ZM, name: "Ausgangspunkt" }, { id: "liste", name: "Akkorde", eingabe: "akkorde", start: "C Am F G", hilfe: HILFE_TAKT }, TAKT, UNTER, MTAKTE, { id: "p", name: "Muster", eingabe: "zupf", start: ZM[0][1].p }, HALTEN,
+          felder: [{ ausgang: ZM, name: "Ausgangspunkt" }, { id: "liste", name: "Akkorde", eingabe: "akkorde", start: "C Am F G", hilfe: HILFE_TAKT }, TAKT, UNTER, MTAKTE, { id: "p", name: "Muster", eingabe: "zupf", start: ZM[0][1].p },
                    { id: "fingersatz", name: "Finger D Z M R", werte: [["ja", "zeigen"], ["nein", "weglassen"]] }, Object.assign({}, GRIFFE, { start: "ja" }),
                    { id: "ton", name: "Vorzeichen", liste: true, werte: [["auto", "nach dem ersten Akkord"]].concat(TONART), wenn: function (w) { return S.teileVon(w.noten).noten; } }, WDH],
           quelle: zupfQuelle, takte: folgeTakte },
@@ -160,10 +159,10 @@ var BAU = (function () {
           quelle: formQuelle, takte: function (w) { return akkorde2(w.liste); } },
         { id: "lage", name: "Töne und Tonleitern in einer Lage", kann: "Jede Tonleiter und jede Lage, als Griffbild, Noten und TAB", darstellung: true,
           felder: [{ id: "ton", name: "Grundton", werte: ZWOELF }, { id: "skala", name: "Tonleiter", liste: true, werte: Object.keys(SKALEN).map(function (k) { return [k, SKALEN[k][1]]; }) },
-                   { id: "lage", name: "Lage", werte: ROEMISCH.map(function (r, i) { return [String(i + 1), r]; }) },
+                   { id: "lage", name: "Lage", werte: ROEMISCH.map(function (r, i) { return [String(i + 1), r]; }).concat([["alle", "ganzes Griffbrett"]]) },
                    { id: "saiten", name: "Saiten", viele: true, werte: [["6", "E"], ["5", "A"], ["4", "d"], ["3", "g"], ["2", "h"], ["1", "e"]] },
                    { id: "bilder", name: "Aufteilen", werte: [["alle", "alle Saiten zusammen"], ["je", "je Saite ein Bild"], ["beide", "beides"]] },
-                   { id: "umfang", name: "Umfang", werte: [["lage", "alle Töne der Lage"], ["grund", "Grundton bis Grundton"], ["mehr", "dazu Töne ausserhalb der Lage"]] },
+                   { id: "umfang", name: "Umfang", werte: [["lage", "alle Töne der Lage"], ["grund", "Grundton bis Grundton"], ["mehr", "dazu Töne ausserhalb der Lage"]], wenn: function (w) { return w.lage !== "alle"; } },
                    { id: "text", name: "Beschriftung", werte: [["ton", "Tonnamen"], ["zahl", "Zahlen"], ["aus", "nichts (zum Ausfüllen)"]] }],
           quelle: lageQuelle },
         { id: "riff", name: "Eigene TAB und Noten", kann: "Ein Riff, einen Lick oder eine Melodie eintippen; die Noten entstehen aus der TAB", darstellung: true, ohneGriff: true, start: "nur",
@@ -192,8 +191,8 @@ var BAU = (function () {
           } },
         { id: "griffleer", name: "Leere Griffbilder", kann: "Griffbilder zum Ausfüllen von Hand", darstellung: false, ohneTitel: true,
           felder: [{ id: "anzahl", name: "Anzahl", werte: ["1", "2", "3", "4", "6", "8", "12"].map(function (n) { return [n, n]; }), start: "4" },
-                   { id: "buende", name: "Bünde", werte: [["4", "4"], ["5", "5"], ["6", "6"], ["hals", "ganzer Hals"]] }],
-          quelle: function (w) { return new Array(+w.anzahl + 1).join("griff: " + (w.buende === "hals" ? "i=hals" : "i=gitarre&frei=1&buende=" + w.buende) + "&t=\n  oben: ____________\n"); } },
+                   { id: "buende", name: "Bünde", werte: [["4", "4"], ["5", "5"], ["6", "6"], ["7", "7"], ["8", "8"], ["10", "10"], ["12", "12"], ["hals", "ganzes Griffbrett (15)"], ["hals22", "ganzes Griffbrett (22)"]] }],
+          quelle: function (w) { return new Array(+w.anzahl + 1).join("griff: " + (/^hals/.test(w.buende) ? "i=hals&buende=" + (w.buende === "hals" ? 15 : 22) : "i=gitarre&frei=1&buende=" + w.buende) + "&t=\n  oben: ____________\n"); } },
         { id: "linien", name: "Schreiblinien", kann: "Linien für Notizen oder Songtext", darstellung: false, ohneTitel: true,
           felder: [{ id: "zeilen", name: "Zeilen", werte: ["2", "4", "6", "8", "12"].map(function (n) { return [n, n]; }), start: "4" }],
           quelle: function (w) { return "linien: " + w.zeilen; } },
@@ -276,7 +275,7 @@ var BAU = (function () {
             if (t % w.takte === 0) nr = 0;
             var teil = w.p.substr((t % w.takte) * n, n), l = [];
             for (var i = 0; i < n; i++) {
-                var rh = schlagLesen(teil.charAt(i)); if (!rh) { l.push(null); continue; }
+                var rh = schlagLesen(teil.charAt(i)); if (!rh) { l.push(teil.charAt(i) === "0" ? { pause: true } : null); continue; }
                 var wort = worte[nr++] || "", unten = [];
                 if (w.zaehlen === "zahl" || w.zaehlen === "beide") unten.push(B.zaehlen(w, i, "zahl"));
                 if (w.zaehlen === "silben" || w.zaehlen === "beide") unten.push(B.zaehlen(w, i, "silben"));
@@ -285,7 +284,7 @@ var BAU = (function () {
             }
             return l;
         });
-        var takte = B.fuellen(plaetze, w, w.halten === "ja");
+        var takte = B.fuellen(plaetze, w);
         // Akkorde über die Noten: beim ersten Eintrag ab der Stelle, wo der Akkord gilt
         bars.forEach(function (akk, t) { akk.forEach(function (a, k) {
             var name = blossName(a); if (name === vor) return; vor = name;
@@ -304,7 +303,7 @@ var BAU = (function () {
             var l = [], liste = akk.length ? akk : [letzter]; letzter = liste[liste.length - 1];
             for (var i = 0; i < n; i++) {
                 var teil = p[(t % w.takte) * n + i] || "", a = liste[Math.floor(i * liste.length / n + 0.001)], g = B.griffFinden(a), e = { toene: {}, text: "", oben: "" };
-                if (!teil || !g) { l.push(null); continue; }
+                if (!teil || teil === "0" || !g) { l.push(teil === "0" ? { pause: true } : null); continue; }
                 e.akk = B.schreibTonart(a);
                 var bass = Math.max.apply(null, Object.keys(g.b).map(Number)), finger = "";
                 teil.split("").forEach(function (z) {
@@ -317,7 +316,7 @@ var BAU = (function () {
                 l.push(e);
             }
             return l;
-        }), w, w.halten === "ja");
+        }), w);
     }
     function zupfQuelle(w, m) {
         var art = S.teileVon(w.noten), fehlt = B.woerter(w.liste).filter(function (x) { return !B.griffFinden(x); });
@@ -346,7 +345,8 @@ var BAU = (function () {
     }
 
     // ---------- Töne einer Lage ----------
-    function lageToene(w) {   // [{ s, b, midi, i (Stufe der Dur-Tonart), name, zahl, farbe }], tief nach hoch
+    function lageToene(w, bis) {   // bis: höchster Bund beim ganzen Griffbrett
+          // [{ s, b, midi, i (Stufe der Dur-Tonart), name, zahl, farbe }], tief nach hoch
         var sk = SKALEN[w.skala], pc = K.hoehe(K.tonart(w.ton)), dur = B.mod(pc - sk[0]), key = B.KEY[dur], k = K.tonart(key), DUR = [0, 2, 4, 5, 7, 9, 11];
         var ri = DUR.indexOf(sk[0]), p = +w.lage, l = [], mehr = w.umfang === "mehr";
         var dazu = function (s, b) {
@@ -355,40 +355,43 @@ var BAU = (function () {
             l.push({ s: s, b: b, midi: midi, name: K.name(K.stufenton(k, i, 0)), zahl: (d < 0 ? "b" : d > 0 ? "#" : "") + (st + 1), farbe: st === 0 ? "akk!" : i === 3 ? "gleit" : i === 6 ? "leit" : "penta" });
         };
         for (var s = 6; s >= 1; s--) {
-            if (p === 1) { for (var b = 0; b <= 4; b++) if (s === 1 || MIDI[s] + b < MIDI[s - 1]) dazu(s, b); if (mehr && s === 1) dazu(1, 5); }
+            if (w.lage === "alle") { for (var b = 0; b <= bis; b++) dazu(s, b); }
+            else if (p === 1) { for (b = 0; b <= 4; b++) if (s === 1 || MIDI[s] + b < MIDI[s - 1]) dazu(s, b); if (mehr && s === 1) dazu(1, 5); }
             else {
                 if (mehr && s === 6) for (b = 0; b < p; b++) dazu(6, b);
                 for (b = p; b <= p + 3; b++) dazu(s, b);
                 if (s > 1 && s !== 3) dazu(s, p + 4);   // Ton zwischen den Saiten: der kleine Finger streckt sich
             }
         }
-        if (w.umfang === "grund") {
+        if (w.umfang === "grund" && w.lage !== "alle") {
             var g = l.map(function (x, i) { return x.zahl === "1" ? i : -1; }).filter(function (i) { return i >= 0; }); if (g.length > 1) l = l.slice(g[0], g[g.length - 1] + 1);
         }
         return { toene: l, key: key, name: K.name(K.stufenton(k, ri, 0)) };
     }
     function lageQuelle(w, m) {
-        var x = lageToene(w), art = S.teileVon(w.noten), namen = { 6: "E", 5: "A", 4: "d", 3: "g", 2: "h", 1: "e" };
+        var ganz = w.lage === "alle", bis = m.bu === "22" ? 22 : 15, wo = ganz ? "ganzes Griffbrett" : ROEMISCH[w.lage - 1] + ". Lage";
+        var x = lageToene(w, bis), art = S.teileVon(w.noten), namen = { 6: "E", 5: "A", 4: "d", 3: "g", 2: "h", 1: "e" };
         var l = x.toene.filter(function (t) { return w.saiten.indexOf(String(t.s)) >= 0; });
         var bild = function (l, oben, breit) {
             var r = B.bereich(x.toene.map(function (t) { return t.b; })), wort = function (t) { return w.text === "aus" ? "" : w.text === "zahl" ? t.zahl : t.name; };
             if (+w.lage > 1 && w.umfang !== "mehr") r = { ab: +w.lage, buende: 5 };
-            var griff = "griff: i=gitarre&ab=" + r.ab + "&buende=" + r.buende + "&t=" + l.map(function (t) { return t.s + "-" + t.b + "-" + t.farbe + (wort(t) ? "-" + enc(wort(t)) : ""); }).join(",");
-            var noten = art.noten || art.tab ? B.notenZeilen([l.map(function (t) { var e = { d: 4, toene: {}, text: wort(t) }; e.toene[t.s] = t.b; return e; })], { ton: x.key, breite: breit, noten: art.noten, tab: art.tab, je: 32 }) : "";
-            return (art.griff ? griff + (noten ? "\n  " + noten : "") : noten) + "\n  oben: " + oben;
+            var griff = "griff: " + (ganz ? "i=hals&buende=" + bis : "i=gitarre&ab=" + r.ab + "&buende=" + r.buende) + "&t=" + l.map(function (t) { return t.s + "-" + t.b + "-" + t.farbe + (wort(t) ? "-" + enc(wort(t)) : ""); }).join(",");
+            var noten = (art.noten || art.tab) && breit ? B.notenZeilen([l.map(function (t) { var e = { d: 4, toene: {}, text: wort(t) }; e.toene[t.s] = t.b; return e; })], { ton: x.key, breite: breit, noten: art.noten, tab: art.tab, je: ganz ? 80 : 32 }) : "";
+            return (art.griff || !noten ? griff + (noten ? "\n  " + noten : "") : noten) + "\n  oben: " + oben;
         };
         var z = [], breit = Math.min(620, breite(m));
-        if (w.bilder !== "alle") w.saiten.forEach(function (s) { var t = l.filter(function (y) { return y.s === +s; }); if (t.length) z.push(bild(t, namen[s] + "-Saite", 200)); });
-        if (w.bilder !== "je" && l.length) z.push("spalten: 1", bild(l, z.length ? "alle zusammen" : ROEMISCH[w.lage - 1] + ". Lage", breit));
+        var jeSaite = w.bilder !== "alle" || ganz && (art.noten || art.tab);   // ganzes Griffbrett: Noten nur je Saite, sonst wären es über 40 in einer Zeile
+        if (jeSaite) w.saiten.forEach(function (s) { var t = l.filter(function (y) { return y.s === +s; }); if (t.length) z.push(bild(t, namen[s] + "-Saite", ganz ? 680 : 200)); });
+        if (w.bilder !== "je" && l.length) z.push("spalten: 1", bild(l, z.length ? "alle zusammen" : wo, ganz ? 0 : breit));
         var stamm = w.ton === "C" && w.skala === "dur" && w.text !== "zahl";
-        return "titel: " + (stamm ? "Stammtöne" : x.name + " " + SKALEN[w.skala][1]) + ", " + ROEMISCH[w.lage - 1] + ". Lage\n" + (z.length ? z.join("\n") : "text: In dieser Auswahl liegen keine Töne.");
+        return "titel: " + (stamm ? "Stammtöne" : x.name + " " + SKALEN[w.skala][1]) + ", " + wo + "\n" + (z.length ? z.join("\n") : "text: In dieser Auswahl liegen keine Töne.");
     }
 
     // ---------- Griffbild selber zeichnen ----------
     function griffeLesen(t) {   // "Name~ab~buende~6-0-x,5-3-akk!-3;…"
         var l = (t || "").split(";").map(function (x) {
             var p = x.split("~"); if (p.length < 4) return null;
-            return { name: p[0], ab: Math.max(1, Math.min(20, +p[1] || 1)), buende: Math.max(3, Math.min(15, +p[2] || 4)), punkte: p[3].split(",").filter(function (y) { return /^[1-6]-\d{1,2}-[a-z]+!?(-|$)/.test(y); }).map(function (y) { var q = y.split("-"); return { s: +q[0], b: +q[1], farbe: q[2], text: q.slice(3).join("-") }; }) };
+            return { name: p[0], ab: Math.max(1, Math.min(20, +p[1] || 1)), buende: Math.max(3, Math.min(22, +p[2] || 4)), punkte: p[3].split(",").filter(function (y) { return /^[1-6]-\d{1,2}-[a-z]+!?(-|$)/.test(y); }).map(function (y) { var q = y.split("-"); return { s: +q[0], b: +q[1], farbe: q[2], text: q.slice(3).join("-") }; }) };
         }).filter(Boolean);
         return l.length ? l : [{ name: "", ab: 1, buende: 4, punkte: [] }];
     }
@@ -400,7 +403,7 @@ var BAU = (function () {
         var art = S.teileVon(w.noten);
         return "titel: Griffbilder\n" + griffeLesen(w.t).map(function (g) {
             var spielt = g.punkte.filter(function (p) { return p.farbe !== "x"; }).sort(function (a, b) { return MIDI[a.s] + a.b - MIDI[b.s] - b.b || b.s - a.s; }), noten = "";
-            var griff = "griff: i=gitarre&ab=" + g.ab + "&buende=" + g.buende + "&t=" + g.punkte.map(function (p) { return p.s + "-" + p.b + "-" + p.farbe + (p.text ? "-" + enc(p.text) : ""); }).join(",");
+            var griff = "griff: " + (g.ab === 1 && g.buende >= 15 ? "i=hals" : "i=gitarre&ab=" + g.ab) + "&buende=" + g.buende + "&t=" + g.punkte.map(function (p) { return p.s + "-" + p.b + "-" + p.farbe + (p.text ? "-" + enc(p.text) : ""); }).join(",");
             if ((art.noten || art.tab) && spielt.length) {
                 var eintrag = function (l, d) { var e = { d: d, toene: {}, text: "" }; l.forEach(function (p) { e.toene[p.s] = p.b; }); return e; };
                 var zusammen = w.folge === "zusammen";
@@ -425,7 +428,7 @@ var BAU = (function () {
     function alsGriffbild(m) {   // Griffbilder eines Moduls zum freien Bearbeiten
         if (m.t.datei) return null;
         var l = bilderAls(quelleVon(m)); if (!l.length) return null;
-        var neu = lesen("thema=griffbau"); neu.w.t = griffeText(l); neu.gr = m.gr; neu.halb = m.halb; neu.h = m.h; neu.w.noten = S.teileVon(m.w.noten).griff ? m.w.noten || "" : "";
+        var neu = lesen("thema=griffbau"); neu.w.t = griffeText(l); neu.gr = m.gr; neu.pz = m.pz; neu.halb = m.halb; neu.h = m.h; neu.w.noten = S.teileVon(m.w.noten).griff ? m.w.noten || "" : "";
         if (l.some(function (g) { var s = {}; return g.punkte.some(function (p) { if (p.farbe === "x") return false; var da = s[p.s]; s[p.s] = 1; return da; }); })) neu.w.folge = "nach";
         return neu;
     }
@@ -541,6 +544,13 @@ var BAU = (function () {
         if (q.has("wahl") && !q.has("liste") && t.akkordfeld) q.set("liste", q.get("wahl").split(",").map(function (x) { return t.basis === "power" ? (t.id === "power3" && /^[EA]-/.test(x) ? x.charAt(0) === "E" ? ALT_POWER[x].replace(/(\d)(\d)xxxx/, "$1$2$2xxx") : ALT_POWER[x].replace(/x(\d)(\d)xxx/, "x$1$2$2xx") : ALT_POWER[x]) || "" : x; }).join(" "));
         if (t.basis === "zupfbau" && q.has("muster") && ALT_ZUPF[q.get("muster")] !== undefined) { var z = ZM[ALT_ZUPF[q.get("muster")]][1]; Object.keys(z).forEach(function (k) { q.set(k, z[k]); }); }
     }
+    // Links vor den einzelnen Pausen: halten=nein machte aus jedem leeren Schlag eine Pause, nach gedämpften Schlägen war immer Pause
+    function altePausen(w, halten, schlag) {
+        if (!schlag) { if (halten === "nein") w.p = w.p.split(".").map(function (x) { return x || "0"; }).join("."); return; }
+        if (halten === "nein") { w.p = w.p.replace(/-/g, "0"); return; }
+        var l = w.p.split(""), stumm = /[xyz]-*$/i.test(w.p);
+        w.p = l.map(function (z) { if (z === "-") return stumm ? "0" : z; stumm = /[xyz]/i.test(z); return z; }).join("");
+    }
     // Modul aus der Adresse: { t: Modul, w: gewählte Werte, gr, halb, h }
     function lesen(text) {
         var q = new URLSearchParams(text), t = modul(q.get("thema")); if (!t) return null;
@@ -558,20 +568,20 @@ var BAU = (function () {
             w.noten = q.has("noten") ? q.get("noten") : t.start || ""; var x = S.teileVon(w.noten);
             if (S.artVon(x.griff, x.noten, x.tab) !== w.noten || t.ohneGriff && x.griff) w.noten = t.ohneGriff ? S.artVon(false, x.noten, x.tab || !x.noten) : t.start || "";
         }
-        if ("p" in w) passend(w, t);
-        return { t: t, w: w, gr: /^[kg]$/.test(q.get("gr")) ? q.get("gr") : "m", halb: q.get("halb") === "1", h: q.get("h") || "" };
+        if ("p" in w) { passend(w, t); if (q.has("halten")) altePausen(w, q.get("halten"), t.basis === "schlagbau"); }
+        return { t: t, w: w, gr: FAKTOR[q.get("gr")] > 0 ? q.get("gr") : "m", bu: BUENDE.indexOf(q.get("bu")) > 0 ? q.get("bu") : "", pz: /^[1-8]$/.test(q.get("pz")) ? q.get("pz") : "", halb: q.get("halb") === "1", h: q.get("h") || "" };
     }
     // Muster auf die Anzahl Kästchen bringen: Fehlendes ergänzen, Überzähliges weglassen
     function passend(w, t) {
         w.unter = B.unterVon(w); var n = B.platzZahl(w) * w.takte;
         if (t.basis === "schlagbau") {
-            var s = w.p.replace(/[^duoxyz-]/gi, ""), v = vollesMuster(w), je = v.length;
+            var s = w.p.replace(/[^duoxyz0-]/gi, ""), v = vollesMuster(w), je = v.length;
             for (var i = s.length; i < n; i++) s += s.length >= je ? s.charAt(i - je) : v.charAt(i % je);
             w.p = s.slice(0, n);
         } else {
             var l = w.p.split("."), z = B.platzZahl(w); if (!w.p) l = [];
             for (var k = l.length; k < n; k++) l.push(k >= z ? l[k - z] : l.length || w.p ? "" : "");
-            w.p = l.slice(0, n).map(function (x) { return x.replace(/[^1-6b]/g, ""); }).join(".");
+            w.p = l.slice(0, n).map(function (x) { return x === "0" ? x : x.replace(/[^1-6b]/g, ""); }).join(".");
         }
     }
     // Nach einer Änderung von Takt, Unterteilung oder Länge das Muster anpassen; alt = Werte vorher
@@ -592,6 +602,8 @@ var BAU = (function () {
         if (m.t.neu) p.set("z", m.w.z);
         if (m.t.darstellung) p.set("noten", m.w.noten);
         if (m.gr !== "m") p.set("gr", m.gr);
+        if (m.bu) p.set("bu", m.bu);
+        if (m.pz) p.set("pz", m.pz);
         if (m.halb) p.set("halb", 1);
         if (m.h) p.set("h", m.h);
         return p.toString().replace(/%2C/g, ",");
@@ -610,27 +622,51 @@ var BAU = (function () {
         if (m.t.rechner) return (m.t.rechner === "KADENZ" ? K : F).ireal(angaben(m), "Pop") || "";
         return "";
     }
+    var BUENDE = ["", "4", "5", "6", "7", "8", "10", "12", "15", "22"];
+    // Gewählte Anzahl Bünde in alle Griffbilder eines Moduls schreiben. Braucht ein Griff mehr, zeigt das Bild so viele wie nötig;
+    // eine Tonleiter über den ganzen Hals wird abgeschnitten oder bis zum 22. Bund weitergeführt.
+    function buendeSetzen(text, m) {
+        if (!m.bu || typeof text !== "string" || /^griff(bau|leer)$/.test(m.t.basis)) return text;
+        return text.replace(/^griff: (.*)$/gm, function (zeile, q) {
+            if (!/(^|&)i=(gitarre|hals)(&|$)/.test(q)) return zeile;
+            var hals = /i=hals/.test(q), n = +m.bu, l = ((/(?:^|&)t=([^&]*)/.exec(q) || ["", ""])[1]).split(",").filter(Boolean), bund = function (p) { return +p.split("-")[1]; };
+            var ab = +(/(?:^|&)ab=(\d+)/.exec(q) || [0, 0])[1] || (hals ? 1 : B.bereich(l.map(bund)).ab);
+            if (hals) {
+                var da = l.map(function (p) { return p.split("-").slice(0, 2).join("-"); });
+                if (n > 15) l.slice().forEach(function (p) { var x = p.split("-"), neu = +x[1] + 12; if (neu > 15 && neu <= n && da.indexOf(x[0] + "-" + neu) < 0) { x[1] = neu; l.push(x.join("-")); } });
+                l = l.filter(function (p) { return bund(p) <= n; });
+            } else { if (n >= 12) ab = 1; n = Math.max(n, Math.max.apply(null, l.map(bund).concat(0)) - ab + 1); }
+            var rest = q.split("&").filter(function (x) { return x && !/^(i|ab|buende|t)=/.test(x); });
+            return "griff: " + ["i=" + (n >= 15 ? "hals" : "gitarre"), "ab=" + ab, "buende=" + n].concat(rest, "t=" + l.join(",")).join("&");
+        });
+    }
     function quelleVon(m, holen) {   // Text in der Schreibweise von blatt.js
         var t = m.t;
         if (t.datei) return holen(t.datei).then(function (text) { return t.ausDatei(text, m.w); });
-        if (t.quelle) return t.quelle(m.w, m);
+        if (t.quelle) return buendeSetzen(t.quelle(m.w, m), m);
         var q = angaben(m);
-        return (q.get("kadenz") ? K : q.get("lesen") ? L : F).quelle(q);
+        return buendeSetzen((q.get("kadenz") ? K : q.get("lesen") ? L : F).quelle(q), m);
+    }
+
+    function hatGriff(m) {   // zeigt das Modul Griffbilder?
+        if (m.t.datei) return false; try { return /^griff:/m.test(quelleVon(m)); } catch (e) { return false; }
     }
 
     // ---------- Anordnen: Bildgrösse nach Art des Bildes statt nach dem ganzen Blatt ----------
-    var FAKTOR = { k: 0.8, m: 1, g: 1.25 }, SEITE = 703, HALB = 338;   // nutzbare Breite in Pixeln (186 mm), halbe Breite
+    var FAKTOR = { sk: 0.65, k: 0.8, m: 1, g: 1.25, sg: 1.6 }, SEITE = 703, HALB = 338;   // nutzbare Breite in Pixeln (186 mm), halbe Breite
     function breite(m) { return Math.floor((m.halb ? HALB : SEITE) / FAKTOR[m.gr]) - 14; }   // Notenzeile über die ganze Breite
     function spaltenFuer(bild, m, quelle) {
-        var zeile = bild.split("\n")[0], b = +(/breite=(\d+)/.exec(bild) || [0, 0])[1], i = { k: 0, m: 1, g: 2 }[m.gr], n;
+        var zeile = bild.split("\n")[0], b = +(/breite=(\d+)/.exec(bild) || [0, 0])[1], i = { sk: 0, k: 1, m: 2, g: 3, sg: 4 }[m.gr], n;
+        if (m.pz && /^griff:/.test(zeile)) return +m.pz;
         if (/^noten:/.test(zeile)) return Math.max(1, Math.min(6, Math.floor(((m.halb ? HALB : SEITE) + 14) / ((b + 12) * FAKTOR[m.gr] + 14))));
-        if (/i=hals/.test(zeile)) n = [2, 1, 1][i];
-        else if (/buende=(1[0-9])/.test(zeile)) n = [2, 1, 1][i];
-        else if (!b) n = [6, 4, 3][i];
-        else n = (b <= 200 ? [5, 4, 3] : b <= 330 ? [3, 2, 1] : b <= 420 ? [2, 2, 1] : [1, 1, 1])[i];
+        if (/i=hals/.test(zeile)) n = [3, 2, 1, 1, 1][i];
+        else if (/buende=(1[0-9])/.test(zeile)) n = m.bu && !/buende=1[3-9]/.test(zeile) ? [4, 3, 2, 1, 1][i] : [3, 2, 1, 1, 1][i];
+        else if (m.bu && /buende=[6-9]/.test(zeile)) n = b > 330 ? [2, 1, 1, 1, 1][i] : [5, 4, 3, 2, 1][i];
+        else if (!b) n = [8, 6, 4, 3, 2][i];
+        else n = (b <= 200 ? [6, 5, 4, 3, 2] : b <= 330 ? [4, 3, 2, 1, 1] : b <= 420 ? [3, 2, 2, 1, 1] : [2, 1, 1, 1, 1])[i];
         // Dreier- und Zweiergruppen (Umkehrungen, Dur neben Moll) nicht auseinanderreissen
         if (quelle === 3 && n > 3) n = n >= 6 ? 6 : 3;
-        if (quelle === 2 && n > 2) n = n >= 6 ? 6 : 4;
+        if (quelle === 2 && n > 2) n = n >= 8 ? 8 : n >= 6 ? 6 : 4;
         return m.halb ? Math.max(1, Math.round(n / 2)) : n;
     }
     function anordnen(text, m) {
@@ -681,7 +717,7 @@ var BAU = (function () {
         });
     }
     return { KATEGORIEN: KATEGORIEN, MODULE: MODULE.filter(function (t) { return !t.versteckt; }), ALLE: MODULE, modul: modul, finden: finden, vorwahl: vorwahl, lesen: lesen, schreiben: schreiben, geaendert: geaendert, quelleVon: quelleVon, ireal: ireal, angaben: angaben,
-             alsGriffbild: alsGriffbild, alsTab: alsTab, SM: SM, ZM: ZM, griffeLesen: griffeLesen, griffeText: griffeText, akkordPunkte: akkordPunkte,
+             alsGriffbild: alsGriffbild, alsTab: alsTab, hatGriff: hatGriff, SM: SM, ZM: ZM, griffeLesen: griffeLesen, griffeText: griffeText, akkordPunkte: akkordPunkte,
              blattLesen: blattLesen, blattSchreiben: blattSchreiben, quelle: quelle, riffLesen: riffLesen, riffText: riffText, riffTakte: riffTakte, MIDI: MIDI };
 })();
 

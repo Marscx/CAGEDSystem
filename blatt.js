@@ -121,7 +121,7 @@
             switch (b.art) {
                 case "modul":   // Baukasten: eigener Bereich, zwei halbe nebeneinander
                     var teil = document.createElement("section"), letzter = blatt.lastElementChild;
-                    teil.className = "modul " + b.breit; teil.dataset.modul = b.wert; faktor = +b.faktor || 1; reihe = null; spalten = 1;
+                    teil.className = "modul " + b.breit; teil.dataset.modul = b.wert; faktor = +b.faktor || 1; teil.style.setProperty("--faktor", faktor); reihe = null; spalten = 1;
                     if (b.titel) teil.innerHTML = "<h2>" + esc(b.titel) + "</h2>";
                     if (b.breit === "halb") {
                         if (!letzter.classList.contains("paar") || letzter.children.length > 1) { letzter = document.createElement("div"); letzter.className = "paar"; blatt.appendChild(letzter); }
@@ -131,7 +131,7 @@
                 case "namenzeile":
                     anhaengen('<p class="namenzeile"><span>Name</span><span>Datum</span></p>'); break;
                 case "spalten":
-                    spalten = Math.max(1, Math.min(6, +b.wert || 1)); reihe = null; break;
+                    spalten = Math.max(1, Math.min(8, +b.wert || 1)); reihe = null; break;
                 case "text":
                     reihe = null;
                     anhaengen('<p class="text">' + esc(b.wert).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>") + "</p>"); break;

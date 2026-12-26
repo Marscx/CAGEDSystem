@@ -45,6 +45,7 @@ Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten
 
 `baukasten.html`: Module suchen oder filtern, einzeln einstellen, ordnen und als ein Blatt drucken. Kein fester Lehrgang, die Stufe ist nur ein Filter.
 - `module.js`: die Module. `GRUND` = frei einstellbare Module (Akkorde, Kadenz, Schlagmuster, Zupfmuster, Akkordfolge, Töne einer Lage, TAB, Griffbild …), `VORLAGEN` = Ausgangspunkte davon mit anderen Startwerten, dazu Themen aus `stufen.js` mit allen Tonarten. Schlagwörter stehen in `SCHLAGWORT`.
+- Für alle Griffbilder eines Moduls: `bu` = Bünde (4 bis 22, ab 15 das ganze Griffbrett), `pz` = Bilder pro Zeile. Grösse `gr` = sk, k, m, g, sg in jedem Modul. Im Schlagmuster steht `-` für Halten und `0` für Pause.
 - `bausteine.js`: das Handwerk darunter: Akkordnamen lesen, Griffe finden, transponieren, Takte füllen, Haltebögen, Notenzeilen.
 - `tabeingabe.js`: TAB antippen, die Noten entstehen daraus. `mustereingabe.js`: Schlagmuster, Zupfmuster und Griffbilder antippen. `baukasten.js`/`baukasten.css`: Bedienung und Aussehen.
 - Das Blatt zeichnet `blatt.js`. Der ganze Inhalt steht im Link hinter dem `#` (`blatt.html#bau=1&titel=…&m=…`) und gelangt so nicht auf den Server. `eine=1` verkleinert auf eine Seite.

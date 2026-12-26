@@ -158,9 +158,10 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .namenzeile span::after { content: ""; flex: 1; border-bottom: 1px solid #555; }
 .modul { display: flow-root; margin-bottom: 5mm; }   /* Abstände nur zwischen den Teilen: gleich am Bildschirm und im Druck */
 .modul h2 { margin: 0 0 2.5mm; font: 600 15px/1.25 "Avenir Next", "Helvetica Neue", Arial, sans-serif; break-after: avoid; }
-.modul .text { margin: 0; }
+.modul .text { margin: 0; font-size: calc(15px * var(--faktor, 1)); }
 .modul .text + .text { margin-top: 2mm; }
 .modul .linien { break-inside: avoid; }
+.modul .linien span { height: calc(11mm * var(--faktor, 1)); }
 .modul .reihe { align-items: start; gap: 4mm 6mm; margin: 0; break-inside: avoid; }
 .modul .reihe.nur-noten { justify-content: flex-start; gap: 3mm; margin: 0; }
 .modul .reihe.nur-noten .bild { width: auto; }   /* gleich gross, auch wenn die letzte Reihe nicht voll ist */

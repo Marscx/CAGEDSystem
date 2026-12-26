@@ -175,7 +175,7 @@
         });
         // Module mit Feldern, die voneinander abhängen: nach einer Wahl alle Felder neu zeigen (gleicher Knopf bleibt angewählt)
         var frisch = function () {
-            if (!t.frei) return; var li = box.parentNode, f = [].slice.call(li.querySelectorAll("button,select,input")), i = f.indexOf(document.activeElement);
+            var li = box.parentNode, f = [].slice.call(li.querySelectorAll("button,select,input")), i = f.indexOf(document.activeElement);
             box.replaceWith(felderZeigen(m)); if (i >= 0) { var g = li.querySelectorAll("button,select,input")[i]; if (g) g.focus({ preventScroll: true }); }
         };
         var setze = function (f, wert) { var alt = { takt: m.w.takt, unter: m.w.unter, takte: m.w.takte }; m.w[f.id] = wert; BAU.geaendert(m, f.id, alt); };
@@ -226,7 +226,14 @@
                 neu(); frisch(); if (m.eingabe) m.eingabe.zeichnen();
             });
         });
-        if (!/^(text|linien)$/.test(t.id)) gruppe("Grösse", [["k", "Klein"], ["m", "Mittel"], ["g", "Gross"]], function (x) { return m.gr === x; }, function (x) { m.gr = x; neu(true); });
+        if (BAU.hatGriff(m)) {   // gilt für alle Griffbilder des Moduls
+            if (!/^griff(bau|leer)$/.test(t.basis)) {
+                var gb = gruppe("Bünde der Griffbilder", [["", "Automatisch"], ["4", "4"], ["5", "5"], ["6", "6"], ["7", "7"], ["8", "8"], ["10", "10"], ["12", "12"], ["15", "Ganzes Griffbrett (15)"], ["22", "Ganzes Griffbrett (22)"]], function (x) { return m.bu === x; }, function (x) { m.bu = x; neu(); });
+                var gh = document.createElement("p"); gh.className = "hinweis"; gh.textContent = "Braucht ein Griff mehr Bünde, zeigt das Bild so viele wie nötig."; gb.appendChild(gh);
+            }
+            gruppe("Griffbilder pro Zeile", [["", "Automatisch"]].concat("12345678".split("").map(function (x) { return [x, x]; })), function (x) { return m.pz === x; }, function (x) { m.pz = x; neu(true); });
+        }
+        gruppe("Grösse", [["sk", "Sehr klein"], ["k", "Klein"], ["m", "Mittel"], ["g", "Gross"], ["sg", "Sehr gross"]], function (x) { return m.gr === x; }, function (x) { m.gr = x; neu(true); });
         gruppe("Breite", [[false, "Ganz"], [true, "Halb"]], function (x) { return m.halb === x; }, function (x) { m.halb = x; neu(true); });
         var u = document.createElement("fieldset"), ul = document.createElement("label"), ue = document.createElement("input");
         ul.className = "feld"; ul.textContent = "Überschrift"; ul.htmlFor = ue.id = "modul-titel"; ue.type = "text"; ue.value = m.h === "-" ? "" : m.h; ue.placeholder = t.ohneTitel || m.h === "-" ? "keine" : "automatisch";

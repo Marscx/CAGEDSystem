@@ -228,8 +228,8 @@ var BAUSTEIN = (function () {
         }
         return aus;
     }
-    // plaetze: je Takt eine Liste mit null (nicht gespielt) oder dem Eintrag; halten: nicht gespielte Plätze klingen weiter, sonst Pause
-    function fuellen(plaetze, w, halten) {
+    // plaetze: je Takt eine Liste mit dem Eintrag, null (der Schlag davor klingt weiter) oder { pause: true }
+    function fuellen(plaetze, w) {
         var u = unterVon(w), l = UNTER[u], takte = [], letzter = null;   // letzter = zuletzt angeschlagener Eintrag, solange er klingt
         plaetze.forEach(function (takt) {
             var aus = [];
@@ -250,12 +250,11 @@ var BAUSTEIN = (function () {
             var i = 0, n = takt.length;
             while (i < n) {
                 var j = i + 1, e = takt[i];
-                while (j < n && !takt[j]) j++;
-                var klingt = halten && !(e && e.rh && e.rh.stumm);
-                if (e) {
-                    stueck(e, i, klingt ? j : i + 1);
-                    if (!klingt && j > i + 1) stueck(null, i + 1, j);
-                    letzter = klingt ? e : null;
+                while (j < n && (!takt[j] || e && e.pause && takt[j].pause)) j++;
+                if (e && e.pause) { stueck(null, i, j); letzter = null; }
+                else if (e) {
+                    stueck(e, i, j);
+                    letzter = e.rh && e.rh.stumm ? null : e;   // ein gedämpfter Schlag klingt nicht über den Taktstrich
                 } else if (letzter) {   // klingt über den Taktstrich
                     var vor = takte[takte.length - 1]; vor[vor.length - 1].bogen = true;
                     stueck(Object.assign({}, letzter, { weiter: true }), i, j);

@@ -71,14 +71,14 @@ summary { padding: 12px 0; font-size: .95rem; font-weight: 600; cursor: pointer;
 
 /* Zupfmuster */
 .zupf-raster { display: flex; overflow-x: auto; margin: 6px 0 10px; padding-bottom: 6px; }
-.zupf-namen, .zupf-spalte { flex: none; display: grid; grid-template-rows: 18px repeat(7, 34px); }
+.zupf-namen, .zupf-spalte { flex: none; display: grid; grid-template-rows: 18px repeat(8, 34px); }
 .zupf-namen span { display: grid; align-items: center; width: 36px; font-size: .82rem; color: #5a6785; }
 .zupf-gruppe { display: flex; padding-right: 6px; }
 .zupf-gruppe.strich { border-left: 2px solid #0b1220; padding-left: 6px; }
 .zupf-spalte small { text-align: center; font-size: 11px; color: #5a6785; }
 .seite .zupf-spalte button { display: grid; place-items: center; width: 36px; min-width: 36px; min-height: 0; height: 34px; padding: 0; border: 0; border-radius: 0; color: inherit; background: linear-gradient(#8a94ab, #8a94ab) center / 100% 1px no-repeat; }
 .zupf-spalte button[aria-pressed="true"]::after { content: ""; width: 20px; height: 20px; border-radius: 50%; background: #2f5fd0; }
-.seite .zupf-spalte button:last-child { background-image: none; border-top: 1px dashed #c5cddd; }
+.seite .zupf-spalte button:nth-last-child(-n+2) { background-image: none; border-top: 1px dashed #c5cddd; }
 
 /* Griffbild zeichnen */
 .griff-eingabe > * + * { margin-top: 10px; }
