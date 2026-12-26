@@ -120,6 +120,13 @@
 				</div>
 			</div>
 			<p class="hinweis" id="zeige-hinweis"></p>
+			<div id="opt-moll" hidden>
+				<label for="mollcg">Mollakkorde</label>
+				<select id="mollcg">
+					<option value="">nächste Am-, Dm- oder Em-Form</option>
+					<option value="1">auch C- und G-Form</option>
+				</select>
+			</div>
 
 			<label for="noten">Noten</label>
 			<select id="noten">
@@ -216,7 +223,7 @@
 		</ul>
 	</footer>
 	<script src="kadenz-vorlagen.js?v=1"></script>
-	<script src="kadenz.js?v=18"></script>
+	<script src="kadenz.js?v=19"></script>
 	<script src="opendaw.js?v=2"></script>
 	<script>
 	(function () {
@@ -252,6 +259,7 @@
 			$("vorlage-text").textContent = offen ? "Akkorde und Farben wie in deinen Blättern, die Töne in der I. Lage mit Leersaiten." :
 				"Griffbilder genau wie in deinen Blättern, in die gewählte Tonart verschoben.";
 			$("opt-skala").hidden = z === "arpeggio" || z === "akkord";   // dort gibt es keine übrigen Töne
+			$("opt-moll").hidden = z !== "akkord";
 			$("klang").options[0].text = $("art").value ? "wie in der Vorlage" : "wie eingegeben";
 		}
 
@@ -261,14 +269,14 @@
 			$("kadenz").value = q.get("kadenz").split(",").map(function (t) { return t.split(":")[0]; }).join(" ");
 			q.get("kadenz").split(",").forEach(function (t, i) { var p = t.split(":"); if (p[1]) farbenAusLink[i] = [p[1], p[2] || p[1]]; });
 		}
-		["ton", "namen", "skala", "titel", "zeige", "klang", "noten"].forEach(function (k) { if (q.get(k) !== null) $(k).value = q.get(k); });
+		["ton", "namen", "skala", "titel", "zeige", "klang", "noten", "mollcg"].forEach(function (k) { if (q.get(k) !== null) $(k).value = q.get(k); });
 		if (q.get("vorlage")) $("art").value = q.get("vorlage");
 		$("verm").checked = q.get("verm") === "1";
 		formen();
 		if (q.get("form")) $("form-wahl").value = q.get("vorlage") || q.get("form") === "lage1" ? q.get("form") : q.get("form").toUpperCase();
 		if (q.get("pfeile") !== null) $("pfeile").value = q.get("pfeile");
 		if (!$("ton").value) $("ton").value = "C";
-		["zeige", "klang", "noten"].forEach(function (k) { if ($(k).selectedIndex < 0) $(k).value = ""; });
+		["zeige", "klang", "noten", "mollcg"].forEach(function (k) { if ($(k).selectedIndex < 0) $(k).value = ""; });
 		zeigen();
 
 		function farbwahl(wert) {
@@ -329,6 +337,7 @@
 			if ($("namen").value !== "de") p.set("namen", $("namen").value);
 			if ($("zeige").value) p.set("zeige", $("zeige").value);
 			if ($("klang").value) p.set("klang", $("klang").value);
+			if ($("mollcg").value && !$("opt-moll").hidden) p.set("mollcg", "1");
 			if ($("noten").value) p.set("noten", $("noten").value);
 			if ($("skala").value !== "zahl" && !$("opt-skala").hidden) p.set("skala", $("skala").value);
 			if ($("pfeile").value !== "auto") p.set("pfeile", $("pfeile").value);

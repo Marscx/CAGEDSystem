@@ -21,6 +21,7 @@
 //            klang=3 alle Akkorde als Dreiklänge, klang=4 als Vierklänge (Standard: wie eingegeben bzw. wie in der Vorlage)
 // form=lage1: I. Lage mit Leersaiten (Bund 0–4) statt einer CAGED-Form, für eigene Stufen und Vorlagen. Bei zeige=akkord
 //            die offenen Griffe aus Marcs Akkordtabellen; wo es keinen gibt, der passendste verschiebbare Griff.
+// mollcg=1: Mollakkorde (m, m7) bei zeige=akkord auch in der C- und G-Form. Standard: die nächste Am-, Dm- oder Em-Form
 // Gemeinsam: ton=F (Dur-Tonart, deutsch oder international), namen=de|en, skala=zahl|leer|aus,
 //            pfeile=klammer 1-2, bogen 2-3 (Standard bei drei Akkorden), titel=…
 
@@ -287,12 +288,12 @@ var KADENZ = (function () {
         });
         return erg;
     }
-    function griffFuer(a, k, lage) {
+    function griffFuer(a, k, lage, mollCG) {
         var offen = lage === LAGE1 && offenerGriff(a, k);
         if (offen) return offen;
         var wurzel = mod(hoehe(k) + a.grund), art = a.art === "" ? "dur" : a.art, best = null;
         ["E", "A", "D", "C", "G"].forEach(function (form, rang) {
-            var text = BARRE[form][art] || MEHR[form][art]; if (!text) return;
+            var text = BARRE[form][art] || MEHR[form][art]; if (!text || /^m7?$/.test(art) && /[CG]/.test(form) && !mollCG) return;
             var g = BARRE[form].g, stumm = [], pk = [];
             text.split(" ").forEach(function (w) { if (w.charAt(0) === "x") stumm.push(+w.slice(1)); else { var z = w.split("-"); pk.push({ s: +z[0], f: +z[1] }); } });
             var feld = pk.filter(function (p) { return p.s === g; })[0].f, d0 = mod(wurzel - OFFEN[g - 1]) - feld;
@@ -308,8 +309,8 @@ var KADENZ = (function () {
         return best;
     }
     // Griffe aller Akkorde im gleichen Bund-Ausschnitt, damit man die Wege von Akkord zu Akkord sieht
-    function griffbilder(liste, k, lage) {
-        var griffe = liste.map(function (a) { return griffFuer(a, k, lage); });
+    function griffbilder(liste, k, lage, mollCG) {
+        var griffe = liste.map(function (a) { return griffFuer(a, k, lage, mollCG); });
         var spanne = function (gr) {
             var b = []; gr.forEach(function (g) { g.punkte.forEach(function (p) { if (p.b > 0) b.push(p.b); }); });
             var tief = Math.min.apply(null, b), hoch = Math.max.apply(null, b), ab = hoch <= 5 ? 1 : tief;
@@ -435,7 +436,7 @@ var KADENZ = (function () {
             var va = vx.map(function (x) { return x.akkord; });
             if (va.some(function (a) { return a.vorher; })) vn = vn.replace(/ .*$/, " " + stufen(va));
             z = kopf(vn + wo + " (" + (offen ? "I. Lage" : form + "-Form") + ")" + zusatz, 3);
-            var vg = zeige === "akkord" ? griffbilder(va, k, offen ? LAGE1 : lageVon(lesen(vl.bilder[0].punkte), k)) : null;
+            var vg = zeige === "akkord" ? griffbilder(va, k, offen ? LAGE1 : lageVon(lesen(vl.bilder[0].punkte), k), q.get("mollcg") === "1") : null;
             vx.forEach(function (x, i) {
                 var a = x.akkord, b = x.bild, be = beschriftung(a, k, sprache);
                 var nr = a.eingabe.replace(/^(\d)7$/, "$1⁷");
@@ -458,7 +459,7 @@ var KADENZ = (function () {
         var liste = akkordListe(q);
         var formF = FORMEN_FREI.indexOf((q.get("form") || "A").toUpperCase()) >= 0 ? (q.get("form") || "A").toUpperCase() : "A";
         z = kopf("Kadenz " + stufen(liste) + " in " + name(k, sprache) + "-Dur (" + (offen ? "I. Lage" : formF + "-Form") + ")" + zusatz, liste.length);
-        var gb = zeige === "akkord" && liste.length ? griffbilder(liste, k, offen ? LAGE1 : lageVon(muster(formF), k)) : null;
+        var gb = zeige === "akkord" && liste.length ? griffbilder(liste, k, offen ? LAGE1 : lageVon(muster(formF), k), q.get("mollcg") === "1") : null;
         liste.forEach(function (a, i) {
             var b = beschriftung(a, k, sprache), modus = ohneModus && MODI.indexOf(b.modus) >= 0 ? "" : b.modus;
             z.push("griff: " + restFarben(gb ? gb[i] : offen ? offeneLage(a, k, skala, zeige) : frei(a, k, formF, skala, zeige), a, k, zeige, weg));
