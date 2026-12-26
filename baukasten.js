@@ -121,7 +121,7 @@
             var b = knopf("", null, function () { dazu(t); });
             b.innerHTML = "<b></b><small></small><span class=\"plus\" aria-hidden=\"true\"></span>";
             b.querySelector("b").textContent = t.titel;
-            b.querySelector("small").textContent = t.eigen ? t.kann : t.tags.inhalt.concat(t.tags.technik, t.tags.stil).join(" · ") + " · Niveau " + t.stufe;
+            b.querySelector("small").textContent = t.eigen ? t.kann : (t.basis !== t.id ? ["Vorlage"] : []).concat(t.tags.inhalt, t.tags.technik, t.tags.stil).join(" · ") + " · Niveau " + t.stufe;
             b.querySelector(".plus").textContent = n ? n + " ✓" : "+"; if (n) b.className = "drauf";
             b.setAttribute("aria-label", t.titel + " aufs Blatt legen" + (n ? ", schon " + n + "-mal drauf" : ""));
             li.appendChild(b); return li;
@@ -131,7 +131,7 @@
         var m = BAU.vorwahl(t, $("suche").value); m.farben = [];
         if (t.neu) m.w.z = Math.floor(Math.random() * 9999) + 1;
         blatt.module.push(m); offen = m; geaendert();
-        if (t.eigen && t.id !== "seite") oeffnen(blatt.module.length - 1); else listeZeigen();   // Eingabe nötig: gleich öffnen
+        if (t.id !== "seite") oeffnen(blatt.module.length - 1); else listeZeigen();   // gleich anpassen
     }
     $("suche").addEventListener("input", listeZeigen);
 
@@ -171,9 +171,25 @@
         }
         if (t.darstellung) gruppe("Zeigen als", [["griff", "Griffbild"], ["tab", "TAB"], ["noten", "Noten"]].slice(t.ohneGriff ? 1 : 0), function (x) { return STUFEN.teileVon(m.w.noten)[x]; }, function (x) {
             var teile = STUFEN.teileVon(m.w.noten); teile[x] = !teile[x];
-            var art = STUFEN.artVon(teile.griff, teile.noten, teile.tab); if (art !== undefined) { var g = STUFEN.teileVon(m.w.noten).griff === teile.griff; m.w.noten = art; neu(g); }   // etwas muss sichtbar bleiben
+            var art = STUFEN.artVon(teile.griff, teile.noten, teile.tab); if (art !== undefined && !(t.ohneGriff && !teile.noten && !teile.tab)) { var g = STUFEN.teileVon(m.w.noten).griff === teile.griff; m.w.noten = art; neu(g); frisch(); }   // etwas muss sichtbar bleiben
         });
+        // Module mit Feldern, die voneinander abhängen: nach einer Wahl alle Felder neu zeigen (gleicher Knopf bleibt angewählt)
+        var frisch = function () {
+            if (!t.frei) return; var li = box.parentNode, f = [].slice.call(li.querySelectorAll("button,select,input")), i = f.indexOf(document.activeElement);
+            box.replaceWith(felderZeigen(m)); if (i >= 0) { var g = li.querySelectorAll("button,select,input")[i]; if (g) g.focus({ preventScroll: true }); }
+        };
+        var setze = function (f, wert) { var alt = { takt: m.w.takt, unter: m.w.unter, takte: m.w.takte }; m.w[f.id] = wert; BAU.geaendert(m, f.id, alt); };
         t.felder.forEach(function (f) {
+            if (f.wenn && !f.wenn(m.w)) return;
+            if (f.ausgang) {   // fertiges Muster einsetzen, danach frei änderbar
+                var fa = document.createElement("fieldset"), aa = document.createElement("label"), sa = document.createElement("select"); aa.className = "feld"; aa.textContent = f.name; sa.id = aa.htmlFor = "ausgang";
+                sa.add(new Option("Muster einsetzen …", "")); f.ausgang.forEach(function (x, i) { sa.add(new Option(x[0], i)); });
+                sa.addEventListener("change", function () { if (sa.value === "") return; Object.assign(m.w, f.ausgang[+sa.value][1]); neu(); frisch(); }); fa.append(aa, sa); box.appendChild(fa); return;
+            }
+            if (MUSTER[f.eingabe]) {
+                var fm = document.createElement("fieldset"), lm = document.createElement("legend"); lm.textContent = f.name; fm.appendChild(lm); box.appendChild(fm);
+                MUSTER[f.eingabe](fm, { w: m.w, aendern: function () { neu(); } }); return;
+            }
             if (f.eingabe === "tab") {
                 var ed = document.createElement("fieldset"); box.appendChild(ed);
                 m.eingabe = null; setTimeout(function () { m.eingabe = TABEINGABE.starten(ed, { text: m.w.t, takt: function () { return m.w.takt; }, aendern: function (x) { m.w.t = x; geaendert(); } }); }); return;
@@ -183,21 +199,31 @@
                 lab.className = "feld"; lab.textContent = f.name; e.value = m.w[f.id]; if (f.eingabe === "zeile") e.type = "text";
                 e.id = lab.htmlFor = "eingabe-" + f.id; e.autocapitalize = f.eingabe === "text" ? "sentences" : "off"; e.spellcheck = f.eingabe === "text"; h.className = "hinweis"; h.textContent = f.hilfe || "";
                 e.addEventListener("input", function () { m.w[f.id] = e.value; m.farben = []; geaendert(true); });
-                fs.append(lab, e, h); box.appendChild(fs); return;
+                fs.append(lab, e);
+                if (f.eingabe === "akkorde") {   // Akkorde einer Tonart einsetzen, alles transponieren
+                    e.type = "text"; var hilf = document.createElement("div"), st = document.createElement("select"); hilf.className = "knoepfe-wahl oben-abstand";
+                    st.setAttribute("aria-label", "Akkorde einer Tonart einsetzen"); st.add(new Option("Akkorde einer Tonart …", ""));
+                    BAUSTEIN.DUR_NAME.forEach(function (d) { st.add(new Option(d + "-Dur: " + BAUSTEIN.leiterAkkorde(d), d)); }); BAUSTEIN.DUR_NAME.forEach(function (d) { st.add(new Option(d + "-Dur, Vierklänge: " + BAUSTEIN.leiterAkkorde(d, true), d + "7")); });
+                    var setzeListe = function (x) { m.w[f.id] = e.value = x; neu(); };
+                    st.addEventListener("change", function () { if (st.value) setzeListe(t.basis === "power" ? BAUSTEIN.leiterAkkorde(st.value.replace("7", "")).replace(/m(?=\s|$)/g, "").replace(/(\S+)/g, "$15") : BAUSTEIN.leiterAkkorde(st.value.replace("7", ""), /7$/.test(st.value))); st.value = ""; });
+                    var tr = function (n) { return function () { setzeListe(BAUSTEIN.transponieren(e.value, n)); }; };
+                    hilf.append(knopf("½ Ton +", null, tr(1), "Alle Akkorde einen Halbton höher"), knopf("½ Ton −", null, tr(-1), "Alle Akkorde einen Halbton tiefer"), st); fs.append(hilf);
+                }
+                fs.append(h); box.appendChild(fs); return;
             }
             if (f.liste) {   // viele Werte: Auswahlliste statt Knöpfe
                 var fl = document.createElement("fieldset"), la = document.createElement("label"), s = document.createElement("select");
                 la.className = "feld"; la.textContent = f.name; s.id = la.htmlFor = "wahl-" + f.id;
                 f.werte.forEach(function (x) { s.add(new Option(x[1], x[0], false, x[0] === m.w[f.id])); });
-                s.addEventListener("change", function () { m.w[f.id] = s.value; geaendert(); }); fl.append(la, s); box.appendChild(fl); return;
+                s.addEventListener("change", function () { setze(f, s.value); neu(); frisch(); if (m.eingabe) m.eingabe.zeichnen(); }); fl.append(la, s); box.appendChild(fl); return;
             }
-            gruppe(f.name, f.werte, function (x) { return f.viele ? m.w[f.id].indexOf(x) >= 0 : m.w[f.id] === x; }, function (x) {
-                if (!f.viele) m.w[f.id] = x;
+            gruppe(f.name, f.erlaubt ? f.werte.filter(function (x) { return f.erlaubt(m.w, x[0]); }) : f.werte, function (x) { return f.viele ? m.w[f.id].indexOf(x) >= 0 : m.w[f.id] === x; }, function (x) {
+                if (!f.viele) setze(f, x);
                 else {   // Reihenfolge wie in der Liste; mindestens eines bleibt gewählt
                     var an = m.w[f.id].indexOf(x) >= 0, l = f.werte.map(function (y) { return y[0]; }).filter(function (y) { return y === x ? !an : m.w[f.id].indexOf(y) >= 0; });
                     if (l.length) m.w[f.id] = l;
                 }
-                neu(); if (m.eingabe) m.eingabe.zeichnen();
+                neu(); frisch(); if (m.eingabe) m.eingabe.zeichnen();
             });
         });
         if (!/^(text|linien)$/.test(t.id)) gruppe("Grösse", [["k", "Klein"], ["m", "Mittel"], ["g", "Gross"]], function (x) { return m.gr === x; }, function (x) { m.gr = x; neu(true); });
@@ -207,10 +233,17 @@
         ue.addEventListener("input", function () { m.h = ue.value; geaendert(true); }); u.append(ul, ue); box.appendChild(u);
         if (!t.ohneTitel) { var w = document.createElement("div"); w.className = "knoepfe-wahl oben-abstand"; w.appendChild(knopf("Ohne Überschrift", m.h === "-", function () { m.h = m.h === "-" ? "" : "-"; blattZeigen(); geaendert(); })); u.appendChild(w); }
         if (t.neu) { var z = document.createElement("div"); z.className = "knoepfe-wahl oben-abstand"; z.appendChild(knopf("Neue Rhythmen", null, function () { m.w.z = Math.floor(Math.random() * 9999) + 1; geaendert(); })); box.appendChild(z); }
-        if (t.rechner || t.ireal) {
+        if (t.rechner || t.ireal || t.akkordfeld && t.basis !== "power") {
             var i = document.createElement("a"); i.textContent = "In iReal Pro öffnen"; i.href = "#";
             i.addEventListener("click", function (e) { var l = ""; try { l = BAU.ireal(m); } catch (x) { } if (l) i.href = l; else e.preventDefault(); }); box.appendChild(i);
         }
+        // Weg in die ganz freie Bearbeitung
+        var frei = function (text, wandeln) {
+            var d = document.createElement("div"); d.className = "knoepfe-wahl oben-abstand";
+            d.appendChild(knopf(text, null, function () { var k = wandeln(m); if (!k) return; k.farben = []; blatt.module.splice(blatt.module.indexOf(m), 1, k); offen = k; blattZeigen(); geaendert(); })); box.appendChild(d);
+        };
+        if (t.basis === "zupfbau") frei("Als freie TAB weiterbearbeiten", BAU.alsTab);
+        else if (t.basis !== "griffbau" && t.basis !== "griffleer" && t.basis !== "schlagbau" && t.basis !== "form" && (t.griff || t.darstellung && !t.ohneGriff)) frei("Griffbilder frei bearbeiten", BAU.alsGriffbild);
         return box;
     }
     $("titel").addEventListener("input", function () { blatt.titel = this.value; geaendert(true); });

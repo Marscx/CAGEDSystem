@@ -60,6 +60,41 @@ summary { padding: 12px 0; font-size: .95rem; font-weight: 600; cursor: pointer;
 .tab-block { margin-top: 10px; }
 .tab-block .knoepfe-wahl { gap: 6px; }
 .warnung { color: #a3271c; }
+/* Schlagmuster: ein Kästchen je Unterteilung, nach Schlägen gruppiert */
+.schlag-raster { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.schlag-takt { flex-basis: 100%; margin: 4px 0 0; font-size: .82rem; font-weight: 600; color: #5a6785; }
+.schlag-gruppe { display: flex; border: 1px solid #c5cddd; border-radius: 8px; overflow: hidden; }
+.seite .schlag-gruppe button { display: grid; grid-template-rows: 16px 24px 14px; place-items: center; width: 40px; min-width: 40px; min-height: 0; padding: 4px 0; border: 0; border-radius: 0; }
+.schlag-gruppe button + button { border-left: 1px solid #c5cddd !important; }
+.schlag-gruppe small { font-size: 11px; line-height: 1; }
+.schlag-gruppe b { font-size: 20px; line-height: 1; }
+
+/* Zupfmuster */
+.zupf-raster { display: flex; overflow-x: auto; margin: 6px 0 10px; padding-bottom: 6px; }
+.zupf-namen, .zupf-spalte { flex: none; display: grid; grid-template-rows: 18px repeat(7, 34px); }
+.zupf-namen span { display: grid; align-items: center; width: 36px; font-size: .82rem; color: #5a6785; }
+.zupf-gruppe { display: flex; padding-right: 6px; }
+.zupf-gruppe.strich { border-left: 2px solid #0b1220; padding-left: 6px; }
+.zupf-spalte small { text-align: center; font-size: 11px; color: #5a6785; }
+.seite .zupf-spalte button { display: grid; place-items: center; width: 36px; min-width: 36px; min-height: 0; height: 34px; padding: 0; border: 0; border-radius: 0; color: inherit; background: linear-gradient(#8a94ab, #8a94ab) center / 100% 1px no-repeat; }
+.zupf-spalte button[aria-pressed="true"]::after { content: ""; width: 20px; height: 20px; border-radius: 50%; background: #2f5fd0; }
+.seite .zupf-spalte button:last-child { background-image: none; border-top: 1px dashed #c5cddd; }
+
+/* Griffbild zeichnen */
+.griff-eingabe > * + * { margin-top: 10px; }
+.griff-zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.eingabe input.griff-text { width: 76px; min-height: 40px; padding: 6px 10px; }
+.griff-brett { display: grid; overflow-x: auto; padding: 4px 0; }
+.griff-brett span { display: grid; place-items: center; font-size: .8rem; color: #5a6785; }
+.seite .griff-brett button { display: grid; place-items: center; min-width: 0; min-height: 0; height: 34px; padding: 0; border: 0; border-right: 1px solid #8a94ab; border-radius: 0; background: linear-gradient(#8a94ab, #8a94ab) center / 100% 1px no-repeat; }
+.seite .griff-brett button.leer { background: none; }
+.griff-brett.sattel button.leer { border-right: 4px solid #0b1220; }
+.punkt { display: inline-grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; border: 1px solid #0b1220; background: #2f6fde; color: #fff; font-size: 11px; font-style: normal; font-weight: 700; }
+.knoepfe-wahl .punkt { width: 16px; height: 16px; margin-right: 6px; }
+.punkt.ring { border-width: 3px; }
+.punkt.penta { background: #9fd0f7; color: #0b1220; } .punkt.gleit { background: #3fae6a; } .punkt.leit { background: #d9483b; } .punkt.gelb { background: #f2c230; color: #0b1220; } .punkt.hellrot { background: #f5b5ae; color: #0b1220; } .punkt.hellgruen { background: #b5e0c5; color: #0b1220; }
+.punkt.weiss, .punkt.o { background: #fff; color: #0b1220; }
+.module-felder select { max-width: 100%; }
 @media (max-width: 760px) {
 	.baukasten { grid-template-columns: minmax(0, 1fr); }
 	.ansicht { position: static; }

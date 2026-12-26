@@ -44,8 +44,9 @@ Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten
 ### Arbeitsblatt-Baukasten (Testversion)
 
 `baukasten.html`: Module suchen oder filtern, einzeln einstellen, ordnen und als ein Blatt drucken. Kein fester Lehrgang, die Stufe ist nur ein Filter.
-- `module.js`: die 43 Module. 35 kommen aus `stufen.js`, dazu eigene Akkorde, eigene Kadenz, eigene TAB, Text und leere Vorlagen. Schlagwörter stehen in `SCHLAGWORT` (Inhalt, Tätigkeit, Technik, Stil, Suchwörter).
-- `tabeingabe.js`: TAB antippen, die Noten entstehen daraus. `baukasten.js`/`baukasten.css`: Bedienung und Aussehen.
+- `module.js`: die Module. `GRUND` = frei einstellbare Module (Akkorde, Kadenz, Schlagmuster, Zupfmuster, Akkordfolge, Töne einer Lage, TAB, Griffbild …), `VORLAGEN` = Ausgangspunkte davon mit anderen Startwerten, dazu Themen aus `stufen.js` mit allen Tonarten. Schlagwörter stehen in `SCHLAGWORT`.
+- `bausteine.js`: das Handwerk darunter: Akkordnamen lesen, Griffe finden, transponieren, Takte füllen, Haltebögen, Notenzeilen.
+- `tabeingabe.js`: TAB antippen, die Noten entstehen daraus. `mustereingabe.js`: Schlagmuster, Zupfmuster und Griffbilder antippen. `baukasten.js`/`baukasten.css`: Bedienung und Aussehen.
 - Das Blatt zeichnet `blatt.js`. Der ganze Inhalt steht im Link hinter dem `#` (`blatt.html#bau=1&titel=…&m=…`) und gelangt so nicht auf den Server. `eine=1` verkleinert auf eine Seite.
 - Vorlagen und der letzte Entwurf liegen nur im Browser des Geräts (localStorage). Zum Weitergeben den Link kopieren.
 

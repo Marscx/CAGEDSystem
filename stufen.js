@@ -80,7 +80,9 @@ var STUFEN = (function () {
         em: { name: "Em-/G-Form", g: 6, p: [[0, 3], [0, 2], [0, 2], [0, 2], [0, 3], [0, 3]] },
         am: { name: "Am-/C-Form", g: 5, p: [[0, 3], [0, 3], [0, 2], [0, 2], [1, 3], [0, 3]] }
     };
-    var PENTA_TON = { Am: ["Am / C-Dur", 9], Em: ["Em / G-Dur", 4], Dm: ["Dm / F-Dur", 2], Hm: ["Hm / D-Dur", 11] };
+    var PENTA_TON = { Am: ["Am / C-Dur", 9], Em: ["Em / G-Dur", 4], Dm: ["Dm / F-Dur", 2], Hm: ["Hm / D-Dur", 11],
+        Fism: ["Fism / A-Dur", 6], Cism: ["Cism / E-Dur", 1], Gism: ["Gism / H-Dur", 8], Dism: ["Dism / Fis-Dur", 3], Gm: ["Gm / B-Dur", 7, true], Cm: ["Cm / Es-Dur", 0, true], Fm: ["Fm / As-Dur", 5, true], Bm: ["Bm / Des-Dur", 10, true] };   // true: mit b geschrieben
+    var PENTA_WAHL = ["Am", "Em", "Dm", "Hm"];
     var ZAHL_MOLL = { 0: "1", 3: "b3", 5: "4", 7: "5", 10: "b7" }, ZAHL_DUR = { 3: "1", 5: "2", 7: "3", 10: "5", 0: "6" };   // ab dem Moll-Grundton
     // geschlossene Zupfmuster: ZMR zupfen gleichzeitig (gleicher Ablauf wie Sm 2 und Sm 3 der Schlagmustertabelle)
     var MUSTER2 = {
@@ -226,7 +228,7 @@ var STUFEN = (function () {
 
     // ---------- Stufe 3: Formen auf dem ganzen Griffbrett ----------
     // Grundtöne: Halbton und Buchstabe (0 = c)
-    var WURZEL = { C: [0, 0], D: [2, 1], E: [4, 2], F: [5, 3], Fis: [6, 3], G: [7, 4], A: [9, 5], B: [10, 6], H: [11, 6] };
+    var WURZEL = { C: [0, 0], Cis: [1, 0], Des: [1, 1], D: [2, 1], Dis: [3, 1], Es: [3, 2], E: [4, 2], F: [5, 3], Fis: [6, 3], Ges: [6, 4], G: [7, 4], Gis: [8, 4], As: [8, 5], A: [9, 5], B: [10, 6], H: [11, 6] };
     var PC_NAME = ["C", "Des", "D", "Es", "E", "F", "Ges", "G", "As", "A", "B", "H"];
     var GRAD = { "1": 0, "2": 1, "b3": 2, "3": 2, "4": 3, "b5": 4, "5": 4, "#5": 4, "b6": 5, "6": 5, "b7": 6, "7": 6 };   // Buchstabe über dem Grundton
     // Halbtöne über dem Grundton → Zahl
@@ -235,11 +237,15 @@ var STUFEN = (function () {
     var MOLLFORM = { C: "Am", A: "Gm", G: "Em", E: "Dm", D: "Cm" };          // dieselben Töne: Form der Dur-Parallele → Moll-Form
     var DOMFORM = { C: "E", A: "D", G: "C", E: "A", D: "G" };                // Form des Dominantakkords → Form der Tonart (G7 als E-Form liegt in C-Dur, A-Form)
     var FORMEN5 = ["C", "A", "G", "E", "D"];
-    var TONPAAR = { C: ["C-Dur / Am", 0, "C", "A", "Am"], G: ["G-Dur / Em", 7, "G", "E", "Em"], D: ["D-Dur / Hm", 2, "D", "H", "Hm"], A: ["A-Dur / Fism", 9, "A", "Fis", "Fism"], F: ["F-Dur / Dm", 5, "F", "D", "Dm"] };
+    var TONPAAR = { C: ["C-Dur / Am", 0, "C", "A", "Am"], G: ["G-Dur / Em", 7, "G", "E", "Em"], D: ["D-Dur / Hm", 2, "D", "H", "Hm"], A: ["A-Dur / Fism", 9, "A", "Fis", "Fism"], F: ["F-Dur / Dm", 5, "F", "D", "Dm"],
+        E: ["E-Dur / Cism", 4, "E", "Cis", "Cism"], H: ["H-Dur / Gism", 11, "H", "Gis", "Gism"], Fis: ["Fis-Dur / Dism", 6, "Fis", "Dis", "Dism"], B: ["B-Dur / Gm", 10, "B", "G", "Gm"], Es: ["Es-Dur / Cm", 3, "Es", "C", "Cm"], As: ["As-Dur / Fm", 8, "As", "F", "Fm"], Des: ["Des-Dur / Bm", 1, "Des", "B", "Bm"] };
+    var AUSWAHL = ["C", "G", "D", "A", "F"];   // Tonarten auf stufen.html; der Baukasten bietet alle an
     function mod12(x) { return ((x % 12) + 12) % 12; }
     // Tonname mit richtigem Buchstaben, z. B. (63, 2) → eb'
     function geschrieben(midi, st) {
-        var vz = mod12(midi - STAMMTON[st] + 6) - 6, o = Math.floor((midi - vz) / 12) - 1, n = BUCHST.charAt(st), z = vz > 0 ? "#" : vz < 0 ? "b" : "";
+        var vz = mod12(midi - STAMMTON[st] + 6) - 6;
+        if (Math.abs(vz) > 1) { st = (st + (vz > 0 ? 1 : 6)) % 7; vz = mod12(midi - STAMMTON[st] + 6) - 6; }   // statt Doppelkreuz oder Doppel-b der gleiche Ton einfacher geschrieben
+        var o = Math.floor((midi - vz) / 12) - 1, n = BUCHST.charAt(st), z = vz > 0 ? "#" : vz < 0 ? "b" : "";
         return o <= 2 ? n.toUpperCase() + z : n + z + "'".repeat(o - 3);
     }
     // alle Töne der Dur-Tonleiter einer CAGED-Form aus Marcs Fingersatz-System, h = Halbton der Tonart
@@ -384,7 +390,7 @@ var STUFEN = (function () {
     }
     // mehrfach gebrauchte Auswahlen der Stufe 3
     var VIER = ["1maj7", "2m7", "3m7", "4maj7", "57", "6m7", "7m7b5"];
-    var TONFELD = { id: "ton", name: "Tonart", werte: Object.keys(TONPAAR).map(function (k) { return [k, TONPAAR[k][0]]; }) };
+    var TONFELD = { id: "ton", name: "Tonart", werte: AUSWAHL.map(function (k) { return [k, TONPAAR[k][0]]; }) };
     var FORMFELD = { id: "form", name: "Form (Dur / Moll)", viele: true, werte: FORMEN5.map(function (f) { return [f, f + " / " + MOLLFORM[f]]; }) };
     var SICHTFELD = { id: "sicht", name: "Grundton", werte: [["dur", "Dur"], ["moll", "Moll"], ["beide", "beide zum Vergleichen"]] };
     var TEXTFELD = { id: "text", name: "Beschriftung", werte: [["zahl", "Zahlen"], ["ton", "Tonnamen"], ["aus", "nichts"]] };
@@ -489,14 +495,14 @@ var STUFEN = (function () {
           karten: function (w) { return w.wahl.map(function (t) { return { aufgabe: "Spiele diese Tonleiter auf und ab", frage: t + "-Dur", zeige: { wahl: [t] } }; }); } },
         { id: "penta", stufe: 2, name: "Pentatonik", kann: "Die Pentatonik in der Em-/G- und der Am-/C-Form spielen und damit improvisieren", darstellung: true,
           felder: [{ id: "form", name: "Form", viele: true, werte: [["em", "Em-/G-Form"], ["am", "Am-/C-Form"]] },
-                   { id: "ton", name: "Tonart", werte: Object.keys(PENTA_TON).map(function (k) { return [k, PENTA_TON[k][0]]; }) },
+                   { id: "ton", name: "Tonart", werte: PENTA_WAHL.map(function (k) { return [k, PENTA_TON[k][0]]; }) },
                    { id: "sicht", name: "Grundton", werte: [["moll", "Moll (1 b3 4 5 b7)"], ["dur", "Dur (1 2 3 5 6)"]] },
                    { id: "text", name: "Beschriftung", werte: [["zahl", "Zahlen"], ["ton", "Tonnamen"], ["aus", "nichts"]] }],
           quelle: function (w) {
               var t = PENTA_TON[w.ton], name = w.sicht === "dur" ? t[0].split(" / ")[1] : w.ton;
-              return kopf("Pentatonik " + name, w.noten, w.noten === "" ? 2 : 1) + "\n" + w.form.map(function (f) { return pentaBild(f, t[1], w.sicht, w.noten, w.text, PENTA[f].name); }).join("\n");
+              return kopf("Pentatonik " + name, w.noten, w.noten === "" ? 2 : 1) + "\n" + w.form.map(function (f) { return pentaBild(f, t[1], w.sicht, w.noten, w.text, PENTA[f].name, t[2]); }).join("\n");
           },
-          karten: function (w) { var l = []; w.form.forEach(function (f) { Object.keys(PENTA_TON).forEach(function (k) {
+          karten: function (w) { var l = []; w.form.forEach(function (f) { PENTA_WAHL.forEach(function (k) {
               l.push({ aufgabe: "Spiele diese Pentatonik auf und ab", frage: (w.sicht === "dur" ? PENTA_TON[k][0].split(" / ")[1] : k) + " in der " + PENTA[f].name, zeige: { form: [f], ton: k } }); }); }); return l; } },
         { id: "blues", stufe: 2, name: "Blues, 12 Takte", kann: "Über einen 12-taktigen Blues begleiten und improvisieren", darstellung: true, zusatz: "takt",
           felder: [{ id: "ton", name: "Tonart", werte: paare(["A", "E", "G"]) }],
@@ -670,7 +676,7 @@ var STUFEN = (function () {
     }
     function zeichnetSelbst(q) { if (!q.get("thema")) return false; var t = thema(q.get("thema")); return !!(t.quelle || t.datei); }
 
-    return { LISTE: LISTE, THEMEN: THEMEN, thema: thema, werte: werte, adresse: adresse, quelle: quelle, zeichnetSelbst: zeichnetSelbst, artVon: artVon, teileVon: teileVon };
+    return { LISTE: LISTE, THEMEN: THEMEN, TONPAAR: TONPAAR, PENTA_TON: PENTA_TON, WURZEL: WURZEL, thema: thema, werte: werte, adresse: adresse, quelle: quelle, zeichnetSelbst: zeichnetSelbst, artVon: artVon, teileVon: teileVon };
 })();
 
 if (typeof module !== "undefined") module.exports = STUFEN;

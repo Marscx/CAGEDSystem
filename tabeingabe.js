@@ -3,7 +3,7 @@
 // =============================================================================
 // Oben ein Raster: sechs Saiten, je Ton eine Spalte. Stelle antippen, dann Bund antippen.
 // In der leeren Spalte am Schluss entsteht ein neuer Ton, danach geht es von selbst weiter. In einer bestehenden Spalte
-// kommt der Bund dazu (Zusammenklang). Tastatur: Pfeile, Ziffern, Leertaste = Pause, Löschtaste.
+// kommt der Bund dazu (Zusammenklang). Tastatur: Pfeile, Ziffern, Leertaste = Pause, b = Bogen, Löschtaste.
 // Der Text (Schreibweise siehe module.js) ist der ganze Stand; aendern(text) meldet ihn an den Baukasten.
 
 var TABEINGABE = (function () {
@@ -25,6 +25,7 @@ var TABEINGABE = (function () {
         DAUER.forEach(function (d) { knopf(gruppe("dauer"), d[1], function () { dauer = d[0]; if (l[i]) l[i].d = dauer; fertig(); }).dataset.d = d[0]; });
         knopf(gruppe("dauer"), "Punkt", function () { art = art === "." ? "" : "."; artSetzen(); }).dataset.a = ".";
         knopf(gruppe("dauer"), "Triole", function () { art = art === "t" ? "" : "t"; artSetzen(); }).dataset.a = "t";
+        knopf(gruppe("dauer"), "⌒ Bogen", bogen, "Haltebogen zum gleichen Ton, Legatobogen zu einem anderen Ton").dataset.b = 1;
         knopf(gruppe("tun"), "Pause", pause);
         knopf(gruppe("tun"), "Einfügen", function () { l.splice(i, 0, neu()); fertig(); }, "Leere Spalte davor einfügen");
         knopf(gruppe("tun"), "Löschen", loeschen, "Ton löschen");
@@ -41,6 +42,12 @@ var TABEINGABE = (function () {
         function bund(n) {
             if (l[i]) { l[i].toene[saite] = n; fertig(); return; }
             var e = neu(); e.toene[saite] = n; l.push(e); i = l.length; fertig();
+        }
+        function bogen() {   // von hier zur nächsten Note; am Schluss entsteht der gehaltene Ton gleich dazu
+            var k = l[i] ? i : l.length - 1, e = l[k]; if (!e || !Object.keys(e.toene).length) return melden("Setze zuerst einen Ton.");
+            e.bogen = !e.bogen;
+            if (e.bogen && !l[k + 1]) { var n = neu(); Object.assign(n.toene, e.toene); l.push(n); i = l.length; }
+            fertig();
         }
         function pause() { if (l[i]) l[i].toene = {}; else { l.push(neu()); i = l.length; } fertig(); }
         function loeschen() {   // zuerst die Zahl an dieser Stelle, dann die ganze Spalte; in der leeren Spalte der letzte Ton
@@ -74,7 +81,7 @@ var TABEINGABE = (function () {
             z = document.createElement("div"); z.className = "tab-namen"; z.innerHTML = "<span></span>" + SAITEN.map(function (s) { return "<span>" + s + "</span>"; }).join(""); raster.appendChild(z);
             l.concat(null).forEach(function (e, k) {
                 var sp = document.createElement("div"); sp.className = "tab-spalte" + (k === i ? " an" : "") + (beginn[k] ? " strich" : "");
-                var wert = document.createElement("small"); wert.textContent = e ? (e.d === 1 ? "1" : "1/" + e.d) + (e.triole ? "³" : e.punkt ? "." : "") : "neu"; sp.appendChild(wert);
+                var wert = document.createElement("small"); wert.textContent = e ? (e.d === 1 ? "1" : "1/" + e.d) + (e.triole ? "³" : e.punkt ? "." : "") + (e.bogen ? "⌒" : "") : "neu"; sp.appendChild(wert);
                 SAITEN.forEach(function (name, s) {
                     var b = document.createElement("button"), da = e && (s + 1) in e.toene; b.type = "button"; b.tabIndex = -1;
                     b.innerHTML = da ? "<span>" + e.toene[s + 1] + "</span>" : e && !Object.keys(e.toene).length && s === 2 ? "<span>–</span>" : "";
@@ -88,7 +95,7 @@ var TABEINGABE = (function () {
             });
             raster.scrollLeft = x;
             var an = raster.querySelector(".an"); if (an) { if (an.offsetLeft + 80 > raster.scrollLeft + raster.clientWidth) raster.scrollLeft = an.offsetLeft + 80 - raster.clientWidth; else if (an.offsetLeft - 30 < raster.scrollLeft) raster.scrollLeft = an.offsetLeft - 30; }
-            [].forEach.call(gruppe("dauer").children, function (b) { b.setAttribute("aria-pressed", (b.dataset.d ? +b.dataset.d === dauer : b.dataset.a === art) ? "true" : "false"); });
+            [].forEach.call(gruppe("dauer").children, function (b) { b.setAttribute("aria-pressed", (b.dataset.b ? !!(hier() && hier().bogen) : b.dataset.d ? +b.dataset.d === dauer : b.dataset.a === art) ? "true" : "false"); });
             if (!nurText) feld.value = hier() ? hier().text : "";
             warnung.hidden = !falsch.length; warnung.textContent = falsch.length ? "Takt " + falsch.join(", ") + " ist zu lang für " + o.takt() + "." : "";
         }
@@ -105,6 +112,7 @@ var TABEINGABE = (function () {
             else if (e.key === "ArrowDown") { saite = Math.min(6, saite + 1); tippen = ""; zeichnen(); }
             else if (e.key === "Backspace" || e.key === "Delete") loeschen();
             else if (e.key === " " || e.key === "z") pause();
+            else if (e.key === "b") bogen();
             else return;
             e.preventDefault();
         });

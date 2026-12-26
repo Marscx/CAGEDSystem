@@ -7,7 +7,7 @@
 // Schreibweise:
 //   lesen=karten          Rhythmus-Kärtli: je Figur ein Kärtchen mit Silben darüber (zum Ausschneiden)
 //   lesen=rhythmus        Übungszeilen: Takte aus zufälligen Figuren, z=Zahl wählt die Folge (gleiche Zahl = gleiches Blatt)
-//        fig=ta,tate,tagatege,tagate,tatege      Figuren (Liste FIGUREN), zeilen=6, takte=2, silben=1 (Silben darunter)
+//        fig=ta,tate,tagatege,tagate,tatege      Figuren (Liste FIGUREN), zeilen=6, takte=2, schlaege=4 (Taktart 2/4 bis 7/4), silben=1 (Silben darunter)
 //   lesen=woerter         Noten-Wörter: Sätze unter einem Notensystem, Buchstaben = Notennamen
 //        text=Satz|Satz   Sätze (| = neue Zeile), noten=FACE (welche Buchstaben als Noten gelten; B = b', H = h')
 //        aufgabe=schreiben   Buchstaben stehen da, Noten fehlen («Noten Wörteraufgabe»)
@@ -59,7 +59,7 @@ var LESEN = (function () {
         return {
             art: art, fig: fig.length ? fig : STANDARD_FIG.slice(), z: Math.abs(parseInt(q.get("z"), 10) || 1),
             zeilen: Math.max(1, Math.min(10, parseInt(q.get("zeilen"), 10) || 6)), takte: Math.max(1, Math.min(3, parseInt(q.get("takte"), 10) || 2)),
-            silben: q.get("silben") === "1", noten: noten.length ? noten : ["F", "A", "C", "E"], text: text.length ? text : STANDARD_TEXT.slice(),
+            silben: q.get("silben") === "1", schlaege: Math.max(2, Math.min(7, parseInt(q.get("schlaege"), 10) || 4)), noten: noten.length ? noten : ["F", "A", "C", "E"], text: text.length ? text : STANDARD_TEXT.slice(),
             aufgabe: ["schreiben", "lesen", "loesung"].indexOf(q.get("aufgabe")) >= 0 ? q.get("aufgabe") : "schreiben", titel: q.get("titel")
         };
     }
@@ -80,7 +80,7 @@ var LESEN = (function () {
             var takte = [];
             for (var t = 0; t < e.takte; t++) {
                 var schlaege = [];
-                for (var s = 0; s < 4; s++) schlaege.push(e.fig[Math.floor(r() * e.fig.length)]);
+                for (var s = 0; s < e.schlaege; s++) schlaege.push(e.fig[Math.floor(r() * e.fig.length)]);
                 takte.push(schlaege);
             }
             zeilen.push(takte);
@@ -144,7 +144,7 @@ var LESEN = (function () {
                         if (f === "pause") silben.push("–"); else silben = silben.concat(FIGUREN[f].silben.split(","));
                     });
                 });
-                z.push("noten: s=rhythmus&m=4/4&breite=" + Math.min(720, 120 + 300 * e.takte) + "&n=" + n.join(",") +
+                z.push("noten: s=rhythmus&m=" + e.schlaege + "/4&breite=" + Math.min(720, 120 + 75 * e.schlaege * e.takte) + "&n=" + n.join(",") +
                     (e.silben ? "&text=" + silben.join(",") : ""), "  oben: " + (i + 1));
             });
         } else {
