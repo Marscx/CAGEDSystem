@@ -65,7 +65,7 @@
      kadenz && typeof KADENZ !== "undefined" ? Promise.resolve(KADENZ.quelle(q)) : holen("blaetter/" + name + ".txt")).then(function (text) {
         return zeichnen(lesen(text));
     }).then(function () {
-        [].forEach.call(document.querySelectorAll(".formteil.weg .inhalt > :not(.teil-info)"), function (e) { e.hidden = true; });   // auswendig: gezeichnet (Farben zählen alle Bilder), aber nicht gezeigt
+        [].forEach.call(document.querySelectorAll(".formteil.weg .inhalt > :not(.teil-info):not(.riffe)"), function (e) { e.hidden = true; });   // auswendig: gezeichnet (Farben zählen alle Bilder), aber nicht gezeigt
         gleichHoch(); if (bau) aufSeitenBau(); else aufSeiten();
         allePfeile();
         auswahlKnoepfe();
@@ -123,8 +123,12 @@
                 case "teil":   // Formteil eines Stücks: Kästchen links, die folgenden Module rechts davon
                     var ft = document.createElement("section");
                     ft.className = "formteil" + (b.weg ? " weg" : "");
-                    ft.innerHTML = '<div class="marke" data-modul="' + esc(b.wert) + '"><b' + ((b.kurz || "").length > 4 ? ' class="lang"' : "") + '>' + esc(b.kurz || "?") + "</b>" + (b.name ? "<small>" + esc(b.name) + "</small>" : "") + '</div><div class="inhalt">' + (b.info ? '<p class="teil-info">' + esc(b.info) + "</p>" : "") + "</div>";
+                    ft.innerHTML = '<div class="marke" data-modul="' + esc(b.wert) + '"><b' + ((b.kurz || "").length > 4 ? ' class="lang"' : "") + '>' + esc(b.kurz || "?") + "</b>" + (b.name ? "<small>" + esc(b.name) + "</small>" : "") + '</div><div class="inhalt">' + (b.info ? '<p class="teil-info">' + esc(b.info) + "</p>" : "") + (b.riffe ? riffe(b.riffe) : "") + "</div>";
                     blatt.appendChild(ft); wo = ziel = ft.lastElementChild; reihe = null; break;
+                case "riffe":
+                    reihe = null; anhaengen(riffe(b.wert)); break;
+                case "bild":   // Ausschnitt aus dem Speicher dieses Geräts (bilderspeicher.js)
+                    reihe = null; auftraege.push(ausschnitt(ziel, b.wert, faktor)); break;
                 case "teilende":
                     wo = ziel = blatt; reihe = null; break;
                 case "urheber":
@@ -188,6 +192,19 @@
         return Promise.all(auftraege);
 
         function anhaengen(h) { ziel.insertAdjacentHTML("beforeend", h); }
+    }
+
+    function riffe(text) {
+        return '<p class="riffe">' + BAU.verweise(text).map(function (x) { return "<span><b>" + esc(x.name) + "</b>" + (x.mal ? " " + esc(x.mal) + "×" : "") + "</span>"; }).join("") + "</p>";
+    }
+    function ausschnitt(wohin, id, faktor) {
+        var d = document.createElement("div"); d.className = "ausschnitt"; wohin.appendChild(d);
+        var fehlt = function () { d.className = "ausschnitt fehlt"; d.textContent = "Dieser Ausschnitt liegt nur auf dem Gerät, auf dem er gemacht wurde."; };
+        return BILDER.holen(id).then(function (x) {
+            if (!BILDER.gueltig(x)) { fehlt(); return; }
+            var i = new Image(); i.alt = "Ausschnitt aus einem Notenblatt"; d.style.setProperty("--b", Math.round(x.b * faktor) + "px"); d.appendChild(i);
+            return new Promise(function (ja) { i.onload = ja; i.onerror = function () { fehlt(); ja(); }; i.src = x.daten; });
+        }).catch(fehlt);
     }
 
     // ---------- Griffbild: griff.js mit einer Ersatz-Seite ausführen (wie werkzeug/vorschau.js) ----------
@@ -307,6 +324,7 @@
             });
         });
         var verteilen = function () {
+            blatt.style.setProperty("--eine", f);
             gruppen.forEach(function (g) {
                 var n = g.n === 1 ? 1 : Math.floor(g.n / f + 0.05);
                 g.reihen.forEach(function (r, i) {

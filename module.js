@@ -14,7 +14,9 @@
 //   urheber=…        Zeile unter dem Titel ablauf=I V C V C  Reihenfolge der Formteile als kleine Kästchen unter dem Titel
 //   m=thema=teil…    Formteil eines Stücks (art=verse, kurz=V2, name=…, info=…, auswendig=1): Kästchen links, alle Module danach stehen rechts davon,
 //                    bis zum nächsten Formteil. art=ende: ab hier wieder über die ganze Breite
-//   sicht=…          leer = Module auswendiger Teile weglassen (nur das Kästchen bleibt), alles = alles zeigen, geruest = nur Kästchen
+//   m=thema=ausschnitt&bild=…  Ausschnitt aus einem PDF; das Bild selbst liegt nur im Browser (bilderspeicher.js)
+//   m=thema=verweis&auf=Riff 2 16x, Lauf  verweist auf Bausteine mit eigener Überschrift (h=…), mit Anzahl Wiederholungen
+//   sicht=…          leer = Module auswendiger Teile weglassen (Kästchen, Notiz und Namen der Bausteine bleiben), alles = alles zeigen, geruest = nur Kästchen
 //   kasten=kurz|name Kästchen nur mit Abkürzung oder nur mit Namen (sonst beides)
 //   m=…              ein Modul, so oft wie nötig: thema=akkorde&liste=C+G&noten=tab, dazu
 //                    gr=sk|k|m|g|sg (Grösse), bu=4…22 (Bünde der Griffbilder, 15 und 22 = ganzes Griffbrett), pz=1…8 (Griffbilder pro Zeile), halb=1 (halbe Breite), h=… (eigene Überschrift, «-» = keine)
@@ -41,6 +43,12 @@ var BAU = (function () {
         var x = TEILE.filter(function (y) { return y[0] === w.art; })[0], name = w.name.trim() || (w.art === "eigen" ? "" : x[1]);
         return { name: name, kurz: w.kurz.trim() || (w.art === "eigen" && name ? name.charAt(0).toUpperCase() : x[2]) };
     }
+
+    // Verweise: «Riff 2 16x, Lauf» → [{ name: "Riff 2", mal: "16" }, { name: "Lauf", mal: "" }]
+    function verweise(text) {
+        return text.split(",").map(function (x) { var m = /^(.*?)(?:\s+(\d+)\s*[x×])?$/i.exec(x.trim()); return { name: m[1].trim(), mal: m[2] || "" }; }).filter(function (x) { return x.name; });
+    }
+    function verweisText(l) { return l.map(function (x) { return x.name + (x.mal ? " " + x.mal + "x" : ""); }).join(", "); }
 
     // ---------- Schlagwörter ----------
     var KATEGORIEN = [
@@ -104,7 +112,9 @@ var BAU = (function () {
         griffleer: ["Schablonen", "Songs schreiben", "", "", "akkorddiagramm griffbild leer vorlage"],
         linien: ["Schablonen", "Songs schreiben", "", "", "notizen songtext"],
         seite: ["Schablonen", "", "", "", "seitenumbruch"],
-        teil: ["Schablonen", "Songs schreiben", "", "", "stück song form teil abschnitt"]
+        teil: ["Schablonen", "Songs schreiben", "", "", "stück song form teil abschnitt"],
+        ausschnitt: ["Schablonen", "Riffs spielen", "", "", "pdf bild foto import noten zuschnitt stück song"],
+        verweis: ["Schablonen", "Riffs spielen", "", "", "riff wiederholung ablauf stück song"]
     };
 
     // ---------- Felder, die mehrere Module brauchen ----------
@@ -218,7 +228,13 @@ var BAU = (function () {
                    { id: "name", name: "Name", eingabe: "zeile", start: "", hilfe: "Leer = automatisch", wenn: function (w) { return w.art !== "ende"; } },
                    { id: "info", name: "Notiz rechts neben dem Kästchen", eingabe: "zeile", start: "", hilfe: "Zum Beispiel 8 Takte, leise. Bleibt auch im Formgerüst stehen", wenn: function (w) { return w.art !== "ende"; } },
                    { id: "auswendig", name: "Stand", werte: [["0", "am Üben"], ["1", "auswendig"]], wenn: function () { return false; } }],   // Knopf steht in baukasten.js direkt beim Teil
-          quelle: function () { return ""; } }
+          quelle: function () { return ""; } },
+        { id: "ausschnitt", name: "Ausschnitt aus PDF oder Bild", kann: "Zeilen aus Noten oder TAB einrahmen und übernehmen", darstellung: false, ohneTitel: true,
+          felder: [{ id: "bild", name: "Bild", eingabe: "zeile", start: "", wenn: function () { return false; } }],
+          quelle: function (w) { return "bild: " + (/^[a-z0-9]{10}$/.test(w.bild) ? w.bild : "-"); } },
+        { id: "verweis", name: "Riff-Verweis", kann: "Nur der Name und wie oft: Riff 2, 16×", darstellung: false, ohneTitel: true,
+          felder: [{ id: "auf", name: "Was wird gespielt?", eingabe: "zeile", start: "", namen: true, hilfe: "Mehreres mit Komma trennen, zum Beispiel: Riff 2 16x, Lauf" }],
+          quelle: function (w) { return w.auf.trim() ? "riffe: " + w.auf.trim() : "text: Noch nichts gewählt."; } }
     ];
 
 
@@ -702,7 +718,7 @@ var BAU = (function () {
                 var n = spaltenFuer(b.trim(), m, quelle);
                 if (n !== jetzt) z.push("spalten: " + n);
                 jetzt = n; z.push(b.replace(/\s+$/, ""));
-            } else if (art === "linien" || art === "seite") z.push(b.trim());
+            } else if (art === "linien" || art === "seite" || art === "bild" || art === "riffe") z.push(b.trim());
             else if (art === "text" && (m.t.frei || /^Kein Griff/.test(wert))) z.push(b.trim());
         });
         return { titel: m.t.ohneTitel ? "" : titel, text: z.join("\n") };
@@ -734,20 +750,28 @@ var BAU = (function () {
                 return "text: «" + m.t.titel + "» lässt sich mit diesen Angaben nicht zeichnen.";
             });
         })).then(function (texte) {
-            var kopf = "titel: " + (b.titel || " ") + "\nformat: hoch\nautor: -\nfuss: CC BY-NC-SA 4.0 Marc Scheidegger" + (b.urheber.trim() ? "\nurheber: " + b.urheber.trim() : "") + (b.name ? "\nnamenzeile" : "") + (b.ablauf.trim() ? "\nablauf: " + b.ablauf.trim() : "");
+            var kopf = "titel: " + (b.titel || " ") + "\nformat: hoch\nautor: -\nfuss: " + (b.urheber.trim() || b.module.some(function (m) { return m.t.id === "ausschnitt"; }) ?   // fremde Stücke: nicht unter die eigene Lizenz stellen
+                "Nur für den Unterricht · Rechte am Stück bei den Urhebern" : "CC BY-NC-SA 4.0 Marc Scheidegger") + (b.urheber.trim() ? "\nurheber: " + b.urheber.trim() : "") + (b.name ? "\nnamenzeile" : "") + (b.ablauf.trim() ? "\nablauf: " + b.ablauf.trim() : "");
+            // Was von einem auswendigen Teil übrig bleibt: Namen der Bausteine und Verweise, in der Reihenfolge des Blatts
+            var rest = function (i) {
+                var l = []; for (var j = i + 1; j < b.module.length && b.module[j].t.id !== "teil"; j++) {
+                    var m = b.module[j], x = m.t.id === "verweis" ? m.w.auf.trim() : m.h !== "-" ? m.h.replace(/,/g, " ").trim() : ""; if (x) l.push(x);
+                }
+                return l.join(", ");
+            };
             return kopf + "\n" + texte.map(function (t, i) {
                 var m = b.module[i], a = anordnen(t, m), h = m.h === "-" ? "" : m.h || a.titel;
                 if (m.t.id === "seite") return "seite";
                 if (m.t.id === "teil") {
                     if (m.w.art === "ende") return "teilende";
                     var x = teilText(m.w), weg = b.sicht === "geruest" || !b.sicht && m.w.auswendig === "1";
-                    return "teil: " + i + "\n  kurz: " + (b.kasten === "name" ? x.name || x.kurz : x.kurz) + (b.kasten || !x.name ? "" : "\n  name: " + x.name) + (m.w.info.trim() ? "\n  info: " + m.w.info.trim() : "") + (weg ? "\n  weg: 1" : "");
+                    return "teil: " + i + "\n  kurz: " + (b.kasten === "name" ? x.name || x.kurz : x.kurz) + (b.kasten || !x.name ? "" : "\n  name: " + x.name) + (m.w.info.trim() ? "\n  info: " + m.w.info.trim() : "") + (weg ? "\n  weg: 1" + (rest(i) ? "\n  riffe: " + rest(i) : "") : "");
                 }
                 return "modul: " + i + "\n  breit: " + (m.halb ? "halb" : "ganz") + "\n  faktor: " + FAKTOR[m.gr] + (h ? "\n  titel: " + h : "") + "\n" + a.text;
             }).join("\n");
         });
     }
-    return { TEILE: TEILE, teilText: teilText, KATEGORIEN: KATEGORIEN, MODULE: MODULE.filter(function (t) { return !t.versteckt; }), ALLE: MODULE, modul: modul, finden: finden, vorwahl: vorwahl, lesen: lesen, schreiben: schreiben, geaendert: geaendert, quelleVon: quelleVon, ireal: ireal, angaben: angaben,
+    return { verweise: verweise, verweisText: verweisText, TEILE: TEILE, teilText: teilText, KATEGORIEN: KATEGORIEN, MODULE: MODULE.filter(function (t) { return !t.versteckt; }), ALLE: MODULE, modul: modul, finden: finden, vorwahl: vorwahl, lesen: lesen, schreiben: schreiben, geaendert: geaendert, quelleVon: quelleVon, ireal: ireal, angaben: angaben,
              alsGriffbild: alsGriffbild, alsTab: alsTab, hatGriff: hatGriff, SM: SM, ZM: ZM, griffeLesen: griffeLesen, griffeText: griffeText, akkordPunkte: akkordPunkte,
              blattLesen: blattLesen, blattSchreiben: blattSchreiben, quelle: quelle, riffLesen: riffLesen, riffText: riffText, riffTakte: riffTakte, MIDI: MIDI };
 })();

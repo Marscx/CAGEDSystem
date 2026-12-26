@@ -138,7 +138,27 @@
         var m = BAU.lesen("thema=teil&art=" + art), i = zielIndex(); m.farben = []; blatt.module.splice(i, 0, m); offen = m; geaendert(); oeffnen(i);
     }
     BAU.TEILE.forEach(function (x) { $("teilwahl").appendChild(knopf(x[1], null, function () { teilDazu(x[0]); })); });
+    function einfuegen(m, i) { m.farben = m.farben || []; blatt.module.splice(i, 0, m); offen = m; geaendert(); }
+    // Namen, auf die man verweisen kann: alle eigenen Überschriften
+    function namen() { var l = []; blatt.module.forEach(function (m) { var x = m.h === "-" || istTeil(m) ? "" : m.h.replace(/,/g, " ").trim(); if (x && l.indexOf(x) < 0) l.push(x); }); return l; }
+    function ausschneiden(teil) {   // teil: Formteil, in den der Ausschnitt kommt (sonst der offene)
+        var l = blatt.module, ziel = teil || l[teilVon(zielIndex() - 1)], teile = l.filter(function (m) { return istTeil(m); });
+        var erster = l.length ? !istTeil(l[0]) : false;
+        AUSSCHNITT.oeffnen({
+            teile: (erster || !teile.length ? [["-1", "vor den Formteilen"]] : []).concat(teile.map(function (m, i) { return [String(i), teilName(m) + (teile.filter(function (x) { return teilName(x) === teilName(m); }).length > 1 ? " (" + (i + 1) + ". Teil)" : "")]; })),
+            teil: String(teile.indexOf(ziel)), namen: namen(),
+            dazu: function (id, name, wahl) {
+                var m = BAU.lesen("thema=ausschnitt&bild=" + id); m.h = name;
+                einfuegen(m, endeVon(teile[+wahl] ? blatt.module.indexOf(teile[+wahl]) : -1)); blattZeigen(); bereich(false);
+            }
+        });
+    }
+    function umbenennen(alt, neu) {   // Verweise folgen dem neuen Namen
+        alt = alt.replace(/,/g, " ").trim(); neu = neu.replace(/,/g, " ").trim(); if (!alt || !neu || alt === neu || namen().indexOf(alt) >= 0) return;
+        blatt.module.forEach(function (m) { if (m.t.id === "verweis") m.w.auf = BAU.verweisText(BAU.verweise(m.w.auf).map(function (x) { return { name: x.name === alt ? neu : x.name, mal: x.mal }; })); });
+    }
     function dazu(t) {
+        if (t.id === "ausschnitt") { ausschneiden(); return; }
         var m = BAU.vorwahl(t, $("suche").value); m.farben = [];
         if (t.neu) m.w.z = Math.floor(Math.random() * 9999) + 1;
         var i = zielIndex(); blatt.module.splice(i, 0, m); if (t.id !== "seite") offen = m; geaendert();
@@ -156,10 +176,13 @@
         [].forEach.call($("schablonenwahl").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b.dataset.s === blatt.schablone ? "true" : "false"); });
         $("leer").hidden = blatt.module.length > 0;
         $("module").replaceChildren.apply($("module"), blatt.module.map(modulZeigen));
-        vorlagenZeigen(); markieren();
+        vorlagenZeigen(); aufraeumenZeigen(); markieren();
     }
     function wortSetzen(wort, m) {
-        if (!istTeil(m)) { wort.textContent = m.t.titel; return; }
+        if (!istTeil(m)) {
+            var n = m.t.id === "verweis" ? m.w.auf.trim() : m.h !== "-" ? m.h.trim() : "", s = document.createElement("small"); wort.replaceChildren(n || m.t.titel); if (n) { s.textContent = { ausschnitt: "Ausschnitt", verweis: "Verweis" }[m.t.id] || m.t.titel; wort.append(s); }
+            return;
+        }
         var x = BAU.teilText(m.w), b = document.createElement("b"); b.className = "kurz"; b.textContent = x.kurz; wort.replaceChildren(); if (x.kurz) wort.append(b); wort.append(x.name);
     }
     function teilZeigen(m, i) {   // Verschieben, Verdoppeln und Entfernen gelten für den Teil mit allen seinen Modulen
@@ -176,6 +199,8 @@
         if (m.w.art !== "ende") {
             var r = document.createElement("div"); r.className = "knoepfe-wahl teil-knoepfe";
             r.append(knopf(m.w.auswendig === "1" ? "Auswendig ✓" : "Auswendig", m.w.auswendig === "1", function () { m.w.auswendig = m.w.auswendig === "1" ? "0" : "1"; blattZeigen(); geaendert(); }),
+                knopf("+ PDF", null, function () { ausschneiden(m); }, "Ausschnitt aus PDF oder Bild in " + name + " einfügen"),
+                knopf("+ Riff-Verweis", null, function () { einfuegen(BAU.lesen("thema=verweis"), endeVon(blatt.module.indexOf(m))); blattZeigen(); }, "Verweis auf ein Riff in " + name + " einfügen"),
                 knopf("+ Modul", null, function () { offen = m; listeZeigen(); bereich(true); }, "Modul in " + name + " einfügen"));
             li.appendChild(r);
         }
@@ -186,7 +211,7 @@
         if (istTeil(m)) return teilZeigen(m, i);
         var li = document.createElement("li"), kopf = document.createElement("div"), l = blatt.module;
         kopf.className = "module-kopf"; var zt = blatt.module[teilVon(i)]; li.className = (m === offen ? "offen" : "") + (zt && zt.w.art !== "ende" ? " im-teil" : "");
-        var wort = knopf(m.t.titel, null, function () { offen = m === offen ? null : m; blattZeigen(); });
+        var wort = knopf("", null, function () { offen = m === offen ? null : m; blattZeigen(); }); wortSetzen(wort, m);
         wort.className = "wort"; wort.setAttribute("aria-expanded", m === offen ? "true" : "false");
         var tausch = function (r) { return function () { var j = i + r; l.splice(i, 1); l.splice(j, 0, m); blattZeigen(); geaendert(); }; };
         var hoch = knopf("↑", null, tausch(-1), m.t.titel + " nach oben"), runter = knopf("↓", null, tausch(1), m.t.titel + " nach unten");
@@ -237,7 +262,7 @@
                 var fs = document.createElement("fieldset"), lab = document.createElement("label"), e = document.createElement(f.eingabe === "text" ? "textarea" : "input"), h = document.createElement("p");
                 lab.className = "feld"; lab.textContent = f.name; e.value = m.w[f.id]; if (f.eingabe === "zeile") e.type = "text";
                 e.id = lab.htmlFor = "eingabe-" + f.id; e.autocapitalize = f.eingabe === "text" ? "sentences" : "off"; e.spellcheck = f.eingabe === "text"; h.className = "hinweis"; h.textContent = f.hilfe || "";
-                e.addEventListener("input", function () { m.w[f.id] = e.value; m.farben = []; geaendert(true); if (istTeil(m)) wortSetzen(box.parentNode.querySelector(".wort"), m); });
+                e.addEventListener("input", function () { m.w[f.id] = e.value; m.farben = []; geaendert(true); if (istTeil(m) || f.namen) wortSetzen(box.parentNode.querySelector(".wort"), m); });
                 fs.append(lab, e);
                 if (f.eingabe === "akkorde") {   // Akkorde einer Tonart einsetzen, alles transponieren
                     e.type = "text"; var hilf = document.createElement("div"), st = document.createElement("select"); hilf.className = "knoepfe-wahl oben-abstand";
@@ -247,6 +272,14 @@
                     st.addEventListener("change", function () { if (st.value) setzeListe(t.basis === "power" ? BAUSTEIN.leiterAkkorde(st.value.replace("7", "")).replace(/m(?=\s|$)/g, "").replace(/(\S+)/g, "$15") : BAUSTEIN.leiterAkkorde(st.value.replace("7", ""), /7$/.test(st.value))); st.value = ""; });
                     var tr = function (n) { return function () { setzeListe(BAUSTEIN.transponieren(e.value, n)); }; };
                     hilf.append(knopf("½ Ton +", null, tr(1), "Alle Akkorde einen Halbton höher"), knopf("½ Ton −", null, tr(-1), "Alle Akkorde einen Halbton tiefer"), st); fs.append(hilf);
+                }
+                if (f.namen) {   // Namen vom Blatt anhängen, Wiederholungen zum letzten setzen
+                    var nr = document.createElement("div"), mr = document.createElement("div"); nr.className = mr.className = "knoepfe-wahl oben-abstand";
+                    var schreib = function (x) { m.w[f.id] = e.value = x; neu(true); wortSetzen(box.parentNode.querySelector(".wort"), m); };
+                    namen().forEach(function (n) { nr.appendChild(knopf(n, null, function () { schreib(BAU.verweisText(BAU.verweise(e.value).concat({ name: n, mal: "" }))); })); });
+                    ["", "2", "4", "8", "16"].forEach(function (n) { mr.appendChild(knopf(n ? n + "×" : "1×", null, function () { var l = BAU.verweise(e.value); if (!l.length) return; l[l.length - 1].mal = n; schreib(BAU.verweisText(l)); })); });
+                    if (!nr.children.length) { nr.className = "hinweis"; nr.textContent = "Gib einem Modul unter «Überschrift» einen Namen, zum Beispiel Riff 1. Dann steht er hier zum Antippen."; }
+                    fs.append(nr, mr);
                 }
                 fs.append(h); box.appendChild(fs); return;
             }
@@ -273,11 +306,14 @@
             }
             gruppe("Griffbilder pro Zeile", [["", "Automatisch"]].concat("12345678".split("").map(function (x) { return [x, x]; })), function (x) { return m.pz === x; }, function (x) { m.pz = x; neu(true); });
         }
-        gruppe("Grösse", [["sk", "Sehr klein"], ["k", "Klein"], ["m", "Mittel"], ["g", "Gross"], ["sg", "Sehr gross"]], function (x) { return m.gr === x; }, function (x) { m.gr = x; neu(true); });
+        if (t.id !== "verweis") gruppe("Grösse", [["sk", "Sehr klein"], ["k", "Klein"], ["m", "Mittel"], ["g", "Gross"], ["sg", "Sehr gross"]], function (x) { return m.gr === x; }, function (x) { m.gr = x; neu(true); });
         gruppe("Breite", [[false, "Ganz"], [true, "Halb"]], function (x) { return m.halb === x; }, function (x) { m.halb = x; neu(true); });
         var u = document.createElement("fieldset"), ul = document.createElement("label"), ue = document.createElement("input");
         ul.className = "feld"; ul.textContent = "Überschrift"; ul.htmlFor = ue.id = "modul-titel"; ue.type = "text"; ue.value = m.h === "-" ? "" : m.h; ue.placeholder = t.ohneTitel || m.h === "-" ? "keine" : "automatisch";
-        ue.addEventListener("input", function () { m.h = ue.value; geaendert(true); }); u.append(ul, ue); box.appendChild(u);
+        var vorher = ue.value;
+        ue.addEventListener("input", function () { m.h = ue.value; geaendert(true); wortSetzen(box.parentNode.querySelector(".wort"), m); });
+        ue.addEventListener("change", function () { umbenennen(vorher, ue.value); vorher = ue.value; geaendert(); }); u.append(ul, ue); box.appendChild(u);
+        if (blatt.module.some(istTeil) && t.id !== "verweis") { var uh = document.createElement("p"); uh.className = "hinweis"; uh.textContent = "Mit einem Namen wie Riff 1 kannst du in anderen Teilen darauf verweisen."; u.appendChild(uh); }
         if (!t.ohneTitel) { var w = document.createElement("div"); w.className = "knoepfe-wahl oben-abstand"; w.appendChild(knopf("Ohne Überschrift", m.h === "-", function () { m.h = m.h === "-" ? "" : "-"; blattZeigen(); geaendert(); })); u.appendChild(w); }
         if (t.neu) { var z = document.createElement("div"); z.className = "knoepfe-wahl oben-abstand"; z.appendChild(knopf("Neue Rhythmen", null, function () { m.w.z = Math.floor(Math.random() * 9999) + 1; geaendert(); })); box.appendChild(z); }
         if (t.rechner || t.ireal || t.akkordfeld && t.basis !== "power") {
@@ -317,11 +353,45 @@
     $("neu").addEventListener("click", function () { blatt = lesen(""); offen = null; geaendert(); blattZeigen(); listeZeigen(); bereich(true); });
     $("zurueck").addEventListener("click", function () { if (!verlauf.length) return; var a = verlauf.pop(), rest = verlauf.slice(); blatt = lesen(a); letzter = a; offen = null; allesZeigen(); geaendert(); verlauf = rest; $("zurueck").disabled = !verlauf.length; });
 
+    // ---------- Als Datei sichern und wieder öffnen: Adresse des Blatts und die Bilder dazu ----------
+    function bildIds(a) { return BAU.blattLesen(new URLSearchParams(a)).module.filter(function (m) { return m.t.id === "ausschnitt"; }).map(function (m) { return m.w.bild; }); }
+    function melden(x) { $("sichern-hinweis").textContent = x; }
+    $("sichern").addEventListener("click", function () {
+        var ids = bildIds(letzter).filter(function (x, i, l) { return l.indexOf(x) === i; });
+        Promise.all(ids.map(BILDER.holen)).then(function (l) {
+            var da = l.filter(BILDER.gueltig), url = URL.createObjectURL(new Blob([JSON.stringify({ art: "baukasten-blatt", fassung: 1, blatt: letzter, bilder: da })], { type: "application/json" }));
+            var a = document.createElement("a"); a.href = url; a.download = (blatt.titel || "Arbeitsblatt").replace(/[^A-Za-z0-9äöüÄÖÜ]+/g, "-").replace(/^-|-$/g, "") + ".json"; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 10000); melden(da.length < ids.length ? "Gesichert, aber " + (ids.length - da.length) + " Ausschnitte fehlen auf diesem Gerät." : "Gesichert als " + a.download + ".");
+        }).catch(function (e) { console.error(e); melden("Sichern hat nicht geklappt."); });
+    });
+    $("holen").addEventListener("click", function () { $("holen-datei").click(); });
+    $("holen-datei").addEventListener("change", function () {
+        var d = this.files[0]; this.value = ""; if (!d) return;
+        d.text().then(function (t) {
+            var x = JSON.parse(t); if (!x || x.art !== "baukasten-blatt" || typeof x.blatt !== "string") throw new Error("Format");
+            return Promise.all((Array.isArray(x.bilder) ? x.bilder : []).filter(BILDER.gueltig).map(function (b) { return BILDER.speichern({ id: b.id, daten: b.daten, b: +b.b, zeit: +b.zeit || Date.now() }); })).then(function () {
+                verlauf.push(letzter); blatt = lesen(x.blatt); offen = null; geaendert(); allesZeigen(); melden("Geöffnet: " + (blatt.titel || "Arbeitsblatt") + ". Mit «Rückgängig» kommst du zum vorigen Blatt zurück.");
+            });
+        }).catch(function (e) { console.error(e); melden("Das ist keine Datei aus dem Baukasten, oder der Speicher ist voll."); });
+    });
+    // Ausschnitte, die weder auf diesem Blatt noch in einer Vorlage oder im Verlauf vorkommen
+    function unbenutzt() {
+        var gebraucht = [letzter, speicher(ENTWURF)].concat(verlauf, vorlagen().map(function (v) { return v.a; })).reduce(function (l, a) { return l.concat(bildIds(a || "")); }, []);
+        return BILDER.ids().then(function (l) { return l.filter(function (x) { return gebraucht.indexOf(x) < 0; }); }).catch(function () { return []; });
+    }
+    function aufraeumenZeigen() { unbenutzt().then(function (l) { $("aufraeumen").hidden = !l.length; $("aufraeumen").firstElementChild.textContent = "Unbenutzte Ausschnitte löschen (" + l.length + ")"; }); }
+    $("aufraeumen").firstElementChild.addEventListener("click", function () {
+        unbenutzt().then(function (l) {
+            if (!l.length || !window.confirm(l.length + " Ausschnitte löschen, die auf diesem Blatt und in den Vorlagen nicht vorkommen? Blätter, die du nur als Link aufbewahrt hast, verlieren sie. Das lässt sich nicht rückgängig machen.")) return;
+            return Promise.all(l.map(BILDER.loeschen)).then(aufraeumenZeigen);
+        });
+    });
+
     // ---------- Aktionen ----------
     $("drucken").addEventListener("click", function () { var r = $("rahmen"); if (r) { r.contentWindow.focus(); r.contentWindow.print(); } });
     $("link").addEventListener("click", function () {
         var url = new URL("baukasten.html#" + letzter, location.href).href, k = this;
-        var ok = function () { k.textContent = "Link kopiert ✓"; setTimeout(function () { k.textContent = "Link kopieren"; }, 1800); };
+        var ok = function () { k.textContent = blatt.module.some(function (m) { return m.t.id === "ausschnitt"; }) ? "Kopiert, ohne Ausschnitte" : "Link kopiert ✓"; setTimeout(function () { k.textContent = "Link kopieren"; }, 2600); };
         if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, function () { window.prompt("Link", url); }); else window.prompt("Link", url);
     });
     function allesZeigen() { listeZeigen(); blattZeigen(); }

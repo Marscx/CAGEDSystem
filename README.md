@@ -49,6 +49,9 @@ Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten
 - `bausteine.js`: das Handwerk darunter: Akkordnamen lesen, Griffe finden, transponieren, Takte füllen, Haltebögen, Notenzeilen.
 - `tabeingabe.js`: TAB antippen, die Noten entstehen daraus. `mustereingabe.js`: Schlagmuster, Zupfmuster und Griffbilder antippen. `baukasten.js`/`baukasten.css`: Bedienung und Aussehen.
 - Stücke: `thema=teil` ist ein Formteil (Intro, Verse, Chorus …) mit Kästchen links; die Module danach stehen rechts davon. `auswendig=1` lässt sie weg, das Kästchen bleibt. Dazu im Blatt `urheber`, `ablauf`, `sicht` (leer, `alles`, `geruest`), `kasten` (leer, `kurz`, `name`).
+- `ausschnitt.js`: PDF oder Bild öffnen, Zeilen einrahmen und als Modul `ausschnitt` übernehmen. Zeichnet mit [PDF.js](https://github.com/mozilla/pdf.js) 6.5.438 (Apache-2.0, `bibliothek/pdf.min.js`, `pdf.worker.min.js`, Lizenz daneben; Endung .js statt .mjs, damit der Server den richtigen Typ schickt).
+- `bilderspeicher.js`: Die Ausschnitte liegen nur im Browser des Geräts (IndexedDB), nie im Link und nie auf dem Server. «Als Datei sichern» schreibt Blatt und Ausschnitte in eine JSON-Datei.
+- `thema=verweis`: «Riff 2 16x» verweist auf Module mit eigener Überschrift. In auswendigen Teilen bleiben diese Namen stehen.
 - Das Blatt zeichnet `blatt.js`. Der ganze Inhalt steht im Link hinter dem `#` (`blatt.html#bau=1&titel=…&m=…`) und gelangt so nicht auf den Server. `eine=1` verkleinert auf eine Seite.
 - Vorlagen und der letzte Entwurf liegen nur im Browser des Geräts (localStorage). Zum Weitergeben den Link kopieren.
 

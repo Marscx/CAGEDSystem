@@ -184,6 +184,12 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .neue-seite:has(> .marke) { position: relative; }
 .marke.weiter { left: -20mm; }
 .teil-info { margin: 0 0 3mm; padding-top: 1.8mm; font: 14px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+.riffe { display: flex; flex-wrap: wrap; gap: 2mm 5mm; margin: 0; padding-top: .6mm; font: 15px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif; break-inside: avoid; }
+.riffe b { display: inline-block; padding: 1mm 2.5mm; border: 1px solid #000; border-radius: 1.5mm; font-weight: 600; }
+.teil-info + .riffe { padding-top: 0; }
+.ausschnitt { break-inside: avoid; }
+.ausschnitt img { display: block; width: calc(var(--b) * var(--eine, 1)); max-width: calc(100% * var(--eine, 1)); max-height: 250mm; object-fit: contain; object-position: left top; }
+.ausschnitt.fehlt { padding: 4mm; border: 1px dashed #5a6785; color: #5a6785; font: 13px/1.4 "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
 .paar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7mm; break-inside: avoid; }
 .bau.druckmass .blatt { min-height: 0; display: block; }
 @media print { .neue-seite { break-before: page; } .bau.hoch .blatt { min-height: 268mm; } }
