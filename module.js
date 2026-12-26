@@ -108,10 +108,11 @@ var BAU = (function () {
         eigeneakkorde: ["Akkorde", "Begleiten,Songs schreiben", "Offene Griffe,Barré", "", "griffe song liste"],
         eigenekadenz: ["Kadenzen,Skalen,Arpeggios", "Begleiten,Songs schreiben,Improvisieren,Theorie verstehen", "Lagenspiel", "", "stufen akkordfolge song 251"],
         riff: ["Töne lesen", "Riffs spielen,Solo spielen,Lesen", "", "", "tab melodie lick solo selber schreiben noten"],
-        text: ["Schablonen", "", "", "", "aufgabe auftrag hinweis link"],
+        text: ["Schablonen", "", "", "", "aufgabe auftrag hinweis link schreiben tippen tastatur liste songtext lyrics akkorde merkkasten notizen"],
         leer: ["Schablonen", "Songs schreiben,Lesen", "", "", "notenpapier notenlinien tab leer vorlage"],
         griffleer: ["Schablonen", "Songs schreiben", "", "", "akkorddiagramm griffbild leer vorlage"],
         linien: ["Schablonen", "Songs schreiben", "", "", "notizen songtext"],
+        notizfeld: ["Schablonen", "Songs schreiben", "", "", "leer leerer abschnitt handschrift schreiben schreiblinien linien kariert karo punkte notizfeld"],
         seite: ["Schablonen", "", "", "", "seitenumbruch"],
         teil: ["Schablonen", "Songs schreiben", "", "", "stück song form teil abschnitt"],
         ausschnitt: ["Schablonen", "Riffs spielen", "", "", "pdf bild foto import noten zuschnitt stück song"],
@@ -203,9 +204,16 @@ var BAU = (function () {
                    { id: "schlaege", name: "Taktart", werte: [["4", "4/4"], ["3", "3/4"], ["2", "2/4"], ["5", "5/4"], ["6", "6/4"], ["7", "7/4"]] }, { id: "zeilen", name: "Zeilen", werte: paare(["1", "2", "3", "4", "5", "6"]), start: "2" },
                    { id: "text", name: "Silben", werte: [["ja", "zeigen"], ["nein", "weglassen"]] }],
           blatt: function (w) { return { lesen: "rhythmus", fig: w.fig.join(","), silben: w.text === "ja" ? 1 : 0 }; } },
-        { id: "text", name: "Text", kann: "Aufgabe, Hinweis, Songtext oder Link", darstellung: false,
-          felder: [{ id: "text", name: "Text", eingabe: "text", start: "", hilfe: "**fett** ist möglich, jede Zeile wird ein Absatz" }], ohneTitel: true,
-          quelle: function (w) { return w.text.split(/\n/).filter(function (z) { return z.trim(); }).map(function (z) { return "text: " + z.trim(); }).join("\n"); } },
+        { id: "notizfeld", name: "Platz für Notizen", kann: "Leerer Abschnitt, um von Hand hineinzuschreiben", darstellung: false, ohneTitel: true, ohneGroesse: true,
+          felder: [{ id: "hoehe", name: "Höhe", werte: [["2", "2 cm"], ["4", "4 cm"], ["6", "6 cm"], ["8", "8 cm"], ["12", "12 cm"], ["16", "16 cm"], ["24", "ganze Seite"]], start: "4" },
+                   { id: "grund", name: "Hintergrund", werte: [["leer", "leer"], ["linien", "Linien"], ["karo", "kariert"], ["punkte", "Punkte"]] },
+                   { id: "rahmen", name: "Rahmen", werte: JA }],
+          quelle: function (w) { return "notizfeld: " + w.hoehe + " " + w.grund + (w.rahmen === "ja" ? " rahmen" : ""); } },
+        { id: "text", name: "Text mit der Tastatur", kann: "Aufgabe, Erklärung, Liste oder Songtext mit Akkorden", darstellung: false,
+          felder: [{ id: "text", name: "Text", eingabe: "text", start: "", hilfe: "Leere Zeile = Abstand. # am Zeilenanfang = Zwischentitel, - = Liste, **fett**" },
+                   { id: "schrift", name: "Schrift", werte: [["normal", "Normal"], ["fest", "Songtext mit Akkorden"]] },
+                   { id: "rahmen", name: "Rahmen", werte: JA }], ohneTitel: true,
+          quelle: textQuelle },
         { id: "leer", name: "Leere Noten und TAB", kann: "Notenpapier zum Schreiben von Hand", darstellung: false, ohneTitel: true,
           felder: [{ id: "was", name: "Linien", werte: [["notentab", "Noten und TAB"], ["noten", "nur Noten"], ["tab", "nur TAB"]] },
                    { id: "zeilen", name: "Zeilen", werte: ["2", "1", "3", "4", "5", "6"].sort().map(function (n) { return [n, n]; }), start: "2" },
@@ -274,7 +282,7 @@ var BAU = (function () {
     FELDER.mixo = { ton: { liste: true, werte: GRUNDTON.map(function (t) { return [t, t + "7"]; }) } };
     ["penta3", "leiter3", "hals"].forEach(function (id) { FELDER[id] = { ton: { liste: true, werte: Object.keys(S.TONPAAR).map(function (k) { return [k, S.TONPAAR[k][0]]; }) } }; });
     FELDER.penta = { ton: { liste: true, werte: Object.keys(S.PENTA_TON).map(function (k) { return [k, S.PENTA_TON[k][0]]; }) } };
-    var VERSTECKT = { schlag: 1, schlag2: 1, stil: 1 };   // feste Tabellen: nur noch für ältere Links
+    var VERSTECKT = { schlag: 1, schlag2: 1, stil: 1, linien: 1 };   // feste Tabellen und Schreiblinien (jetzt notizfeld): nur noch für ältere Links
 
     // ---------- Akkorde ----------
     function griffListe(liste, w, o) {
@@ -542,6 +550,23 @@ var BAU = (function () {
     MODULE.sort(function (a, b) { return RANG[!!a.eigen] - RANG[!!b.eigen] || (a.stufe || 0) - (b.stufe || 0); });
     function woerter(t) { return t.toLowerCase().split(/[^a-z0-9äöüé#°]+/).filter(Boolean); }
     function modul(id) { return MODULE.filter(function (t) { return t.id === id; })[0] || null; }
+    // Text aus der Tastatur → Bausteine von blatt.js. Schrift «fest»: alle Zeichen gleich breit, Leerschläge bleiben,
+    // damit Akkorde über der richtigen Silbe stehen; jede Strophe bleibt beim Seitenumbruch zusammen (höchstens 30 Zeilen).
+    function textQuelle(w) {
+        var z = w.text.replace(/\r/g, "").replace(/\t/g, "    ").split("\n"), l = [], strophe = [];
+        while (z.length && !z[0].trim()) z.shift(); while (z.length && !z[z.length - 1].trim()) z.pop();
+        var ablegen = function () { for (var i = 0; i < strophe.length; i += 30) l.push("songtext: " + enc(strophe.slice(i, i + 30).join("\n"))); strophe = []; };
+        z.forEach(function (x, i) {
+            var t = x.trim(), m;
+            if (!t) { ablegen(); if (z[i - 1].trim()) l.push("leerzeile"); return; }
+            if ((m = /^#+\s+(.+)$/.exec(t))) { ablegen(); l.push("zwischentitel: " + m[1]); }
+            else if (w.schrift === "fest") strophe.push(x.replace(/\s+$/, ""));
+            else if ((m = /^[-–•*]\s+(.+)$/.exec(t))) l.push("punkt: " + m[1]);
+            else l.push("text: " + t);
+        });
+        ablegen(); return l.join("\n");
+    }
+
     // Alle Wörter müssen vorkommen (Wortanfang genügt); Treffer im Namen zuerst.
     // Akkord- und Tonnamen (C, Fism, D7) passen zu jedem Modul, in dem man Akkorde oder die Tonart wählen kann.
     function istAkkord(x) { return /^[A-H]/.test(x) && !!B.akkordLesen(x); }
@@ -729,7 +754,7 @@ var BAU = (function () {
                 var n = spaltenFuer(b.trim(), m, quelle);
                 if (n !== jetzt) z.push("spalten: " + n);
                 jetzt = n; z.push(b.replace(/\s+$/, ""));
-            } else if (art === "linien" || art === "seite" || art === "bild" || art === "riffe") z.push(b.trim());
+            } else if (/^(linien|notizfeld|leerzeile|zwischentitel|punkt|songtext)$/.test(art) || art === "seite" || art === "bild" || art === "riffe") z.push(b.trim());
             else if (art === "text" && (m.t.frei || /^Kein Griff/.test(wert))) z.push(b.trim());
         });
         return { titel: m.t.ohneTitel ? "" : titel, text: z.join("\n") };
@@ -779,7 +804,7 @@ var BAU = (function () {
                     var x = teilText(m.w), weg = b.sicht === "geruest" || !b.sicht && m.w.auswendig === "1";
                     return "teil: " + i + "\n  kurz: " + (b.kasten === "name" ? x.name || x.kurz : x.kurz) + (b.kasten || !x.name ? "" : "\n  name: " + x.name) + (m.w.info.trim() ? "\n  info: " + m.w.info.trim() : "") + (weg ? "\n  weg: 1" + (rest(i) ? "\n  riffe: " + rest(i) : "") : "");
                 }
-                return "modul: " + i + "\n  breit: " + (m.halb ? "halb" : "ganz") + "\n  faktor: " + FAKTOR[m.gr] + (h ? "\n  titel: " + h : "") + "\n" + a.text;
+                return "modul: " + i + "\n  breit: " + (m.halb ? "halb" : "ganz") + "\n  faktor: " + FAKTOR[m.gr] + (h ? "\n  titel: " + h : "") + (m.t.id === "text" && m.w.rahmen === "ja" ? "\n  rahmen: 1" : "") + "\n" + a.text;
             }).join("\n");
         });
     }

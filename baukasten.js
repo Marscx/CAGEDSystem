@@ -163,6 +163,11 @@
         var m = BAU.lesen("thema=teil&art=" + art), i = zielIndex(); m.farben = []; blatt.module.splice(i, 0, m); offen = m; geaendert(); oeffnen(i);
     }
     BAU.TEILE.forEach(function (x) { $("teilwahl").appendChild(knopf(x[1], null, function () { teilDazu(x[0]); })); });
+    [["notizfeld", "Platz für Notizen"], ["text", "Text mit der Tastatur"]].forEach(function (x) {
+        $("schreibwahl").appendChild(knopf(x[1], null, function () {
+            var m = BAU.lesen("thema=" + x[0]), i = offen && !istTeil(offen) ? blatt.module.indexOf(offen) + 1 : zielIndex(); m.farben = []; blatt.module.splice(i, 0, m); offen = m; geaendert(); oeffnen(i);
+        }));
+    });
     function einfuegen(m, i) { m.farben = m.farben || []; blatt.module.splice(i, 0, m); offen = m; geaendert(); }
     // Namen, auf die man verweisen kann: alle eigenen Überschriften
     function namen() { var l = []; blatt.module.forEach(function (m) { var x = m.h === "-" || istTeil(m) ? "" : m.h.replace(/,/g, " ").trim(); if (x && l.indexOf(x) < 0) l.push(x); }); return l; }
@@ -308,6 +313,20 @@
                     if (!nr.children.length) { nr.className = "hinweis"; nr.textContent = "Gib einem Modul unter «Überschrift» einen Namen, zum Beispiel Riff 1. Dann steht er hier zum Antippen."; }
                     fs.append(nr, mr);
                 }
+                if (f.eingabe === "text") {   // Knöpfe für alle, die # - ** nicht tippen wollen
+                    var kt = document.createElement("div"); kt.className = "knoepfe-wahl oben-abstand"; if (m.w.schrift === "fest") e.classList.add("fest");
+                    var ersetzen = function (von, bis, x, a, b) { e.setRangeText(x, von, bis, "end"); e.focus({ preventScroll: true }); e.setSelectionRange(a, b); m.w[f.id] = e.value; m.farben = []; geaendert(true); };
+                    var zeilen = function (zeichen) { return function () {   // Zeichen vor alle markierten Zeilen, nochmals antippen nimmt es weg
+                        var von = e.value.lastIndexOf("\n", e.selectionStart - 1) + 1, bis = e.value.indexOf("\n", Math.max(von, e.selectionEnd - (e.selectionEnd > e.selectionStart ? 1 : 0))); if (bis < 0) bis = e.value.length;
+                        var l = e.value.slice(von, bis).split("\n"), da = l.every(function (z) { return !z.trim() || z.indexOf(zeichen) === 0; }) && l.some(function (z) { return z.trim(); });
+                        var x = l.map(function (z) { var ohne = z.replace(/^(#+|-)\s+/, ""); return da ? ohne : z.trim() || l.length === 1 ? zeichen + ohne : z; }).join("\n");
+                        ersetzen(von, bis, x, l.length > 1 ? von : von + x.length, von + x.length);
+                    }; };
+                    kt.append(knopf("Fett", null, function () { var a = e.selectionStart, b = e.selectionEnd, x = e.value.slice(a, b); ersetzen(a, b, "**" + x + "**", a + 2, b + 2); }), knopf("Zwischentitel", null, zeilen("# ")));
+                    if (m.w.schrift !== "fest") kt.append(knopf("Liste", null, zeilen("- ")));
+                    [].forEach.call(kt.children, function (b) { b.addEventListener("mousedown", function (x) { x.preventDefault(); }); });   // Markierung im Text behalten
+                    fs.append(kt); if (m.w.schrift === "fest") h.textContent = "Akkorde in die Zeile über dem Text setzen, mit Leerschlägen an die richtige Stelle schieben. Leere Zeile = neue Strophe, # am Zeilenanfang = Zwischentitel";
+                }
                 fs.append(h); box.appendChild(fs); return;
             }
             if (f.liste) {   // viele Werte: Auswahlliste statt Knöpfe
@@ -333,7 +352,7 @@
             }
             gruppe("Griffbilder pro Zeile", [["", "Automatisch"]].concat("12345678".split("").map(function (x) { return [x, x]; })), function (x) { return m.pz === x; }, function (x) { m.pz = x; neu(true); });
         }
-        if (t.id !== "verweis") gruppe("Grösse", [["sk", "Sehr klein"], ["k", "Klein"], ["m", "Mittel"], ["g", "Gross"], ["sg", "Sehr gross"]], function (x) { return m.gr === x; }, function (x) { m.gr = x; neu(true); });
+        if (t.id !== "verweis" && !t.ohneGroesse) gruppe("Grösse", [["sk", "Sehr klein"], ["k", "Klein"], ["m", "Mittel"], ["g", "Gross"], ["sg", "Sehr gross"]], function (x) { return m.gr === x; }, function (x) { m.gr = x; neu(true); });
         gruppe("Breite", [[false, "Ganz"], [true, "Halb"]], function (x) { return m.halb === x; }, function (x) { m.halb = x; neu(true); });
         var u = document.createElement("fieldset"), ul = document.createElement("label"), ue = document.createElement("input");
         ul.className = "feld"; ul.textContent = "Überschrift"; ul.htmlFor = ue.id = "modul-titel"; ue.type = "text"; ue.value = m.h === "-" ? "" : m.h; ue.placeholder = t.ohneTitel || m.h === "-" ? "keine" : "automatisch";

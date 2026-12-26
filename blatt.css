@@ -160,6 +160,22 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .modul h2 { margin: 0 0 2.5mm; font: 600 15px/1.25 "Avenir Next", "Helvetica Neue", Arial, sans-serif; break-after: avoid; }
 .modul .text { margin: 0; font-size: calc(15px * var(--faktor, 1)); }
 .modul .text + .text { margin-top: 2mm; }
+.modul .zwischentitel { margin: 0; font: 600 calc(15px * var(--faktor, 1))/1.3 "Avenir Next", "Helvetica Neue", Arial, sans-serif; break-after: avoid; }
+.modul .text + .zwischentitel, .modul .songtext + .zwischentitel { margin-top: 3mm; }
+.modul .zwischentitel + .text { margin-top: 1mm; }
+.modul .punkt { padding-left: 1.2em; text-indent: -.9em; }
+.modul .punkt::before { content: "•"; display: inline-block; width: .9em; text-indent: 0; }
+.modul .text + .punkt { margin-top: 1mm; }
+.leerzeile { height: calc(4mm * var(--faktor, 1)); }
+.modul .songtext { margin: 0; font: max(9px, 13px * var(--faktor, 1) * var(--eine, 1))/1.35 Menlo, Consolas, "Courier New", monospace; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+.modul.mit-rahmen { padding: 3mm 4mm; border: 1.2px solid #000; border-radius: 1.5mm; }
+/* Platz für Notizen: SVG wird mit «Auf eine Seite verkleinern» gleich verkleinert wie die Handschrift */
+.notizfeld { position: relative; height: calc(var(--h) * var(--eine, 1)); break-inside: avoid; }
+.notizfeld.mit-rahmen { border: 1.2px solid #000; border-radius: 1.5mm; }
+.notizfeld .papier { position: absolute; left: 0; top: 0; width: calc(100% / var(--eine, 1)); height: calc(100% / var(--eine, 1)); transform: scale(var(--eine, 1)); transform-origin: 0 0; overflow: hidden; stroke: #9aa3b5; stroke-width: .8; }
+.notizfeld.karo:not(.mit-rahmen) .papier { width: calc(round(down, 100% / var(--eine, 1), 5mm) + .3mm); }   /* rechts mit einem ganzen Häuschen aufhören */
+.notizfeld.punkte .papier { stroke: #7d879c; stroke-width: 2; stroke-linecap: round; }
+@media screen { .notizfeld.leer:not(.mit-rahmen) { outline: 1px dashed #c5cddd; } }
 .modul .linien { break-inside: avoid; }
 .modul .linien span { height: calc(11mm * var(--faktor, 1)); }
 .modul .reihe { align-items: start; gap: 4mm 6mm; margin: 0; break-inside: avoid; }

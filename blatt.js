@@ -22,6 +22,9 @@
 //     oben: 2m / IIm / Dorisch               Beschriftung über dem Bild (« / » = neue Zeile)
 //     unten: …                               Beschriftung unter dem Bild
 //   pfeile: klammer 1-2, bogen 2-3           unter der letzten Bilderreihe: Klammer bzw. Bogenpfeil von Bild 1 zu 2 …
+//   zwischentitel: …  punkt: …  leerzeile    Text aus dem Baukasten: Titel, Listenpunkt, Abstand
+//   songtext: …                              Zeichen gleich breit, verschlüsselt mit encodeURIComponent (Akkorde über dem Text)
+//   notizfeld: 4 karo rahmen                 leerer Abschnitt zum Schreiben: Höhe in cm, leer | linien | karo | punkte, wahlweise Rahmen
 //   linien: 4                                leere Schreiblinien
 //   abstand: 2                               senkrechter Abstand (Zeilen)
 //   seite                                    neue Seite beim Drucken
@@ -139,7 +142,7 @@
                     anhaengen('<p class="ablauf">' + b.wert.split(/\s+/).map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + "</p>"); break;
                 case "modul":   // Baukasten: eigener Bereich, zwei halbe nebeneinander
                     var teil = document.createElement("section"), letzter = wo.lastElementChild;
-                    teil.className = "modul " + b.breit; teil.dataset.modul = b.wert; faktor = +b.faktor || 1; teil.style.setProperty("--faktor", faktor); reihe = null; spalten = 1;
+                    teil.className = "modul " + b.breit + (b.rahmen ? " mit-rahmen" : ""); teil.dataset.modul = b.wert; faktor = +b.faktor || 1; teil.style.setProperty("--faktor", faktor); reihe = null; spalten = 1;
                     if (b.titel) teil.innerHTML = "<h2>" + esc(b.titel) + "</h2>";
                     if (b.breit === "halb") {
                         if (!letzter || !letzter.classList.contains("paar") || letzter.children.length > 1) { letzter = document.createElement("div"); letzter.className = "paar"; wo.appendChild(letzter); }
@@ -152,7 +155,15 @@
                     spalten = Math.max(1, Math.min(8, +b.wert || 1)); reihe = null; break;
                 case "text":
                     reihe = null;
-                    anhaengen('<p class="text">' + esc(b.wert).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>") + "</p>"); break;
+                    anhaengen('<p class="text">' + fett(b.wert) + "</p>"); break;
+                case "zwischentitel": case "punkt":
+                    reihe = null; anhaengen(b.art === "punkt" ? '<p class="text punkt">' + fett(b.wert) + "</p>" : '<h3 class="zwischentitel">' + fett(b.wert) + "</h3>"); break;
+                case "leerzeile":
+                    reihe = null; anhaengen('<div class="leerzeile"></div>'); break;
+                case "songtext":
+                    reihe = null; anhaengen('<pre class="songtext">' + fett(decodeURIComponent(b.wert)) + "</pre>"); break;
+                case "notizfeld":
+                    reihe = null; anhaengen(notizfeld(b.wert)); break;
                 case "linien":
                     reihe = null;
                     anhaengen('<div class="linien">' + new Array(Math.min(30, +b.wert || 3) + 1).join("<span></span>") + "</div>"); break;
@@ -196,6 +207,17 @@
         function anhaengen(h) { ziel.insertAdjacentHTML("beforeend", h); }
     }
 
+    function fett(t) { return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
+    // Leerer Abschnitt. Linien als SVG statt als Hintergrund, weil Browser Hintergründe beim Drucken weglassen.
+    function notizfeld(wert) {
+        var w = wert.split(" "), cm = Math.max(1, Math.min(24, +w[0] || 4)), s = "", i, linie = function (quer, mm, dazu) {
+            return quer ? '<line x1="0" x2="100%" y1="' + mm + 'mm" y2="' + mm + 'mm"' + (dazu || "") + "/>" : '<line x1="' + mm + 'mm" x2="' + mm + 'mm" y1="0" y2="100%"/>';
+        };
+        if (w[1] === "linien") for (i = 10; i <= cm * 10; i += 10) s += linie(true, i === cm * 10 ? i - 0.2 : i);
+        if (w[1] === "karo") { for (i = 0; i <= cm * 10; i += 5) s += linie(true, i); for (i = 0; i <= 190; i += 5) s += linie(false, i); }
+        if (w[1] === "punkte") for (i = 2.5; i < cm * 10; i += 5) s += linie(true, i, ' stroke-dasharray="0 5mm" stroke-dashoffset="-2.5mm"');
+        return '<div class="notizfeld ' + (/^(linien|karo|punkte)$/.test(w[1]) ? w[1] : "leer") + (w[2] ? " mit-rahmen" : "") + '" style="--h:' + cm + 'cm">' + (s ? '<svg class="papier" aria-hidden="true">' + s + "</svg>" : "") + "</div>";
+    }
     function riffe(text) {
         return '<p class="riffe">' + BAU.verweise(text).map(function (x) { return "<span><b>" + esc(x.name) + "</b>" + (x.mal ? " " + esc(x.mal) + "×" : "") + "</span>"; }).join("") + "</p>";
     }
@@ -353,7 +375,7 @@
                 if (e.className === "fuss") return;
                 var r = e.getBoundingClientRect(), unten = beginn.has(e) ? Math.max(r.bottom, beginn.get(e).firstElementChild.getBoundingClientRect().bottom) : r.bottom;
                 if (unten - start > H - (i === l.length - 2 ? 62 : 0) && vorher) {
-                    var j = i; while (j > seitAnfang && l[j - 1].matches("h2, .teil-info") && !beginn.has(l[j])) j--;   // Überschrift und Notiz bleiben beim Bild danach
+                    var j = i; while (j > seitAnfang && l[j - 1].matches("h2, .teil-info, .zwischentitel") && !beginn.has(l[j])) j--;   // Überschrift und Notiz bleiben beim Bild danach
                     if (j === seitAnfang) j = i;
                     var kopf = beginn.get(l[j]) || l[j]; seitAnfang = j; neu.push(kopf); start = kopf.getBoundingClientRect().top;
                 }
