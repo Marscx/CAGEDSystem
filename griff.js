@@ -14,6 +14,8 @@
 //                                              weiss, gelb, orange, grau, tuerkis, violett, hellblau (= penta), hellgruen, hellrot,
 //                                              hellgelb, hellorange, helltuerkis, hellviolett; mit ! am Ende dicker Ring (z. B. gleit!)
 //                                              Text (optional): Stufe oder Fingersatz im Punkt, z. B. 1, b3, R
+//                                              Barré-Balken: 6:1-1-akk-1 (Saite 6 bis Saite 1, Bund 1)
+//   eigen=1                                    selber gezeichnet: weisse Punkte bleiben weiss
 //   Keyboard: t=C-grund-1,E-akk-3,G-akk-5,C'-akk  (C = tiefes c, C' eine Oktave höher, H oder B = h)
 //   tasten=19                                  Keyboard: Anzahl weisse Tasten ab C (Standard 17, höchstens 29)
 //   farbe=schwarz                              Farbe der Punkte bei g= (Standard: schwarz)
@@ -75,15 +77,15 @@
     }
     (q.get("t") || "").split(",").filter(Boolean).forEach(function (teil) {
         var p = teil.split("-");
-        var s = +p[0], b = +p[1];
-        if (!(s >= 1 && s <= n && b >= 0 && b <= 24)) return;
+        var saiten = p[0].split(":").map(Number), s = Math.max.apply(null, saiten), bis = saiten.length > 1 ? Math.min.apply(null, saiten) : 0, b = +p[1];
+        if (!(s >= 1 && s <= n && b >= 0 && b <= 24) || saiten.length > 1 && !(bis >= 1 && b >= 1)) return;
         var fn = (p[2] || "akk").toLowerCase(), ring = /!$/.test(fn);   // «gleit!» = mit Ring
-        toene.push({ s: s, b: b, f: FARB[fn.replace(/!$/, "")] || "akk", ring: ring, text: p.slice(3).join("-") });
+        toene.push({ s: s, bis: bis, b: b, f: FARB[fn.replace(/!$/, "")] || "akk", ring: ring, text: p.slice(3).join("-") });
     });
 
     // Einheitlich wie auf der Website: schwarze Griffpunkte werden blau (Akkordton), mit Ring = Grundton.
     // Weisse Punkte ebenso, aber nur, wenn der Griff keine anderen Farben hat (sonst tragen sie eine Bedeutung).
-    var nurGriff = !toene.some(function (t) { return t.b > 0 && ["offen", "schwarz", "grund"].indexOf(t.f) < 0; });
+    var nurGriff = q.get("eigen") !== "1" && !toene.some(function (t) { return t.b > 0 && ["offen", "schwarz", "grund"].indexOf(t.f) < 0; });
     toene.forEach(function (t) {
         if (t.f === "schwarz" || (nurGriff && t.b > 0 && t.f === "offen")) { t.f = t.ring ? "grund" : "akk"; t.ring = false; }
     });
@@ -97,9 +99,11 @@
     ins.buende = B; ins.ab = basis.echt ? 1 : ab;
     INSTRUMENTE.griff = ins;
     zustand.griff = z;
+    z.balken = [];
     toene.forEach(function (t) {
         var spalte = t.b === 0 ? 0 : t.b - ins.ab + 1;
         if (spalte < 0 || spalte > B) return;
+        if (t.bis) { if (spalte) z.balken.push({ von: t.bis - 1, bis: t.s - 1, spalte: spalte, f: t.f, text: t.text }); return; }
         var key = (t.s - 1) + "-" + spalte;
         z.farben[key] = t.f;
         if (t.text) z.texte[key] = t.text;

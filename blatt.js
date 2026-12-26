@@ -209,7 +209,7 @@
 
     // ---------- Griffbild: griff.js mit einer Ersatz-Seite ausführen (wie werkzeug/vorschau.js) ----------
     function griff(platz, abfrage) {
-        var laden = griffQuelle || (griffQuelle = Promise.all([holen("instrumente.js?v=10"), holen("griff.js?v=7")]));
+        var laden = griffQuelle || (griffQuelle = Promise.all([holen("instrumente.js?v=11"), holen("griff.js?v=8")]));
         return laden.then(function (q) {
             function element() {
                 return { hidden: false, innerHTML: "", textContent: "", className: "", style: {}, dataset: {},
@@ -223,6 +223,7 @@
             var ort = { search: "?" + abfrage, href: "" };
             punktFarben = new Function("document", "location", "navigator", "window", q[0] + "\n" + q[1] + "\nreturn FARBEN;")(doc, ort, {}, {});
             platz.innerHTML = ziel.innerHTML;
+            if (/(^|&)eigen=1(&|$)/.test(abfrage)) platz.dataset.eigen = "1";   // selber gezeichnet, siehe faerben.js
             var svg = platz.querySelector("svg");
             if (svg) { svg.removeAttribute("width"); svg.removeAttribute("height"); svg.setAttribute("role", "img"); }
         });

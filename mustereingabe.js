@@ -4,7 +4,7 @@
 // Jede Funktion zeichnet ihre Eingabe in «platz» und meldet Änderungen mit aendern(text). Schreibweise der Texte: siehe module.js.
 //   MUSTER.schlag   je Unterteilung ein Kästchen; oben wählt man, was Antippen bewirkt (Schlag, Ab/Auf, gedämpft, betont)
 //   MUSTER.zupf     Raster Saite × Unterteilung, dazu die Zeile «Bass» (tiefster Ton des Akkords)
-//   MUSTER.griff    Griffbrett: Farbe und Text wählen, dann Bund antippen; mehrere Bilder nebeneinander
+//   MUSTER.griff    Griffbrett: Farbe und Text wählen, dann Bund antippen; Barré-Balken: erste und letzte Saite antippen; mehrere Bilder nebeneinander
 
 var MUSTER = (function () {
     "use strict";
@@ -87,26 +87,37 @@ var MUSTER = (function () {
 
     // ---------- Griffbild ----------
     var FARBEN = [["akk!", "Grundton"], ["akk", "Akkordton"], ["penta", "hell"], ["gleit", "grün"], ["leit", "rot"], ["weiss", "weiss"]], farbe = "akk", schrift = "";
+    function istPunkt(s, b) { return function (p) { return !p.bis && p.s === s && p.b === b; }; }
+    function imBalken(s, b) { return function (p) { return p.bis && p.b === b && p.bis <= s && s <= p.s; }; }
     function griff(platz, o) {
-        var l = BAU.griffeLesen(o.w.t), nr = 0, box = teil("div", "griff-eingabe"); platz.appendChild(box);
+        var l = BAU.griffeLesen(o.w.t), nr = 0, balken = false, anfang = null, box = teil("div", "griff-eingabe"); platz.appendChild(box);
         function fertig() { o.w.t = BAU.griffeText(l); o.aendern(o.w.t); zeichnen(); }
         function tippen(s, b) {
-            var g = l[nr], i = g.punkte.findIndex(function (p) { return p.s === s && (p.b === b && (b || true)); }), da = g.punkte[i];
+            var g = l[nr], i = g.punkte.findIndex(istPunkt(s, b)), da = g.punkte[i];
+            if (balken && b) {   // erste Saite merken, zweite im gleichen Bund macht den Balken; Antippen eines Balkens entfernt ihn
+                var alt = g.punkte.findIndex(imBalken(s, b));
+                if (!anfang && alt >= 0) { g.punkte.splice(alt, 1); fertig(); return; }
+                if (!anfang || anfang.b !== b || anfang.s === s) { anfang = anfang && anfang.b === b ? null : { s: s, b: b }; zeichnen(); return; }
+                var von = Math.max(s, anfang.s), bis = Math.min(s, anfang.s); anfang = null;
+                g.punkte = g.punkte.filter(function (p) { return !(p.bis && p.b === b && p.bis <= von && bis <= p.s); });   // überlappende ersetzen
+                g.punkte.push({ s: von, bis: bis, b: b, farbe: farbe.replace("!", ""), text: schrift }); fertig(); return;
+            }
             if (b === 0) {   // Spalte vor dem Sattel: leer → offen → gedämpft → leer
                 if (da) g.punkte.splice(i, 1);
-                if (!da) g.punkte.push({ s: s, b: 0, farbe: farbe === "akk!" ? "o!" : "o", text: schrift }); else if (da.farbe !== "x") g.punkte.push({ s: s, b: 0, farbe: "x", text: "" });
+                if (!da) g.punkte.push({ s: s, b: 0, farbe: farbe === "akk!" ? "o!" : /^(akk|weiss)$/.test(farbe) ? "o" : farbe, text: schrift }); else if (da.farbe !== "x") g.punkte.push({ s: s, b: 0, farbe: "x", text: "" });
             } else if (da && da.farbe === farbe && da.text === schrift) g.punkte.splice(i, 1);
             else if (da) { da.farbe = farbe; da.text = schrift; } else g.punkte.push({ s: s, b: b, farbe: farbe, text: schrift });
             fertig();
         }
         function schieben(n) {   // Form auf dem Hals verschieben; leere Saiten können nicht mit
             var g = l[nr], z = g.punkte.filter(function (p) { return p.farbe !== "x" || p.b; }), neu = z.map(function (p) { return p.b + n; }); if (!z.length) { g.ab = Math.max(1, g.ab + n); fertig(); return; }
+            if (z.some(function (p) { return p.bis && p.b + n < 1; })) return;
             if (Math.min.apply(null, neu) < 0 || Math.max.apply(null, neu) > 22) return;
             z.forEach(function (p) { if (!p.b && n > 0 && /^o/.test(p.farbe)) p.farbe = p.farbe === "o!" ? "akk!" : "akk"; p.b += n; if (!p.b && /^akk/.test(p.farbe)) p.farbe = p.farbe === "akk!" ? "o!" : "o"; });
             var r = BAUSTEIN.bereich(neu); if (g.buende < 12) { g.ab = r.ab; g.buende = Math.max(g.buende, r.buende); } fertig();
         }
         function zeichnen() {
-            var g = l[nr]; box.replaceChildren();
+            var g = l[nr], rollen = box.querySelector(".griff-brett"), links = rollen ? rollen.scrollLeft : 0; box.replaceChildren();
             var r = reihe(box, l.map(function (x, i) { var b = knopf(x.name || "Bild " + (i + 1), function () { nr = i; zeichnen(); }); druck(b, i === nr); return b; })
                 .concat(knopf("+ Bild", function () { l.push({ name: "", ab: 1, buende: 4, punkte: [] }); nr = l.length - 1; fertig(); }), knopf("Verdoppeln", function () { l.splice(nr + 1, 0, JSON.parse(JSON.stringify(g))); nr++; fertig(); })));
             if (l.length > 1) r.appendChild(knopf("Bild entfernen", function () { l.splice(nr, 1); nr = Math.max(0, nr - 1); fertig(); }));
@@ -119,17 +130,24 @@ var MUSTER = (function () {
             var f = reihe(box, FARBEN.map(function (x) { var b = knopf("", function () { farbe = x[0]; zeichnen(); }); b.append(teil("i", "punkt " + x[0].replace("!", " ring")), x[1]); druck(b, farbe === x[0]); return b; })); f.setAttribute("role", "group"); f.setAttribute("aria-label", "Farbe");
             var t = reihe(box, ["", "1", "2", "3", "4", "5", "b3", "b7"].map(function (x) { var b = knopf(x || "ohne Text", function () { schrift = x; zeichnen(); }); druck(b, schrift === x); return b; }));
             var frei = teil("input"); frei.type = "text"; frei.maxLength = 3; frei.className = "griff-text"; frei.placeholder = "Text"; frei.setAttribute("aria-label", "Eigener Text im Punkt"); frei.value = schrift; frei.addEventListener("input", function () { schrift = frei.value.replace(/[-~;,]/g, ""); }); t.appendChild(frei);
+            var bb = knopf("Barré-Balken", function () { balken = !balken; anfang = null; zeichnen(); }); druck(bb, balken); reihe(box, [bb]);
+            if (balken) box.appendChild(teil("p", "hinweis", anfang ? "Jetzt die letzte Saite im gleichen Bund antippen." : "Erste und letzte Saite im gleichen Bund antippen. Ein Tipp auf einen Balken entfernt ihn."));
             var brett = teil("div", "griff-brett" + (g.ab === 1 ? " sattel" : "")); brett.style.gridTemplateColumns = "18px 38px repeat(" + g.buende + ", minmax(38px, 1fr))";
             SAITEN.forEach(function (sname, i) {
                 brett.appendChild(teil("span", "", sname));
                 for (var b = 0; b <= g.buende; b++) (function (bund) {
-                    var p = g.punkte.filter(function (x) { return x.s === i + 1 && x.b === bund; })[0], k = knopf("", function () { tippen(i + 1, bund); }, sname + "-Saite, " + (bund ? "Bund " + bund : "leere Saite") + (p ? p.farbe === "x" ? ", gedämpft" : ", gesetzt" : ""));
+                    var p = g.punkte.filter(istPunkt(i + 1, bund))[0], q = g.punkte.filter(imBalken(i + 1, bund))[0], k = knopf("", function () { tippen(i + 1, bund); }, sname + "-Saite, " + (bund ? "Bund " + bund : "leere Saite") + (p ? p.farbe === "x" ? ", gedämpft" : ", gesetzt" : "") + (q ? ", Barré" : ""));
+                    if (q) {
+                        var ts = q.s; while (ts > q.bis && g.punkte.some(istPunkt(ts, bund))) ts--;   // Text wie auf dem Blatt
+                        k.appendChild(teil("u", "punkt balken " + q.farbe + (q.bis === i + 1 ? " oben" : "") + (q.s === i + 1 ? " unten" : ""), ts === i + 1 ? q.text : ""));
+                    }
+                    if (anfang && anfang.s === i + 1 && anfang.b === bund) k.classList.add("anfang");
                     if (!bund) k.className = "leer"; if (p) k.appendChild(p.farbe === "x" ? teil("b", "", "×") : teil("i", "punkt " + p.farbe.replace("!", " ring"), p.text));
                     brett.appendChild(k);
                 })(b ? g.ab + b - 1 : 0);
             });
             brett.append(teil("span"), teil("span")); for (var b = 0; b < g.buende; b++) brett.appendChild(teil("span", "", String(g.ab + b)));
-            box.appendChild(brett);
+            box.appendChild(brett); brett.scrollLeft = links;
             reihe(box, [knopf("Ansicht ◀", function () { g.ab = Math.max(1, g.ab - 1); fertig(); }, "Bereich einen Bund tiefer"), knopf("Ansicht ▶", function () { g.ab = Math.min(20, g.ab + 1); fertig(); }, "Bereich einen Bund höher"), knopf("Griff ◀", function () { schieben(-1); }, "Alle Punkte einen Bund tiefer"), knopf("Griff ▶", function () { schieben(1); }, "Alle Punkte einen Bund höher"),
                 knopf("Leeren", function () { g.punkte = []; fertig(); })]);
             var n = reihe(box, [4, 5, 6, 7, 8, 10, 12, 15, 22].map(function (x) { var b = knopf(x < 15 ? x + " Bünde" : "Ganzes Griffbrett (" + x + ")", function () { g.buende = x; if (x >= 12) g.ab = 1; fertig(); }); druck(b, g.buende === x); return b; })); n.setAttribute("role", "group"); n.setAttribute("aria-label", "Anzahl Bünde");

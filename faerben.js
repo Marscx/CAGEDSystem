@@ -6,6 +6,7 @@
 //
 //   schablone=1        alle Punkte weiss (Ring des Grundtons und Text bleiben)
 //   schablone=2        alle Punkte weiss, ohne Ring und Text
+//                      (selber gezeichnete Griffbilder, eigen=1 in griff.js, behalten ihre Farben)
 //   gefaerbt=0:1-3-akk!-5,2-0-ff8800;4:0-1-weg
 //                      Nummer des Griffbilds (ab 0) : Saite-Feld-Farbe-Text, …  ; nächstes Bild
 //                      Saite ab 0 von oben, Feld 0 = links vom Sattel (wie data-ton in instrumente.js)
@@ -34,7 +35,7 @@ var FAERBEN = (function () {
                 var c = g.querySelector("circle"); if (!/^\d+-\d+$/.test(g.dataset.ton) || !c) return;   // nicht für Klaviaturen
                 toene[g.dataset.ton] = { g: g, x: +c.getAttribute("cx"), y: +c.getAttribute("cy"), r: +c.getAttribute("r"), original: lesen(g, c) }; da = true;
             });
-            bilder.push(da ? { svg: svg, toene: toene } : null);
+            bilder.push(da ? { svg: svg, toene: toene, eigen: !!svg.parentNode.dataset.eigen } : null);
         });
         if (!FARBEN || !bilder.some(Boolean)) return;
         ausText(o.q.get("schablone"), o.q.get("gefaerbt"));
@@ -52,12 +53,19 @@ var FAERBEN = (function () {
             var name = Object.keys(FARBEN).filter(function (n) { return n !== "grund" && FARBEN[n].fill === fill; })[0];
             return { f: name || fill.replace("#", ""), ring: c.getAttribute("stroke-width") === "3", text: text ? text.textContent : "" };
         }
-        function basis(t) {   // ohne eigene Änderungen: Original oder Schablone
+        function basis(t, eigen) {   // ohne eigene Änderungen: Original oder Schablone
             var p = t.original;
-            if (!schablone || p.f === "weg" || p.f === "stumm") return p;
+            if (!schablone || eigen || p.f === "weg" || p.f === "stumm") return p;
             return { f: "offen", ring: schablone === 1 && p.ring, text: schablone === 1 ? p.text : "" };
         }
-        function stand(i, key) { return aend[i + ":" + key] || basis(bilder[i].toene[key]); }
+        function eigeneWeiss() {   // «Alles weiss» auf dem Blatt gilt auch für selber Gezeichnetes: als eigene Änderung
+            if (schablone) bilder.forEach(function (b, i) {
+                if (b && b.eigen) Object.keys(b.toene).forEach(function (k) {
+                    var p = b.toene[k].original; if (p.f !== "weg" && p.f !== "stumm") aend[i + ":" + k] = { f: "offen", ring: schablone === 1 && p.ring, text: schablone === 1 ? p.text : "" };
+                });
+            });
+        }
+        function stand(i, key) { return aend[i + ":" + key] || basis(bilder[i].toene[key], bilder[i].eigen); }
         function schriftFarbe(hex) {   // dunkle Schrift auf hellen Farben
             var n = parseInt(hex, 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) > 150 ? "#0b1220" : "#ffffff";
         }
@@ -146,7 +154,7 @@ var FAERBEN = (function () {
             else p.f = "weg";
             if (p.f === "weg" || p.f === "stumm") { p.ring = false; p.text = ""; }
             merken();
-            var b = basis(bilder[i].toene[key]);
+            var b = basis(bilder[i].toene[key], bilder[i].eigen);
             if (b.f === p.f && b.ring === p.ring && b.text === p.text) delete aend[i + ":" + key]; else aend[i + ":" + key] = p;
             zeichnen(i, key); sichern(); anzeigen();
         }, true);
@@ -178,7 +186,7 @@ var FAERBEN = (function () {
                 var k = e.target.closest("button"); if (!k) return;
                 if (k.dataset.farbe) { werkzeug = "farbe"; pinsel = k.dataset.farbe; }
                 if (k.dataset.w) werkzeug = k.dataset.w;
-                if (k.dataset.s) { merken(); schablone = +k.dataset.s; aend = {}; alleZeichnen(); sichern(); }
+                if (k.dataset.s) { merken(); schablone = +k.dataset.s; aend = {}; eigeneWeiss(); alleZeichnen(); sichern(); }
                 if (k.dataset.a === "zurueck" && verlauf.length) { var v = verlauf.pop(); ausText(v[0], v[1]); verlauf.push(0); alleZeichnen(); verlauf.pop(); sichern(); }
                 if (k.dataset.a === "fertig") { schliessen(); return; }
                 anzeigen();

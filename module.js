@@ -426,22 +426,30 @@ var BAU = (function () {
     }
 
     // ---------- Griffbild selber zeichnen ----------
-    function griffeLesen(t) {   // "Name~ab~buende~6-0-x,5-3-akk!-3;…"
+    function griffeLesen(t) {   // "Name~ab~buende~6-0-x,5-3-akk!-3;…"; ein Barré-Balken heisst 6:1-1-akk-1 (von Saite 6 bis Saite 1)
         var l = (t || "").split(";").map(function (x) {
             var p = x.split("~"); if (p.length < 4) return null;
-            return { name: p[0], ab: Math.max(1, Math.min(20, +p[1] || 1)), buende: Math.max(3, Math.min(22, +p[2] || 4)), punkte: p[3].split(",").filter(function (y) { return /^[1-6]-\d{1,2}-[a-z]+!?(-|$)/.test(y); }).map(function (y) { var q = y.split("-"); return { s: +q[0], b: +q[1], farbe: q[2], text: q.slice(3).join("-") }; }) };
+            return { name: p[0], ab: Math.max(1, Math.min(20, +p[1] || 1)), buende: Math.max(3, Math.min(22, +p[2] || 4)), punkte: p[3].split(",").filter(function (y) { return /^[1-6](:[1-6])?-\d{1,2}-[a-z]+!?(-|$)/.test(y); }).map(function (y) { var q = y.split("-"), v = q[0].split(":"), x = v[1] ? { s: Math.max(v[0], v[1]), bis: Math.min(v[0], v[1]) } : { s: +v[0] }; return { s: x.s, bis: x.bis, b: +q[1], farbe: q[2], text: q.slice(3).join("-") }; }) };
         }).filter(Boolean);
         return l.length ? l : [{ name: "", ab: 1, buende: 4, punkte: [] }];
     }
+    function saitenText(p) { return p.s + (p.bis ? ":" + p.bis : "") + "-" + p.b + "-" + p.farbe; }
     function griffeText(l) {
         var sauber = function (t) { return String(t).replace(/[~;,]/g, " "); };
-        return l.map(function (g) { return [sauber(g.name), g.ab, g.buende, g.punkte.map(function (p) { return p.s + "-" + p.b + "-" + p.farbe + (p.text ? "-" + sauber(p.text) : ""); }).join(",")].join("~"); }).join(";");
+        return l.map(function (g) { return [sauber(g.name), g.ab, g.buende, g.punkte.map(function (p) { return saitenText(p) + (p.text ? "-" + sauber(p.text) : ""); }).join(",")].join("~"); }).join(";");
+    }
+    function klingt(punkte) {   // Töne für die Noten: Ein Balken klingt auf den Saiten, auf denen sonst nichts gesetzt ist
+        var l = punkte.filter(function (p) { return !p.bis; }), dazu = [];
+        punkte.forEach(function (p) {
+            if (p.bis) for (var s = p.bis; s <= p.s; s++) if (!l.concat(dazu).some(function (x) { return x.s === s; })) dazu.push({ s: s, b: p.b, farbe: p.farbe, text: "" });
+        });
+        return l.concat(dazu).filter(function (p) { return p.farbe !== "x"; });
     }
     function griffbauQuelle(w) {
         var art = S.teileVon(w.noten);
         return "titel: Griffbilder\n" + griffeLesen(w.t).map(function (g) {
-            var spielt = g.punkte.filter(function (p) { return p.farbe !== "x"; }).sort(function (a, b) { return MIDI[a.s] + a.b - MIDI[b.s] - b.b || b.s - a.s; }), noten = "";
-            var griff = "griff: " + (g.ab === 1 && g.buende >= 15 ? "i=hals" : "i=gitarre&ab=" + g.ab) + "&buende=" + g.buende + "&t=" + g.punkte.map(function (p) { return p.s + "-" + p.b + "-" + p.farbe + (p.text ? "-" + enc(p.text) : ""); }).join(",");
+            var spielt = klingt(g.punkte).sort(function (a, b) { return MIDI[a.s] + a.b - MIDI[b.s] - b.b || b.s - a.s; }), noten = "";
+            var griff = "griff: " + (g.ab === 1 && g.buende >= 15 ? "i=hals" : "i=gitarre&ab=" + g.ab) + "&buende=" + g.buende + "&eigen=1&t=" + g.punkte.map(function (p) { return saitenText(p) + (p.text ? "-" + enc(p.text) : ""); }).join(",");
             if ((art.noten || art.tab) && spielt.length) {
                 var eintrag = function (l, d) { var e = { d: d, toene: {}, text: "" }; l.forEach(function (p) { e.toene[p.s] = p.b; }); return e; };
                 var zusammen = w.folge === "zusammen";

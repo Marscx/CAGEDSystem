@@ -10,7 +10,7 @@
 	<link rel="icon" href="favicon.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="marke.css?v=7">
 	<link rel="stylesheet" href="stufen.css?v=1">
-	<link rel="stylesheet" href="baukasten.css?v=5">
+	<link rel="stylesheet" href="baukasten.css?v=6">
 </head>
 
 <body>
@@ -44,6 +44,7 @@
 				<label class="feld" for="suche">Suchen</label>
 				<input type="search" id="suche" placeholder="z. B. Penta Am, Zupf C G, Funk" autocomplete="off" autocapitalize="off" spellcheck="false">
 				<details id="filterbox"><summary>Filter <span id="filterzahl"></span></summary><div id="filter"></div></details>
+				<div class="knoepfe-wahl" id="favoriten"><button type="button" aria-pressed="false">★ Favoriten</button></div>
 				<p class="hinweis ziel" id="ziel" hidden></p>
 				<p class="hinweis" id="treffer" aria-live="polite"></p>
 				<ul id="liste" class="liste"></ul>
@@ -61,6 +62,7 @@
 				</div>
 				<fieldset id="schablonenwahl"><legend>Griffbilder</legend>
 					<div class="knoepfe-wahl"><button type="button" data-s="">Farbig</button><button type="button" data-s="1">Weiss</button><button type="button" data-s="2">Weiss ohne Text</button></div>
+					<p class="hinweis" id="schablone-hinweis" hidden>Selber gezeichnete Griffbilder behalten ihre Farben.</p>
 				</fieldset>
 				<ol id="module" class="module"></ol>
 				<p class="hinweis" id="leer">Noch leer. Unter «Module finden» tippst du an, was aufs Blatt soll.</p>
@@ -146,10 +148,10 @@
 	<script src="lesen.js?v=3"></script>
 	<script src="stufen.js?v=4"></script>
 	<script src="bausteine.js?v=2"></script>
-	<script src="module.js?v=6"></script>
+	<script src="module.js?v=7"></script>
 	<script src="tabeingabe.js?v=2"></script>
-	<script src="mustereingabe.js?v=2"></script>
-	<script src="baukasten.js?v=5"></script>
+	<script src="mustereingabe.js?v=3"></script>
+	<script src="baukasten.js?v=6"></script>
 </body>
 
 </html>

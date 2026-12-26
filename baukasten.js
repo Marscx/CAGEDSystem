@@ -8,7 +8,7 @@
 (function () {
     "use strict";
     var $ = function (id) { return document.getElementById(id); };
-    var ENTWURF = "baukasten-entwurf", VORLAGEN = "baukasten-vorlagen";
+    var ENTWURF = "baukasten-entwurf", VORLAGEN = "baukasten-vorlagen", FAVORITEN = "baukasten-favoriten";
     var filter = {}, offen = null, verlauf = [], blatt, letzter = "", uhr = 0, lauf = 0;
 
     function speicher(k, wert) {   // Safari im privaten Modus kann hier Fehler werfen: dann einfach ohne
@@ -24,6 +24,15 @@
     // ---------- Stand ↔ Adresse ----------
     // Farben zählen in der Adresse die Griffbilder des ganzen Blatts, hier hängen sie am Modul: So bleiben sie beim Verschieben richtig.
     function anzahlGriffe(m) { if (m.t.datei) return 0; try { return (BAU.quelleVon(m).match(/^griff:/gm) || []).length; } catch (e) { return 0; } }
+    // Auf dem Blatt gefärbte Punkte («Färben») würden im Editor neu gezeichnete verdecken: Wo sich ein Punkt ändert, gilt wieder die Zeichnung.
+    function farbenLoesen(m) {
+        var jetzt = BAU.griffeLesen(m.w.t), vorher = m.gezeichnet || jetzt; m.gezeichnet = BAU.griffeLesen(m.w.t); if (!m.farben.length) return;
+        var wert = function (l, i, key) {
+            var g = l[i], k = key.split("-"); if (!g) return ""; var b = +k[1] ? +k[1] + g.ab - 1 : 0;
+            return g.punkte.filter(function (p) { return p.b === b && (p.bis ? p.bis <= +k[0] + 1 && +k[0] + 1 <= p.s : p.s === +k[0] + 1); }).map(function (p) { return p.farbe + "-" + p.text; }).join("|");
+        };
+        m.farben = m.farben.map(function (x) { return [x[0], x[1].split(",").filter(function (w) { var key = w.split("-").slice(0, 2).join("-"); return wert(vorher, x[0], key) === wert(jetzt, x[0], key); }).join(",")]; }).filter(function (x) { return x[1]; });
+    }
     function lesen(text) {
         var b = BAU.blattLesen(new URLSearchParams(text)), start = 0;
         var teile = b.gefaerbt.split(";").map(function (x) { var k = /^(\d+):(.*)$/.exec(x); return k ? [+k[1], k[2]] : null; }).filter(Boolean);
@@ -118,11 +127,26 @@
             }));
         });
     });
+    // Favoriten (Stern): bleiben in diesem Browser und stehen in der Liste zuoberst
+    var nurFavoriten = false;
+    function favoriten() { try { var l = JSON.parse(speicher(FAVORITEN) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+    function favoritenKnopf(n) { var b = $("favoriten").firstElementChild; b.textContent = "★ Favoriten" + (n ? " (" + n + ")" : ""); b.setAttribute("aria-pressed", nurFavoriten ? "true" : "false"); }
+    $("favoriten").firstElementChild.addEventListener("click", function () { nurFavoriten = !nurFavoriten; listeZeigen(); });
+    function stern(t, fav) {
+        var b = knopf("", fav.indexOf(t.id) >= 0, function () {   // Liste nicht neu ordnen, sonst springt sie unter dem Finger weg
+            var l = favoriten(), i = l.indexOf(t.id); if (i < 0) l.push(t.id); else l.splice(i, 1);
+            speicher(FAVORITEN, JSON.stringify(l)); b.setAttribute("aria-pressed", i < 0 ? "true" : "false"); b.textContent = i < 0 ? "★" : "☆"; favoritenKnopf(l.length);
+        }, t.titel + " als Favorit");
+        b.className = "stern"; b.textContent = fav.indexOf(t.id) >= 0 ? "★" : "☆"; return b;
+    }
     function listeZeigen() {
-        var l = BAU.finden($("suche").value, filter), n = Object.keys(filter).reduce(function (s, k) { return s + filter[k].length; }, 0);
+        var fav = favoriten(), l = BAU.finden($("suche").value, filter), istFav = function (t) { return fav.indexOf(t.id) >= 0; };
+        fav = fav.filter(function (id) { return BAU.ALLE.some(function (t) { return t.id === id; }); }); favoritenKnopf(fav.length);
+        l = l.filter(istFav).concat(nurFavoriten ? [] : l.filter(function (t) { return !istFav(t); }));
+        var n = Object.keys(filter).reduce(function (s, k) { return s + filter[k].length; }, 0);
         $("filterzahl").textContent = n ? "(" + n + ")" : "";
         var zt = blatt.module[teilVon(zielIndex() - 1)]; $("ziel").hidden = !zt || zt.w.art === "ende"; if (!$("ziel").hidden) $("ziel").textContent = "Kommt in den Teil: " + teilName(zt);
-        $("treffer").textContent = l.length ? l.length === 1 ? "1 Modul" : l.length + " Module" : "Nichts gefunden. Versuche es mit einem kürzeren Wort oder weniger Filtern.";
+        $("treffer").textContent = l.length ? l.length === 1 ? "1 Modul" : l.length + " Module" : nurFavoriten && !fav.length ? "Noch keine Favoriten. Tippe bei einem Modul auf den Stern." : "Nichts gefunden. Versuche es mit einem kürzeren Wort oder weniger Filtern.";
         $("liste").replaceChildren.apply($("liste"), l.map(function (t) {
             var li = document.createElement("li"), n = blatt.module.filter(function (m) { return m.t === t; }).length;
             var b = knopf("", null, function () { dazu(t); });
@@ -131,7 +155,7 @@
             b.querySelector("small").textContent = t.eigen ? t.kann : (t.basis !== t.id ? ["Vorlage"] : []).concat(t.tags.inhalt, t.tags.technik, t.tags.stil).join(" · ") + " · Niveau " + t.stufe;
             b.querySelector(".plus").textContent = n ? n + " ✓" : "+"; if (n) b.className = "drauf";
             b.setAttribute("aria-label", t.titel + " aufs Blatt legen" + (n ? ", schon " + n + "-mal drauf" : ""));
-            li.appendChild(b); return li;
+            li.append(b, stern(t, fav)); return li;
         }));
     }
     function teilDazu(art) {   // Formteil nach dem offenen Teil, sonst am Schluss
@@ -173,6 +197,7 @@
         $("stueck").hidden = !blatt.module.some(istTeil) && !blatt.ablauf;
         [["sichtwahl", "sicht"], ["kastenwahl", "kasten"]].forEach(function (x) { [].forEach.call($(x[0]).querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b.dataset.s === blatt[x[1]] ? "true" : "false"); }); });
         $("name").setAttribute("aria-pressed", blatt.name ? "true" : "false"); $("eine").setAttribute("aria-pressed", blatt.eine ? "true" : "false");
+        $("schablone-hinweis").hidden = !blatt.schablone || !blatt.module.some(function (m) { return m.t.basis === "griffbau"; });
         [].forEach.call($("schablonenwahl").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b.dataset.s === blatt.schablone ? "true" : "false"); });
         $("leer").hidden = blatt.module.length > 0;
         $("module").replaceChildren.apply($("module"), blatt.module.map(modulZeigen));
@@ -252,7 +277,8 @@
             }
             if (MUSTER[f.eingabe]) {
                 var fm = document.createElement("fieldset"), lm = document.createElement("legend"); lm.textContent = f.name; fm.appendChild(lm); box.appendChild(fm);
-                MUSTER[f.eingabe](fm, { w: m.w, aendern: function () { neu(); } }); return;
+                if (f.eingabe === "griff") m.gezeichnet = BAU.griffeLesen(m.w.t);
+                MUSTER[f.eingabe](fm, { w: m.w, aendern: function () { if (f.eingabe === "griff") farbenLoesen(m); neu(); } }); return;
             }
             if (f.eingabe === "tab") {
                 var ed = document.createElement("fieldset"); box.appendChild(ed);

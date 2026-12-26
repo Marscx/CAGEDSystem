@@ -13,7 +13,11 @@ summary { padding: 12px 0; font-size: .95rem; font-weight: 600; cursor: pointer;
 /* Buffet */
 .liste, .module, .vorlagen { list-style: none; margin: 8px 0 0; padding: 0; }
 .liste li + li { margin-top: 6px; }
-.seite .liste button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; padding: 10px 12px; text-align: left; }
+.liste li { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }
+.seite .liste button.stern { display: grid; place-items: center; width: 44px; min-width: 0; padding: 0; font-size: 1.35rem; line-height: 1; color: #5a6785; }
+.seite .liste button.stern[aria-pressed=true] { background: #fff; border-color: #b98900; color: #b98900; }
+#favoriten { margin-top: 10px; }
+.seite .liste button:not(.stern) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; padding: 10px 12px; text-align: left; }
 .liste b { font-weight: 600; }
 .liste small { grid-column: 1; color: #5a6785; font-size: .8rem; line-height: 1.35; }
 .liste .plus { grid-column: 2; grid-row: 1 / 3; align-self: center; display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px; border-radius: 16px; background: #e9ecf2; font-size: 1.1rem; }
@@ -88,6 +92,12 @@ summary { padding: 12px 0; font-size: .95rem; font-weight: 600; cursor: pointer;
 .griff-brett span { display: grid; place-items: center; font-size: .8rem; color: #5a6785; }
 .seite .griff-brett button { display: grid; place-items: center; min-width: 0; min-height: 0; height: 34px; padding: 0; border: 0; border-right: 1px solid #8a94ab; border-radius: 0; background: linear-gradient(#8a94ab, #8a94ab) center / 100% 1px no-repeat; }
 .seite .griff-brett button.leer { background: none; }
+.seite .griff-brett button { position: relative; }
+.seite .griff-brett button.anfang { box-shadow: inset 0 0 0 3px #ed7464; }
+.griff-brett button > i, .griff-brett button > b { position: relative; }
+.griff-brett .balken { position: absolute; left: 50%; top: 0; bottom: 0; width: 24px; height: auto; margin-left: -12px; border-radius: 0; border-width: 0 1px; text-decoration: none; }
+.griff-brett .balken.oben { top: 4px; border-top-width: 1px; border-radius: 12px 12px 0 0; }
+.griff-brett .balken.unten { bottom: 4px; border-bottom-width: 1px; border-radius: 0 0 12px 12px; }
 .griff-brett.sattel button.leer { border-right: 4px solid #0b1220; }
 .punkt { display: inline-grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; border: 1px solid #0b1220; background: #2f6fde; color: #fff; font-size: 11px; font-style: normal; font-weight: 700; }
 .knoepfe-wahl .punkt { width: 16px; height: 16px; margin-right: 6px; }

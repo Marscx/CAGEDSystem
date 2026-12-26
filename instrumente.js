@@ -123,6 +123,13 @@ function griffbrettSvg(k) {
         var mx = (bx[spalte - 1] + bx[spalte]) / 2, my = y0 + (n - 1) * dy + 22;
         t.push('<text x="' + mx + '" y="' + my + '" text-anchor="middle" ' + SCHRIFT + ' font-size="11" font-weight="' + (m === 12 || m === 24 ? 800 : 600) + '" fill="' + FARBEN.gedaempft + '">' + m + '</text>');
     });
+    // Barré-Balken (nur per Link, griff.js): unter den Punkten; der Text steht auf der tiefsten Saite ohne eigenen Punkt
+    (zustand[k].balken || []).forEach(function (q) {
+        var f = FARBEN[q.f], qx = (bx[q.spalte - 1] + bx[q.spalte]) / 2, qr = Math.min(8, (bx[q.spalte] - bx[q.spalte - 1]) / 2.7), zs = q.bis;
+        while (zs > q.von && zustand[k].farben[zs + "-" + q.spalte]) zs--;
+        t.push('<rect x="' + (qx - qr) + '" y="' + (y0 + q.von * dy - qr) + '" width="' + 2 * qr + '" height="' + ((q.bis - q.von) * dy + 2 * qr) + '" rx="' + qr + '" fill="' + f.fill + '" stroke="' + FARBEN.linie + '" stroke-width="1.4"/>');
+        if (q.text) t.push('<text x="' + qx + '" y="' + (y0 + zs * dy + qr * 0.36) + '" text-anchor="middle" ' + SCHRIFT + ' font-size="' + (qr * (q.text.length > 1 ? 0.88 : 1.05)).toFixed(1) + '" font-weight="700" fill="' + f.text + '">' + q.text.replace(/&/g, "&amp;").replace(/</g, "&lt;") + '</text>');
+    });
     // Töne: Leersaite links vom Sattel, sonst in der Mitte des Bundes
     for (var s2 = 0; s2 < n; s2++) {
         for (var b3 = 0; b3 <= B; b3++) {
