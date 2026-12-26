@@ -1,8 +1,9 @@
 // =============================================================================
-// Speicher für Ausschnitte (Bilder aus PDFs) im Browser dieses Geräts
+// Speicher für Ausschnitte (Bilder aus PDFs) und Handschrift im Browser dieses Geräts
 // =============================================================================
 // Ein Bild ist zu gross für den Link. Es liegt darum in der Datenbank des Browsers (IndexedDB), der Link enthält nur seine Kennung.
 // Nichts davon gelangt auf den Server. Gebraucht von baukasten.html (speichern) und blatt.html (zeigen).
+// Handschrift (handschrift.js) liegt im gleichen Speicher: { id, striche: […], zeit }
 // Eintrag: { id, daten: "data:image/png;base64,…", b: Breite auf dem Papier in Pixeln (96 pro Zoll), zeit }
 
 var BILDER = (function () {
@@ -27,6 +28,11 @@ var BILDER = (function () {
     return {
         neueId: function () { var z = new Uint8Array(10); crypto.getRandomValues(z); return [].map.call(z, function (x) { return (x % 36).toString(36); }).join(""); },
         gueltig: function (x) { return !!x && /^[a-z0-9]{10}$/.test(x.id) && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(x.daten) && x.b > 0; },
+        gueltigeStriche: function (x) {
+            return !!x && /^[a-z0-9]{10}$/.test(x.id) && Array.isArray(x.striche) && x.striche.every(function (s) {
+                return !!s && (s.w === "stift" || s.w === "marker") && /^#[0-9a-f]{6}$/.test(s.f) && s.d > 0 && s.d < 100 && isFinite(s.a) && Array.isArray(s.p) && s.p.length >= 3 && s.p.length % 3 === 0 && s.p.every(function (z) { return typeof z === "number" && isFinite(z); });
+            });
+        },
         holen: function (id) { return tun("readonly", function (s) { return s.get(id); }); },
         speichern: function (x) {
             if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { });   // bittet den Browser, nichts von selbst zu löschen

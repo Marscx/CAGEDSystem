@@ -5,9 +5,13 @@
 	<meta charset="utf-8">
 	<title>Arbeitsblatt – Marc Scheidegger</title>
 	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<script>
+		// beschriebene Blätter auf schmalen Geräten: gleich das ganze Blatt zeigen (handschrift.js)
+		if (/bau=1/.test(location.hash) && /schreiben=1|hand(=|%3D)/.test(location.hash) && innerWidth < 830) document.querySelector("meta[name=viewport]").content = "width=830";
+	</script>
 	<meta name="robots" content="noindex">
 	<link rel="icon" href="favicon.svg" type="image/svg+xml">
-	<link rel="stylesheet" href="blatt.css?v=19">
+	<link rel="stylesheet" href="blatt.css?v=20">
 </head>
 
 <body>
@@ -15,6 +19,7 @@
 		<button type="button" data-a="drucken">Drucken / als PDF sichern</button>
 		<a id="pdf" class="knopf" href="#" download hidden>PDF herunterladen</a>
 		<button type="button" id="faerben" aria-pressed="false" hidden>Färben</button>
+		<button type="button" id="schreiben" aria-pressed="false" hidden>Schreiben</button>
 		<button type="button" data-a="link">Link kopieren</button>
 		<a class="knopf" id="bearbeiten" href="kadenz.html" hidden>Bearbeiten</a>
 		<a class="knopf" href="blatt.html">Alle Blätter</a>
@@ -22,16 +27,17 @@
 	<main id="blatt" class="blatt"></main>
 	<script src="bibliothek/abcjs-basic-min.js?v=6.7.3"></script>
 	<script src="noten.js?v=18"></script>
-	<script src="bilderspeicher.js?v=1"></script>
+	<script src="bilderspeicher.js?v=2"></script>
 	<script src="kadenz-vorlagen.js?v=1"></script>
 	<script src="kadenz.js?v=19"></script>
 	<script src="formen.js?v=11"></script>
 	<script src="lesen.js?v=3"></script>
 	<script src="stufen.js?v=4"></script>
 	<script src="bausteine.js?v=2"></script>
-	<script src="module.js?v=7"></script>
+	<script src="module.js?v=8"></script>
 	<script src="faerben.js?v=3"></script>
-	<script src="blatt.js?v=32"></script>
+	<script src="handschrift.js?v=1"></script>
+	<script src="blatt.js?v=33"></script>
 </body>
 
 </html>

@@ -57,6 +57,7 @@
         history.replaceState(null, "", "#" + a); speicher(ENTWURF, a);
         $("zurueck").disabled = !verlauf.length;
         $("oeffnen").href = "blatt.html#" + a; $("faerben").href = "blatt.html#" + a + "&malen=1";
+        $("schreiben").href = "blatt.html#" + a + "&schreiben=1"; $("schreiben").setAttribute("aria-disabled", blatt.module.length ? "false" : "true");
         $("faerben").setAttribute("aria-disabled", blatt.module.some(anzahlGriffe) ? "false" : "true");
         var anz = blatt.module.filter(function (m) { return !istTeil(m); }).length; $("r-blatt").textContent = "Mein Blatt" + (anz ? " (" + anz + ")" : "");
         clearTimeout(uhr); uhr = setTimeout(vorschau, warten ? 350 : 0);
@@ -349,7 +350,7 @@
         // Weg in die ganz freie Bearbeitung
         var frei = function (text, wandeln) {
             var d = document.createElement("div"); d.className = "knoepfe-wahl oben-abstand";
-            d.appendChild(knopf(text, null, function () { var k = wandeln(m); if (!k) return; k.farben = []; blatt.module.splice(blatt.module.indexOf(m), 1, k); offen = k; blattZeigen(); geaendert(); })); box.appendChild(d);
+            d.appendChild(knopf(text, null, function () { var k = wandeln(m); if (!k) return; k.farben = []; k.hand = m.hand; blatt.module.splice(blatt.module.indexOf(m), 1, k); offen = k; blattZeigen(); geaendert(); })); box.appendChild(d);
         };
         if (t.basis === "zupfbau") frei("Als freie TAB weiterbearbeiten", BAU.alsTab);
         else if (t.basis !== "griffbau" && t.basis !== "griffleer" && t.basis !== "schlagbau" && t.basis !== "form" && (t.griff || t.darstellung && !t.ohneGriff)) frei("Griffbilder frei bearbeiten", BAU.alsGriffbild);
@@ -380,14 +381,18 @@
     $("zurueck").addEventListener("click", function () { if (!verlauf.length) return; var a = verlauf.pop(), rest = verlauf.slice(); blatt = lesen(a); letzter = a; offen = null; allesZeigen(); geaendert(); verlauf = rest; $("zurueck").disabled = !verlauf.length; });
 
     // ---------- Als Datei sichern und wieder öffnen: Adresse des Blatts und die Bilder dazu ----------
-    function bildIds(a) { return BAU.blattLesen(new URLSearchParams(a)).module.filter(function (m) { return m.t.id === "ausschnitt"; }).map(function (m) { return m.w.bild; }); }
+    function bildIds(a) {   // Ausschnitte und Handschrift eines Blatts
+        var b = BAU.blattLesen(new URLSearchParams(a));
+        return b.module.reduce(function (l, m) { return l.concat(m.t.id === "ausschnitt" ? m.w.bild : [], m.hand || []); }, b.hand ? [b.hand] : []);
+    }
+    function gueltig(x) { return BILDER.gueltig(x) || BILDER.gueltigeStriche(x); }
     function melden(x) { $("sichern-hinweis").textContent = x; }
     $("sichern").addEventListener("click", function () {
         var ids = bildIds(letzter).filter(function (x, i, l) { return l.indexOf(x) === i; });
         Promise.all(ids.map(BILDER.holen)).then(function (l) {
-            var da = l.filter(BILDER.gueltig), url = URL.createObjectURL(new Blob([JSON.stringify({ art: "baukasten-blatt", fassung: 1, blatt: letzter, bilder: da })], { type: "application/json" }));
+            var da = l.filter(gueltig), url = URL.createObjectURL(new Blob([JSON.stringify({ art: "baukasten-blatt", fassung: 1, blatt: letzter, bilder: da })], { type: "application/json" }));
             var a = document.createElement("a"); a.href = url; a.download = (blatt.titel || "Arbeitsblatt").replace(/[^A-Za-z0-9äöüÄÖÜ]+/g, "-").replace(/^-|-$/g, "") + ".json"; document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(function () { URL.revokeObjectURL(url); }, 10000); melden(da.length < ids.length ? "Gesichert, aber " + (ids.length - da.length) + " Ausschnitte fehlen auf diesem Gerät." : "Gesichert als " + a.download + ".");
+            setTimeout(function () { URL.revokeObjectURL(url); }, 10000); melden(da.length < ids.length ? "Gesichert, aber " + (ids.length - da.length) + " Ausschnitte oder Notizen fehlen auf diesem Gerät." : "Gesichert als " + a.download + ".");
         }).catch(function (e) { console.error(e); melden("Sichern hat nicht geklappt."); });
     });
     $("holen").addEventListener("click", function () { $("holen-datei").click(); });
@@ -395,20 +400,20 @@
         var d = this.files[0]; this.value = ""; if (!d) return;
         d.text().then(function (t) {
             var x = JSON.parse(t); if (!x || x.art !== "baukasten-blatt" || typeof x.blatt !== "string") throw new Error("Format");
-            return Promise.all((Array.isArray(x.bilder) ? x.bilder : []).filter(BILDER.gueltig).map(function (b) { return BILDER.speichern({ id: b.id, daten: b.daten, b: +b.b, zeit: +b.zeit || Date.now() }); })).then(function () {
+            return Promise.all((Array.isArray(x.bilder) ? x.bilder : []).filter(gueltig).map(function (b) { return BILDER.speichern(b.striche ? { id: b.id, striche: b.striche.map(function (s) { return { w: s.w, f: s.f, d: s.d, a: s.a, p: s.p }; }), zeit: +b.zeit || Date.now() } : { id: b.id, daten: b.daten, b: +b.b, zeit: +b.zeit || Date.now() }); })).then(function () {
                 verlauf.push(letzter); blatt = lesen(x.blatt); offen = null; geaendert(); allesZeigen(); melden("Geöffnet: " + (blatt.titel || "Arbeitsblatt") + ". Mit «Rückgängig» kommst du zum vorigen Blatt zurück.");
             });
         }).catch(function (e) { console.error(e); melden("Das ist keine Datei aus dem Baukasten, oder der Speicher ist voll."); });
     });
-    // Ausschnitte, die weder auf diesem Blatt noch in einer Vorlage oder im Verlauf vorkommen
+    // Ausschnitte und Handschrift, die weder auf diesem Blatt noch in einer Vorlage oder im Verlauf vorkommen
     function unbenutzt() {
         var gebraucht = [letzter, speicher(ENTWURF)].concat(verlauf, vorlagen().map(function (v) { return v.a; })).reduce(function (l, a) { return l.concat(bildIds(a || "")); }, []);
         return BILDER.ids().then(function (l) { return l.filter(function (x) { return gebraucht.indexOf(x) < 0; }); }).catch(function () { return []; });
     }
-    function aufraeumenZeigen() { unbenutzt().then(function (l) { $("aufraeumen").hidden = !l.length; $("aufraeumen").firstElementChild.textContent = "Unbenutzte Ausschnitte löschen (" + l.length + ")"; }); }
+    function aufraeumenZeigen() { unbenutzt().then(function (l) { $("aufraeumen").hidden = !l.length; $("aufraeumen").firstElementChild.textContent = "Unbenutztes löschen (" + l.length + ")"; }); }
     $("aufraeumen").firstElementChild.addEventListener("click", function () {
         unbenutzt().then(function (l) {
-            if (!l.length || !window.confirm(l.length + " Ausschnitte löschen, die auf diesem Blatt und in den Vorlagen nicht vorkommen? Blätter, die du nur als Link aufbewahrt hast, verlieren sie. Das lässt sich nicht rückgängig machen.")) return;
+            if (!l.length || !window.confirm(l.length + (l.length === 1 ? " Eintrag" : " Einträge") + " löschen (Ausschnitte oder Handschrift), die auf diesem Blatt und in den Vorlagen nicht vorkommen? Blätter, die du nur als Link aufbewahrt hast, verlieren sie. Das lässt sich nicht rückgängig machen.")) return;
             return Promise.all(l.map(BILDER.loeschen)).then(aufraeumenZeigen);
         });
     });
@@ -417,12 +422,18 @@
     $("drucken").addEventListener("click", function () { var r = $("rahmen"); if (r) { r.contentWindow.focus(); r.contentWindow.print(); } });
     $("link").addEventListener("click", function () {
         var url = new URL("baukasten.html#" + letzter, location.href).href, k = this;
-        var ok = function () { k.textContent = blatt.module.some(function (m) { return m.t.id === "ausschnitt"; }) ? "Kopiert, ohne Ausschnitte" : "Link kopiert ✓"; setTimeout(function () { k.textContent = "Link kopieren"; }, 2600); };
+        var ok = function () { k.textContent = bildIds(letzter).length ? "Kopiert, ohne Bilder und Notizen" : "Link kopiert ✓"; setTimeout(function () { k.textContent = "Link kopieren"; }, 2600); };
         if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, function () { window.prompt("Link", url); }); else window.prompt("Link", url);
     });
     function allesZeigen() { listeZeigen(); blattZeigen(); }
     window.addEventListener("hashchange", function () { if (location.hash.slice(1) !== letzter) laden(location.hash.slice(1)); });
     window.addEventListener("pageshow", function (e) { if (e.persisted) laden(speicher(ENTWURF) || letzter); });   // zurück vom Färben
-    laden(location.hash.length > 1 ? location.hash.slice(1) : speicher(ENTWURF));
+    function nachtrag(a) {   // mit «Zurück» vom Schreiben: Die Adresse im Verlauf kennt die neue Handschrift noch nicht
+        try {
+            var n = performance.getEntriesByType("navigation")[0], x = JSON.parse(sessionStorage.getItem("baukasten-nachtrag") || "[]"); sessionStorage.removeItem("baukasten-nachtrag");
+            return n && n.type === "back_forward" && x[0] === a && typeof x[1] === "string" ? x[1] : a;
+        } catch (e) { return a; }
+    }
+    laden(location.hash.length > 1 ? nachtrag(location.hash.slice(1)) : speicher(ENTWURF));
     if (/(^#|&)bau=1/.test(location.hash) && blatt.module.length) bereich(false);
 })();

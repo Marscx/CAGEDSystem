@@ -70,6 +70,8 @@
         allePfeile();
         auswahlKnoepfe();
         if (typeof FAERBEN !== "undefined") FAERBEN.start({ blatt: blatt, q: q, farben: punktFarben, knopf: vorschau ? null : document.getElementById("faerben"), fertig: allePfeile });
+        if (bau && typeof HANDSCHRIFT !== "undefined") return HANDSCHRIFT.start({ blatt: blatt, vorschau: !!vorschau, knopf: document.getElementById("schreiben"), faerben: document.getElementById("faerben"), neu: allePfeile });
+    }).then(function () {
         document.body.classList.add("fertig");   // Zeichen für das PDF-Werkzeug
     }).catch(function (e) {
         blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + esc(name || kadenz || formen || lesenArt || stufe) + ').</p>';

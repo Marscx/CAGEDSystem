@@ -205,3 +205,24 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
     .eingebettet .modul:hover { outline: 1px solid #c5cddd; outline-offset: 6px; }
     .eingebettet .modul.offen { outline: 2px solid #2f5fd0; outline-offset: 6px; }
 }
+
+/* ---------- Von Hand schreiben (handschrift.js) ---------- */
+.hand-traeger { position: relative; }
+.marke.hand-traeger { position: absolute; }
+svg.hand { position: absolute; display: block; margin: 0; max-width: none; overflow: visible; pointer-events: none; z-index: 2; }
+svg.hand.marker { z-index: 1; }
+@media screen {
+    /* beschriebene Blätter: am Bildschirm genau so breit wie auf dem Papier */
+    .mit-hand:not(.druckmass) .blatt { position: relative; width: 210mm; max-width: none; min-height: 297mm; padding: 12mm; }
+    .mit-hand .noten .waehlen { position: absolute; top: -5px; margin: 0; }
+    .malen svg.hand, .schreibt .waehlen, .schreibt .auswahl { display: none; }
+    .hand-flaeche { position: absolute; inset: 12mm; z-index: 3; touch-action: none; cursor: crosshair; outline: 1px dashed #c5cddd; outline-offset: 3px;
+                    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    .hand-flaeche.rollen { touch-action: pan-x pan-y pinch-zoom; }
+    .hand-flaeche[hidden] { display: none; }
+    .schreibt { padding-bottom: var(--leiste, 120px); -webkit-user-select: none; user-select: none; }
+}
+@media print { .hand-flaeche { display: none; } }
+.schreibleiste { gap: 8px 14px; }
+.schreibleiste [hidden] { display: none; }
+.h-hinweis { flex-basis: 100%; margin: 0; text-align: center; }

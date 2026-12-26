@@ -83,8 +83,8 @@
 				<fieldset><legend>Sichern und weitergeben</legend>
 					<div class="knoepfe-wahl"><button type="button" id="sichern">Als Datei sichern</button><button type="button" id="holen">Datei öffnen</button></div>
 					<input type="file" id="holen-datei" accept=".json,application/json" hidden>
-					<p class="hinweis" id="sichern-hinweis" aria-live="polite">Die Datei enthält auch die Ausschnitte aus PDFs. So kommt das Blatt auf ein anderes Gerät, und du hast eine Sicherung.</p>
-					<div class="knoepfe-wahl" id="aufraeumen" hidden><button type="button">Unbenutzte Ausschnitte löschen</button></div>
+					<p class="hinweis" id="sichern-hinweis" aria-live="polite">Die Datei enthält auch die Ausschnitte aus PDFs und deine Handschrift. So kommt das Blatt auf ein anderes Gerät, und du hast eine Sicherung.</p>
+					<div class="knoepfe-wahl" id="aufraeumen" hidden><button type="button">Unbenutztes löschen</button></div>
 				</fieldset>
 				<fieldset><legend>Vorlagen auf diesem Gerät</legend>
 					<ul id="vorlagen" class="vorlagen"></ul>
@@ -97,6 +97,7 @@
 			<div class="leiste">
 				<button type="button" id="drucken" class="haupt">Drucken / PDF</button>
 				<a id="faerben" href="#" title="Blatt öffnen und die Griffbilder selber färben">Färben</a>
+				<a id="schreiben" href="#" title="Blatt öffnen und von Hand darauf schreiben">Schreiben</a>
 				<a id="oeffnen" href="#" title="Blatt öffnen, einzelne Bilder auswählen und kopieren">Blatt öffnen</a>
 				<button type="button" id="link">Link kopieren</button>
 				<button type="button" id="zurueck" disabled>Rückgängig</button>
@@ -140,7 +141,7 @@
 			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
 		</ul>
 	</footer>
-	<script src="bilderspeicher.js?v=1"></script>
+	<script src="bilderspeicher.js?v=2"></script>
 	<script src="ausschnitt.js?v=1"></script>
 	<script src="kadenz-vorlagen.js?v=1"></script>
 	<script src="kadenz.js?v=19"></script>
@@ -148,10 +149,10 @@
 	<script src="lesen.js?v=3"></script>
 	<script src="stufen.js?v=4"></script>
 	<script src="bausteine.js?v=2"></script>
-	<script src="module.js?v=7"></script>
+	<script src="module.js?v=8"></script>
 	<script src="tabeingabe.js?v=2"></script>
 	<script src="mustereingabe.js?v=3"></script>
-	<script src="baukasten.js?v=6"></script>
+	<script src="baukasten.js?v=7"></script>
 </body>
 
 </html>

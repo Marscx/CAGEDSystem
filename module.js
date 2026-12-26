@@ -20,6 +20,7 @@
 //   kasten=kurz|name Kästchen nur mit Abkürzung oder nur mit Namen (sonst beides)
 //   m=…              ein Modul, so oft wie nötig: thema=akkorde&liste=C+G&noten=tab, dazu
 //                    gr=sk|k|m|g|sg (Grösse), bu=4…22 (Bünde der Griffbilder, 15 und 22 = ganzes Griffbrett), pz=1…8 (Griffbilder pro Zeile), halb=1 (halbe Breite), h=… (eigene Überschrift, «-» = keine)
+//   hand                  Handschrift: Kennung im Speicher des Geräts, am Blatt (Kopf) und an jedem Modul, siehe handschrift.js
 //   schablone, gefaerbt   selber gefärbte Griffbilder, siehe faerben.js
 //
 // Eigene TAB (thema=riff), t=8_6-0,8_6-3_H,4~_5-2,8t_5-2+4-2,…
@@ -598,6 +599,7 @@ var BAU = (function () {
         w.p = l.map(function (z) { if (z === "-") return stumm ? "0" : z; stumm = /[xyz]/i.test(z); return z; }).join("");
     }
     // Modul aus der Adresse: { t: Modul, w: gewählte Werte, gr, halb, h }
+    function handId(q) { return /^[a-z0-9]{10}$/.test(q.get("hand") || "") ? q.get("hand") : ""; }
     function lesen(text) {
         var q = new URLSearchParams(text), t = modul(q.get("thema")); if (!t) return null;
         if (t.frei) altesLesen(q, t);
@@ -615,7 +617,7 @@ var BAU = (function () {
             if (S.artVon(x.griff, x.noten, x.tab) !== w.noten || t.ohneGriff && x.griff) w.noten = t.ohneGriff ? S.artVon(false, x.noten, x.tab || !x.noten) : t.start || "";
         }
         if ("p" in w) { passend(w, t); if (q.has("halten")) altePausen(w, q.get("halten"), t.basis === "schlagbau"); }
-        return { t: t, w: w, gr: FAKTOR[q.get("gr")] > 0 ? q.get("gr") : "m", bu: BUENDE.indexOf(q.get("bu")) > 0 ? q.get("bu") : "", pz: /^[1-8]$/.test(q.get("pz")) ? q.get("pz") : "", halb: q.get("halb") === "1", h: q.get("h") || "" };
+        return { t: t, w: w, gr: FAKTOR[q.get("gr")] > 0 ? q.get("gr") : "m", bu: BUENDE.indexOf(q.get("bu")) > 0 ? q.get("bu") : "", pz: /^[1-8]$/.test(q.get("pz")) ? q.get("pz") : "", halb: q.get("halb") === "1", h: q.get("h") || "", hand: handId(q) };
     }
     // Muster auf die Anzahl Kästchen bringen: Fehlendes ergänzen, Überzähliges weglassen
     function passend(w, t) {
@@ -652,6 +654,7 @@ var BAU = (function () {
         if (m.pz) p.set("pz", m.pz);
         if (m.halb) p.set("halb", 1);
         if (m.h) p.set("h", m.h);
+        if (m.hand) p.set("hand", m.hand);
         return p.toString().replace(/%2C/g, ",");
     }
     // Angaben für kadenz.js, formen.js und lesen.js (auch für den iReal-Link)
@@ -736,7 +739,7 @@ var BAU = (function () {
     function blattLesen(q) {
         return { titel: q.get("titel") || "", name: q.get("name") === "1", eine: q.get("eine") === "1", schablone: /^[12]$/.test(q.get("schablone") || "") ? q.get("schablone") : "",
                  urheber: q.get("urheber") || "", ablauf: q.get("ablauf") || "", sicht: /^(alles|geruest)$/.test(q.get("sicht") || "") ? q.get("sicht") : "", kasten: /^(kurz|name)$/.test(q.get("kasten") || "") ? q.get("kasten") : "",
-                 module: q.getAll("m").map(lesen).filter(Boolean), gefaerbt: q.get("gefaerbt") || "" };
+                 module: q.getAll("m").map(lesen).filter(Boolean), gefaerbt: q.get("gefaerbt") || "", hand: handId(q) };
     }
     function blattSchreiben(b) {
         var p = new URLSearchParams({ bau: 1 });
@@ -747,6 +750,7 @@ var BAU = (function () {
         b.module.forEach(function (m) { p.append("m", schreiben(m)); });
         if (b.schablone) p.set("schablone", b.schablone);
         if (b.gefaerbt) p.set("gefaerbt", b.gefaerbt);
+        if (b.hand) p.set("hand", b.hand);
         return p.toString().replace(/%2C/g, ",").replace(/%252C/g, ",");
     }
     function quelle(q, holen) {
