@@ -32,13 +32,18 @@
 // blatt.html?lesen=rhythmus&z=7 ein Rhythmus- oder Noten-Wörter-Blatt (lesen.js, Eingabe: lesen.html).
 //
 // blatt.html?stufe=1&thema=power&… ein Thema aus «Gitarre nach Stufen» (stufen.js, Eingabe: stufen.html).
+// blatt.html#bau=1&m=…&m=… mehrere Module auf einem Blatt (module.js, Eingabe: baukasten.html). Eigene Bausteine dafür:
+//   modul: 0  mit breit: ganz|halb, faktor: 0.8, titel: …   alles Folgende gehört zu diesem Modul;   namenzeile   Linien für Name und Datum
 // Bei allen: schablone=1|2 und gefaerbt=… für selber gefärbte Griffbilder (siehe faerben.js).
 //
 // Gezeichnet wird mit genau dem Code von griff.html (instrumente.js + griff.js) und noten.html (noten.js + abcjs).
 // Es wird nichts von fremden Servern geladen.
 
 (function () {
-    var q = new URLSearchParams(location.search);
+    var bau = /(^#|&)bau=1/.test(location.hash) && typeof BAU !== "undefined";   // Baukasten: Angaben hinter dem #
+    var q = new URLSearchParams(bau ? location.hash.slice(1) : location.search);
+    if (bau) { window.addEventListener("hashchange", function () { location.reload(); }); document.body.classList.add("bau"); }
+    var vorschau = q.get("vorschau") || (bau && new URLSearchParams(location.search).get("vorschau"));
     var name = (q.get("b") || "").replace(/[^a-z0-9_-]/gi, "");
     var blatt = document.getElementById("blatt");
 
@@ -49,21 +54,21 @@
     if (lesenArt) formen = null;
     var stufe = typeof STUFEN !== "undefined" && q.get("thema") ? q.get("thema") : null;   // blatt.html?stufe=1&thema=power … (stufen.js)
     if (q.get("karte")) document.body.classList.add("karte"), document.body.classList.toggle("breit", !!lesenArt);   // einzelnes Bild ohne Titel, für «Üben» in stufen.html
-    if (!name && !kadenz && !formen && !lesenArt && !stufe) { verzeichnis(); return; }
+    if (!name && !kadenz && !formen && !lesenArt && !stufe && !bau) { verzeichnis(); return; }
 
     var punktFarben = null;   // FARBEN aus instrumente.js, für faerben.js
     var griffQuelle = null;   // instrumente.js + griff.js als Text, einmal geladen
 
-    (stufe && STUFEN.zeichnetSelbst(q) ? Promise.resolve(STUFEN.quelle(q, holen)) :
+    (bau ? BAU.quelle(q, holen) : stufe && STUFEN.zeichnetSelbst(q) ? Promise.resolve(STUFEN.quelle(q, holen)) :
      lesenArt && typeof LESEN !== "undefined" ? Promise.resolve(LESEN.quelle(q)) :
      formen && typeof FORMEN !== "undefined" ? Promise.resolve(FORMEN.quelle(q)) :
      kadenz && typeof KADENZ !== "undefined" ? Promise.resolve(KADENZ.quelle(q)) : holen("blaetter/" + name + ".txt")).then(function (text) {
         return zeichnen(lesen(text));
     }).then(function () {
-        gleichHoch(); aufSeiten();
+        gleichHoch(); if (bau) aufSeitenBau(); else aufSeiten();
         allePfeile();
         auswahlKnoepfe();
-        if (typeof FAERBEN !== "undefined") FAERBEN.start({ blatt: blatt, q: q, farben: punktFarben, knopf: q.get("vorschau") ? null : document.getElementById("faerben"), fertig: allePfeile });
+        if (typeof FAERBEN !== "undefined") FAERBEN.start({ blatt: blatt, q: q, farben: punktFarben, knopf: vorschau ? null : document.getElementById("faerben"), fertig: allePfeile });
         document.body.classList.add("fertig");   // Zeichen für das PDF-Werkzeug
     }).catch(function (e) {
         blatt.innerHTML = '<p class="fehler">Dieses Blatt gibt es nicht (' + esc(name || kadenz || formen || lesenArt || stufe) + ').</p>';
@@ -110,10 +115,21 @@
             (kopf.autor && kopf.autor !== "-" ? '<p class="autor">' + esc(kopf.autor) + '</p>' : "") + '</header>';
         blatt.innerHTML = html;
         if (kopf.raster) blatt.classList.add("mit-noten", "raster");
-        var spalten = 1, reihe = null, auftraege = [];
+        var spalten = 1, reihe = null, auftraege = [], ziel = blatt, faktor = Math.max(30, Math.min(300, +kopf.groesse || 100)) / 100;   // ziel: hier kommt der nächste Baustein hin
 
         liste.forEach(function (b) {
             switch (b.art) {
+                case "modul":   // Baukasten: eigener Bereich, zwei halbe nebeneinander
+                    var teil = document.createElement("section"), letzter = blatt.lastElementChild;
+                    teil.className = "modul " + b.breit; teil.dataset.modul = b.wert; faktor = +b.faktor || 1; reihe = null; spalten = 1;
+                    if (b.titel) teil.innerHTML = "<h2>" + esc(b.titel) + "</h2>";
+                    if (b.breit === "halb") {
+                        if (!letzter.classList.contains("paar") || letzter.children.length > 1) { letzter = document.createElement("div"); letzter.className = "paar"; blatt.appendChild(letzter); }
+                        letzter.appendChild(teil);
+                    } else blatt.appendChild(teil);
+                    ziel = teil; break;
+                case "namenzeile":
+                    anhaengen('<p class="namenzeile"><span>Name</span><span>Datum</span></p>'); break;
                 case "spalten":
                     spalten = Math.max(1, Math.min(6, +b.wert || 1)); reihe = null; break;
                 case "text":
@@ -126,7 +142,7 @@
                     reihe = null;
                     anhaengen('<div style="height:' + (Math.min(20, +b.wert || 1) * 1.4) + 'em"></div>'); break;
                 case "seite":
-                    reihe = null; anhaengen('<div class="seitenumbruch"></div>'); break;
+                    reihe = null; ziel = blatt; anhaengen('<div class="seitenumbruch"></div>'); break;
                 case "pfeile":
                     if (reihe) auftraege.push(pfeile(reihe, b.wert));
                     reihe = null; break;
@@ -137,7 +153,7 @@
                         reihe = document.createElement("div");
                         reihe.className = "reihe";
                         reihe.style.gridTemplateColumns = "repeat(" + spalten + ", minmax(0, 1fr))";
-                        blatt.appendChild(reihe);
+                        ziel.appendChild(reihe);
                     }
                     var feld = document.createElement("figure");
                     feld.className = "bild " + b.art;
@@ -151,14 +167,15 @@
                     reihe.appendChild(feld);
                     if (b.art === "griff") reihe.classList.add("mit-griff");
                     reihe.classList.toggle("nur-noten", !reihe.classList.contains("mit-griff"));
-                    auftraege.push(b.art === "griff" ? griff(platz, b.wert).then(function () { if (b.noten) notenDarueber(platz, b.noten); }) : noten(platz, b.wert, Math.max(30, Math.min(300, +kopf.groesse || 100)) / 100));
+                    auftraege.push(b.art === "griff" ? griff(platz, b.wert).then(function () { if (b.noten) notenDarueber(platz, b.noten); }) : noten(platz, b.wert, faktor));
                     break;
             }
         });
+        ziel = blatt;
         if (kopf.fuss) anhaengen('<footer class="fuss">' + esc(kopf.fuss) + "</footer>");
         return Promise.all(auftraege);
 
-        function anhaengen(h) { blatt.insertAdjacentHTML("beforeend", h); }
+        function anhaengen(h) { ziel.insertAdjacentHTML("beforeend", h); }
     }
 
     // ---------- Griffbild: griff.js mit einer Ersatz-Seite ausführen (wie werkzeug/vorschau.js) ----------
@@ -259,11 +276,66 @@
         blatt.classList.toggle("mehrseitig", n > 1 || teile.length > 1);
     }
 
+    // Baukasten: mit den Massen des Papiers messen, wo eine neue Seite beginnt, und den Umbruch dort fest setzen –
+    // so stimmt die Vorschau mit dem Druck überein. eine=1: alle Bilder schrittweise verkleinern, bis eine Seite reicht.
+    function aufSeitenBau() {
+        var body = document.body, H = 269 * 96 / 25.4, f = 1, neu;
+        body.classList.add("druckmass");
+        // zwei Halbe nebeneinander, die höher sind als eine Seite: untereinander, sonst liesse sich nicht sauber umbrechen
+        [].forEach.call(blatt.querySelectorAll(".paar"), function (p) { if (p.getBoundingClientRect().height > H) { while (p.firstChild) blatt.insertBefore(p.firstChild, p); p.remove(); } });
+        // Bilder kleiner heisst auch: mehr nebeneinander. Reihen mit gleicher Spaltenzahl eines Moduls gehören zusammen.
+        var gruppen = [];
+        [].forEach.call(blatt.querySelectorAll(".modul"), function (m) {
+            var letzte = null;
+            [].forEach.call(m.children, function (r) {
+                if (!r.classList.contains("reihe")) { letzte = null; return; }
+                var n = +/repeat\((\d+)/.exec(r.style.gridTemplateColumns)[1];
+                if (!letzte || letzte.n !== n || letzte.klasse !== r.className) { letzte = { n: n, klasse: r.className, reihen: [], bilder: [] }; gruppen.push(letzte); }
+                letzte.reihen.push(r); letzte.bilder.push.apply(letzte.bilder, r.children);
+            });
+        });
+        var verteilen = function () {
+            gruppen.forEach(function (g) {
+                var n = g.n === 1 ? 1 : Math.floor(g.n / f + 0.05);
+                g.reihen.forEach(function (r, i) {
+                    g.bilder.slice(i * n, (i + 1) * n).forEach(function (b) { r.appendChild(b); });
+                    r.style.gridTemplateColumns = "repeat(" + n + ", minmax(0, 1fr))"; r.hidden = i * n >= g.bilder.length;
+                    r.style.width = Math.min(100, 100 * f * n / g.n) + "%";
+                });
+            });
+        };
+        var messen = function () {
+            if (q.get("eine") === "1") { verteilen(); gleichHoch(); }
+            einpassen(); linienAusrichten();
+            var start = blatt.getBoundingClientRect().top, l = [], vorher = null, lang = 0; neu = [];
+            [].forEach.call(blatt.children, function (k) {   // Einheiten, die nicht getrennt werden: Paar, Reihe, Absatz; Überschrift bleibt beim Bild danach
+                if (k.matches(".modul")) [].push.apply(l, k.children); else l.push(k);
+            });
+            l.forEach(function (e, i) {
+                if (e.className === "seitenumbruch") { if (i < l.length - 2) neu.push(null); start = e.getBoundingClientRect().bottom; vorher = null; return; }
+                if (e.className === "fuss" || e.hidden) return;
+                var r = e.getBoundingClientRect();
+                if (r.bottom - start > H - (i === l.length - 2 ? 62 : 0) && vorher) { var kopf = vorher.tagName === "H2" ? vorher : e; neu.push(kopf); start = kopf.getBoundingClientRect().top; }
+                while (r.bottom - start > H + 1) { lang++; start += H; }   // höher als eine Seite (langes Paar): läuft auf die nächste weiter
+                vorher = e;
+            });
+            return neu.length + 1 + lang;
+        };
+        var n = messen(), fest = blatt.querySelectorAll(".seitenumbruch").length;
+        if (q.get("eine") === "1") while (n > 1 + fest && f > 0.5) { f = Math.round((f - 0.04) * 100) / 100; n = messen(); }
+        if (f < 1 && n > 1 + fest) { f = 1; n = messen(); blatt.dataset.zuviel = 1; }   // auch klein zu viel: lieber lesbar auf mehreren Seiten
+        neu.forEach(function (e) { if (e) e.classList.add("neue-seite"); });
+        body.classList.remove("druckmass");
+        blatt.classList.toggle("mehrseitig", n > 1);
+        blatt.dataset.seiten = n; blatt.dataset.faktor = f;
+    }
+
     // ---------- Alle Blätter: Griff- und Notenbilder auswählen und zusammen als ein Bild kopieren ----------
     // Nur am Bildschirm, blatt.css blendet Knöpfe, Leiste und Markierung beim Drucken aus.
     // Alles kommt in EIN Bild, weil die Browser nur ein Bild auf einmal in die Zwischenablage lassen.
     // Reihenfolge im Bild = Reihenfolge des Antippens (die Nummer steht auf dem Knopf).
     function auswahlKnoepfe() {
+        if (bau && vorschau) return;   // im Baukasten wählt ein Tipp das Modul
         var karten = [], wahl = [], sache = kadenz || formen === "akkorde" || formen === "barre" ? ["Akkord", "Akkorde"] : ["Bild", "Bilder"];
         [].forEach.call(blatt.querySelectorAll(".bild.griff, .bild.noten"), function (feld) {
             var svg = feld.querySelector(".grafik svg"), oben = feld.querySelector(".oben"), kasten = feld.querySelector(".kasten");
@@ -426,10 +498,13 @@
     // Notenbilder nie einzeln stauchen: ist eine Reihe zu breit, werden ALLE Notenbilder des Blatts um denselben
     // Faktor verkleinert, damit alle Muster gleich gross bleiben.
     function einpassen() {
-        var bilder = [].slice.call(document.querySelectorAll(".bild.noten svg[data-breite]"));
+        if (bau) [].forEach.call(document.querySelectorAll(".modul"), einpassenIn); else einpassenIn(document);
+    }
+    function einpassenIn(bereich) {   // Baukasten: je Modul für sich
+        var bilder = [].slice.call(bereich.querySelectorAll(".bild.noten svg[data-breite]"));
         bilder.forEach(function (s) { s.style.width = s.dataset.breite + "px"; });
         var f = 1;
-        [].forEach.call(document.querySelectorAll(".reihe.nur-noten"), function (reihe) {
+        [].forEach.call(bereich.querySelectorAll(".reihe.nur-noten"), function (reihe) {
             var svgs = reihe.querySelectorAll(".bild svg[data-breite]"); if (!svgs.length) return;
             var summe = 0; [].forEach.call(svgs, function (s) { summe += +s.dataset.breite; });
             var luecke = parseFloat(getComputedStyle(reihe).columnGap) || 0;
@@ -457,10 +532,10 @@
     // Vor dem Drucken mit den Massen des Papiers zeichnen (body.druckmass in blatt.css): sonst sitzen Klammer und Bogen
     // falsch, wenn das Fenster schmaler ist als das Blatt (iPad hochkant, Handy). Danach wieder für den Bildschirm.
     window.addEventListener("beforeprint", function () {
-        if (!pfeilAuftraege.length) { allePfeile(); return; }
+        if (!pfeilAuftraege.length && !bau) { allePfeile(); return; }
         document.body.classList.add("druckmass"); allePfeile(); document.body.classList.remove("druckmass");
     });
-    window.addEventListener("afterprint", function () { if (pfeilAuftraege.length) allePfeile(); });
+    window.addEventListener("afterprint", function () { if (pfeilAuftraege.length || bau) allePfeile(); });
 
     // Raster (linke/rechte Kante, Unterkante) eines Bildes in Bildschirm-Pixeln
     function raster(feld) {
@@ -517,7 +592,7 @@
                 return '<li><a href="?b=' + encodeURIComponent(p[0].trim()) + '">' + esc((p[1] || p[0]).trim()) + "</a></li>";
             });
             blatt.innerHTML = '<header class="kopf"><h1>Arbeitsblätter</h1></header><ul class="liste">' + eintraege.join("") + "</ul>" +
-                '<p class="liste">Selbst erstellen: <a href="stufen.html">Gitarre nach Stufen (Pilot: Stufen 1 bis 3)</a> · <a href="kadenz.html">Kadenz-Blatt (Stufen, Tonart, Griffbilder)</a> · ' +
+                '<p class="liste">Selbst erstellen: <a href="baukasten.html">Arbeitsblatt-Baukasten (Module zusammenstellen)</a> · <a href="stufen.html">Gitarre nach Stufen (Pilot: Stufen 1 bis 3)</a> · <a href="kadenz.html">Kadenz-Blatt (Stufen, Tonart, Griffbilder)</a> · ' +
                 '<a href="formen.html">Formen-Blatt (CAGED: Orientierung, Powerchords, Barré, Fingersatz, diagonal, Akkordtabellen)</a> · ' +
                 '<a href="lesen.html">Lese-Blatt (Rhythmus-Kärtli, Rhythmus lesen, Noten-Wörter)</a></p>';
             document.body.classList.add("fertig");
@@ -526,10 +601,11 @@
 
     // ---------- Knöpfe: Drucken / PDF, PDF herunterladen, Link kopieren ----------
     var leiste = document.getElementById("knoepfe");
-    if (q.get("vorschau")) document.body.classList.add("eingebettet");
-    if (leiste && (name || kadenz || formen || lesenArt || stufe) && !q.get("vorschau")) {   // vorschau=1: eingebettet im Eingabeblatt, ohne Knöpfe
+    if (vorschau) document.body.classList.add("eingebettet");
+    if (leiste && (name || kadenz || formen || lesenArt || stufe || bau) && !vorschau) {   // vorschau=1: eingebettet im Eingabeblatt, ohne Knöpfe
         leiste.hidden = false;
-        if (kadenz || formen || lesenArt || stufe) { var bea = document.getElementById("bearbeiten"); bea.href = (stufe ? "stufen.html" : lesenArt ? "lesen.html" : formen ? "formen.html" : "kadenz.html") + location.search; bea.hidden = false; }
+        if (kadenz || formen || lesenArt || stufe || bau) { var bea = document.getElementById("bearbeiten"); bea.href = bau ? "baukasten.html" + location.hash : (stufe ? "stufen.html" : lesenArt ? "lesen.html" : formen ? "formen.html" : "kadenz.html") + location.search; bea.hidden = false;
+            if (bau) bea.addEventListener("click", function () { bea.href = "baukasten.html" + location.hash; }); }
         var pdf = "blaetter/pdf/" + name + ".pdf";
         if (name) fetch(pdf, { method: "HEAD" }).then(function (r) {
             if (r.ok) document.getElementById("pdf").href = pdf, document.getElementById("pdf").hidden = false;

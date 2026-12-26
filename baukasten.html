@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+	<meta charset="utf-8">
+	<title>Arbeitsblatt-Baukasten – Marc Scheidegger</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="Gitarren-Arbeitsblätter aus Modulen zusammenstellen: Akkorde, Kadenzen, Skalen, Zupf- und Schlagmuster, eigene TAB, Text und leere Schablonen">
+	<meta name="theme-color" content="#0b1220">
+	<link rel="icon" href="favicon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="marke.css?v=7">
+	<link rel="stylesheet" href="stufen.css?v=1">
+	<link rel="stylesheet" href="baukasten.css?v=1">
+</head>
+
+<body>
+	<!-- Gemeinsame Kopfleiste aller Übe-Tools (Aussehen in marke.css) -->
+	<header class="ms-bar">
+		<div class="ms-bar-inner">
+			<a class="ms-brand" href="https://marcscheidegger.ch/" aria-label="Marc Scheidegger – Startseite"><b class="ms-knopf" aria-hidden="true"></b><span>Marc</span> <span>Scheidegger</span></a>
+			<nav aria-label="Übe-Tools">
+				<ul class="ms-nav">
+					<li><a href="https://zufall.marcscheidegger.ch/">Würfel</a></li>
+					<li><a href="https://uebetimer.marcscheidegger.ch/">Übe-Timer</a></li>
+					<li><a href="https://caged.marcscheidegger.ch/" aria-current="page">Instrumentengrafiken</a></li>
+					<li><a href="https://marcscheidegger.ch/lernen.html">Lernen</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<div class="tool-head">
+		<span class="kicker">Übe-Tool · Testversion</span>
+		<h1>Arbeitsblatt-Baukasten</h1>
+	</div>
+	<main class="seite baukasten">
+		<div class="links">
+			<div class="reiter" role="group" aria-label="Bereich">
+				<button type="button" id="r-finden" aria-pressed="true">Module finden</button>
+				<button type="button" id="r-blatt" aria-pressed="false">Mein Blatt</button>
+			</div>
+
+			<!-- Buffet: Module suchen und antippen (module.js) -->
+			<section id="finden" class="eingabe" aria-label="Module finden">
+				<label class="feld" for="suche">Suchen</label>
+				<input type="search" id="suche" placeholder="z. B. Penta Am, Zupf C G, Funk" autocomplete="off" autocapitalize="off" spellcheck="false">
+				<details id="filterbox"><summary>Filter <span id="filterzahl"></span></summary><div id="filter"></div></details>
+				<p class="hinweis" id="treffer" aria-live="polite"></p>
+				<ul id="liste" class="liste"></ul>
+			</section>
+
+			<!-- Module auf dem Blatt, jedes mit eigenen Einstellungen -->
+			<section id="blattteil" class="eingabe" aria-label="Mein Blatt" hidden>
+				<label class="feld" for="titel">Überschrift</label>
+				<input type="text" id="titel" placeholder="Arbeitsblatt" autocomplete="off">
+				<div class="knoepfe-wahl oben-abstand">
+					<button type="button" id="name" aria-pressed="false">Name und Datum</button>
+					<button type="button" id="eine" aria-pressed="false">Auf eine Seite verkleinern</button>
+				</div>
+				<fieldset id="schablonenwahl"><legend>Griffbilder</legend>
+					<div class="knoepfe-wahl"><button type="button" data-s="">Farbig</button><button type="button" data-s="1">Weiss</button><button type="button" data-s="2">Weiss ohne Text</button></div>
+				</fieldset>
+				<ol id="module" class="module"></ol>
+				<p class="hinweis" id="leer">Noch leer. Unter «Module finden» tippst du an, was aufs Blatt soll.</p>
+				<fieldset><legend>Vorlagen auf diesem Gerät</legend>
+					<ul id="vorlagen" class="vorlagen"></ul>
+					<div class="knoepfe-wahl"><button type="button" id="merken">Blatt als Vorlage speichern</button><button type="button" id="neu">Neues Blatt</button></div>
+				</fieldset>
+			</section>
+		</div>
+
+		<div class="ansicht">
+			<div class="leiste">
+				<button type="button" id="drucken" class="haupt">Drucken / PDF</button>
+				<a id="faerben" href="#" title="Blatt öffnen und die Griffbilder selber färben">Färben</a>
+				<a id="oeffnen" href="#" title="Blatt öffnen, einzelne Bilder auswählen und kopieren">Blatt öffnen</a>
+				<button type="button" id="link">Link kopieren</button>
+				<button type="button" id="zurueck" disabled>Rückgängig</button>
+				<span id="seiten" class="hinweis" aria-live="polite"></span>
+			</div>
+			<div class="vorschau" id="vorschau"></div>
+		</div>
+	</main>
+	<p class="fuss"><a href="stufen.html">Gitarre nach Stufen</a> · <a href="kadenz.html">Kadenz-Blatt</a> · <a href="formen.html">Formen-Blatt</a> · <a href="lesen.html">Lese-Blatt</a> · <a href="blatt.html">Alle Arbeitsblätter</a></p>
+	<footer class="ms-foot">
+		<p>Arbeitsblatt-Baukasten von <a href="https://marcscheidegger.ch/">Marc Scheidegger</a> ·
+		<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" rel="license">CC BY-NC-SA 4.0</a></p>
+		<ul>
+			<li><a href="https://marcscheidegger.ch/impressum.html">Impressum</a></li>
+			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
+		</ul>
+	</footer>
+	<script src="kadenz-vorlagen.js?v=1"></script>
+	<script src="kadenz.js?v=18"></script>
+	<script src="formen.js?v=11"></script>
+	<script src="lesen.js?v=2"></script>
+	<script src="stufen.js?v=3"></script>
+	<script src="module.js?v=1"></script>
+	<script src="tabeingabe.js?v=1"></script>
+	<script src="baukasten.js?v=1"></script>
+</body>
+
+</html>

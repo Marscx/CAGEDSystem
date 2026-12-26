@@ -1,0 +1,249 @@
+// =============================================================================
+// Bedienung des Arbeitsblatt-Baukastens (baukasten.html)
+// =============================================================================
+// Was es an Modulen gibt, steht in module.js. Diese Datei zeigt sie zum Aussuchen und stellt das Blatt zusammen.
+// blatt = { titel, name, eine, schablone, module: [Modul] }; ein Modul hat zusätzlich farben (selber gefärbt) und nr (nur für die Anzeige).
+// Der ganze Stand steht in der Adresse hinter dem # und als Entwurf im Speicher dieses Browsers (localStorage), nie auf dem Server.
+
+(function () {
+    "use strict";
+    var $ = function (id) { return document.getElementById(id); };
+    var ENTWURF = "baukasten-entwurf", VORLAGEN = "baukasten-vorlagen";
+    var filter = {}, offen = null, verlauf = [], blatt, letzter = "", uhr = 0, lauf = 0;
+
+    function speicher(k, wert) {   // Safari im privaten Modus kann hier Fehler werfen: dann einfach ohne
+        try { if (wert === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, wert); } catch (e) { return ""; }
+    }
+    function knopf(text, gedrueckt, tun, name) {
+        var b = document.createElement("button"); b.type = "button"; b.textContent = text;
+        if (gedrueckt !== null) b.setAttribute("aria-pressed", gedrueckt ? "true" : "false");
+        if (name) { b.title = name; b.setAttribute("aria-label", name); }
+        b.addEventListener("click", tun); return b;
+    }
+
+    // ---------- Stand ↔ Adresse ----------
+    // Farben zählen in der Adresse die Griffbilder des ganzen Blatts, hier hängen sie am Modul: So bleiben sie beim Verschieben richtig.
+    function anzahlGriffe(m) { if (m.t.datei) return 0; try { return (BAU.quelleVon(m).match(/^griff:/gm) || []).length; } catch (e) { return 0; } }
+    function lesen(text) {
+        var b = BAU.blattLesen(new URLSearchParams(text)), start = 0;
+        var teile = b.gefaerbt.split(";").map(function (x) { var k = /^(\d+):(.*)$/.exec(x); return k ? [+k[1], k[2]] : null; }).filter(Boolean);
+        b.module.forEach(function (m) {
+            var n = anzahlGriffe(m);
+            m.farben = teile.filter(function (x) { return x[0] >= start && x[0] < start + n; }).map(function (x) { return [x[0] - start, x[1]]; });
+            start += n;
+        });
+        return b;
+    }
+    function schreiben() {
+        var start = 0, f = [];
+        blatt.module.forEach(function (m) { if (m.farben.length) m.farben.forEach(function (x) { f.push((x[0] + start) + ":" + x[1]); }); start += anzahlGriffe(m); });
+        blatt.gefaerbt = f.join(";");
+        return BAU.blattSchreiben(blatt);
+    }
+
+    // Nach jeder Änderung: Adresse, Entwurf und Vorschau nachführen. warten = beim Tippen kurz abwarten
+    function geaendert(warten) {
+        var a = schreiben();
+        if (a !== letzter) { if (!warten || Date.now() - geaendert.zuletzt > 1500) verlauf.push(letzter); if (verlauf.length > 100) verlauf.shift(); letzter = a; geaendert.zuletzt = Date.now(); }
+        history.replaceState(null, "", "#" + a); speicher(ENTWURF, a);
+        $("zurueck").disabled = !verlauf.length;
+        $("oeffnen").href = "blatt.html#" + a; $("faerben").href = "blatt.html#" + a + "&malen=1";
+        $("faerben").setAttribute("aria-disabled", blatt.module.some(anzahlGriffe) ? "false" : "true");
+        $("r-blatt").textContent = "Mein Blatt" + (blatt.module.length ? " (" + blatt.module.length + ")" : "");
+        clearTimeout(uhr); uhr = setTimeout(vorschau, warten ? 350 : 0);
+    }
+    geaendert.zuletzt = 0;
+    function laden(a) { blatt = lesen(a); letzter = schreiben(); offen = null; allesZeigen(); geaendert(); }
+
+    // ---------- Vorschau: neues Blatt unsichtbar laden, dann austauschen (kein Flackern) ----------
+    function vorschau() {
+        var nr = ++lauf, r = document.createElement("iframe"), box = $("vorschau"), huelle = document.createElement("div");
+        r.title = "Blatt"; r.style.cssText = "width:794px;height:1123px"; huelle.className = "hoehe"; huelle.style.cssText = "position:absolute;visibility:hidden;width:100%";
+        huelle.appendChild(r); box.appendChild(huelle);
+        r.addEventListener("load", function () {
+            var d = r.contentDocument, mal = 0;
+            (function warten() {
+                if (nr !== lauf) { huelle.remove(); return; }   // schon überholt
+                if (!d.body.classList.contains("fertig") && mal++ < 300) { setTimeout(warten, 40); return; }
+                [].slice.call(box.children).forEach(function (x) { if (x !== huelle) x.remove(); });
+                huelle.style.cssText = ""; r.id = "rahmen";
+                var b = d.getElementById("blatt"), n = +b.dataset.seiten || 1;
+                r.dataset.h = Math.max(1123, b.scrollHeight); einpassen();
+                $("seiten").textContent = !blatt.module.length ? "" : (n === 1 ? "1 Seite" : n + " Seiten") + (b.dataset.zuviel ? " (zu viel für eine Seite)" : "");
+                d.addEventListener("click", function (e) { var m = e.target.closest(".modul"); if (m) oeffnen(+m.dataset.modul); });
+                markieren();
+            })();
+        });
+        r.src = "blatt.html?vorschau=1&n=" + nr + "#" + letzter;
+    }
+    function einpassen() {
+        var r = $("rahmen"); if (!r) return;
+        var f = $("vorschau").clientWidth / 794; r.style.height = r.dataset.h + "px"; r.style.transform = "scale(" + f + ")";
+        r.parentNode.style.height = Math.ceil(r.dataset.h * f) + "px";
+    }
+    window.addEventListener("resize", einpassen);
+    function markieren() {
+        var r = $("rahmen"); if (!r || !r.contentDocument) return;
+        [].forEach.call(r.contentDocument.querySelectorAll(".modul"), function (e) { e.classList.toggle("offen", !$("blattteil").hidden && blatt.module[e.dataset.modul] === offen); });
+    }
+
+    // ---------- Links oben: Suchen oder Mein Blatt ----------
+    function bereich(finden) {
+        $("finden").hidden = !finden; $("blattteil").hidden = finden;
+        $("r-finden").setAttribute("aria-pressed", finden ? "true" : "false"); $("r-blatt").setAttribute("aria-pressed", finden ? "false" : "true");
+        markieren();
+    }
+    $("r-finden").addEventListener("click", function () { listeZeigen(); bereich(true); });
+    $("r-blatt").addEventListener("click", function () { blattZeigen(); bereich(false); });
+    function oeffnen(i) {
+        offen = blatt.module[i] || null; blattZeigen(); bereich(false);
+        var e = $("module").children[i]; if (e) e.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+
+    // ---------- Buffet ----------
+    BAU.KATEGORIEN.forEach(function (k) {
+        filter[k.id] = [];
+        var box = document.createElement("fieldset"), l = document.createElement("legend"), r = document.createElement("div");
+        l.textContent = k.name; r.className = "knoepfe-wahl"; box.append(l, r); $("filter").appendChild(box);
+        k.werte.forEach(function (x) {
+            r.appendChild(knopf(x, false, function () {
+                var i = filter[k.id].indexOf(x); if (i < 0) filter[k.id].push(x); else filter[k.id].splice(i, 1);
+                this.setAttribute("aria-pressed", i < 0 ? "true" : "false"); listeZeigen();
+            }));
+        });
+    });
+    function listeZeigen() {
+        var l = BAU.finden($("suche").value, filter), n = Object.keys(filter).reduce(function (s, k) { return s + filter[k].length; }, 0);
+        $("filterzahl").textContent = n ? "(" + n + ")" : "";
+        $("treffer").textContent = l.length ? l.length === 1 ? "1 Modul" : l.length + " Module" : "Nichts gefunden. Versuche es mit einem kürzeren Wort oder weniger Filtern.";
+        $("liste").replaceChildren.apply($("liste"), l.map(function (t) {
+            var li = document.createElement("li"), n = blatt.module.filter(function (m) { return m.t === t; }).length;
+            var b = knopf("", null, function () { dazu(t); });
+            b.innerHTML = "<b></b><small></small><span class=\"plus\" aria-hidden=\"true\"></span>";
+            b.querySelector("b").textContent = t.titel;
+            b.querySelector("small").textContent = t.eigen ? t.kann : t.tags.inhalt.concat(t.tags.technik, t.tags.stil).join(" · ") + " · Niveau " + t.stufe;
+            b.querySelector(".plus").textContent = n ? n + " ✓" : "+"; if (n) b.className = "drauf";
+            b.setAttribute("aria-label", t.titel + " aufs Blatt legen" + (n ? ", schon " + n + "-mal drauf" : ""));
+            li.appendChild(b); return li;
+        }));
+    }
+    function dazu(t) {
+        var m = BAU.vorwahl(t, $("suche").value); m.farben = [];
+        if (t.neu) m.w.z = Math.floor(Math.random() * 9999) + 1;
+        blatt.module.push(m); offen = m; geaendert();
+        if (t.eigen && t.id !== "seite") oeffnen(blatt.module.length - 1); else listeZeigen();   // Eingabe nötig: gleich öffnen
+    }
+    $("suche").addEventListener("input", listeZeigen);
+
+    // ---------- Mein Blatt ----------
+    function blattZeigen() {
+        if ($("titel") !== document.activeElement) $("titel").value = blatt.titel;
+        $("name").setAttribute("aria-pressed", blatt.name ? "true" : "false"); $("eine").setAttribute("aria-pressed", blatt.eine ? "true" : "false");
+        [].forEach.call($("schablonenwahl").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b.dataset.s === blatt.schablone ? "true" : "false"); });
+        $("leer").hidden = blatt.module.length > 0;
+        $("module").replaceChildren.apply($("module"), blatt.module.map(modulZeigen));
+        vorlagenZeigen(); markieren();
+    }
+    function modulZeigen(m, i) {
+        var li = document.createElement("li"), kopf = document.createElement("div"), l = blatt.module;
+        kopf.className = "module-kopf"; li.className = m === offen ? "offen" : "";
+        var wort = knopf(m.t.titel, null, function () { offen = m === offen ? null : m; blattZeigen(); });
+        wort.className = "wort"; wort.setAttribute("aria-expanded", m === offen ? "true" : "false");
+        var tausch = function (r) { return function () { var j = i + r; l.splice(i, 1); l.splice(j, 0, m); blattZeigen(); geaendert(); }; };
+        var hoch = knopf("↑", null, tausch(-1), m.t.titel + " nach oben"), runter = knopf("↓", null, tausch(1), m.t.titel + " nach unten");
+        hoch.disabled = i === 0; runter.disabled = i === l.length - 1;
+        kopf.append(wort, hoch, runter, knopf("⧉", null, function () {
+            var k = BAU.lesen(BAU.schreiben(m)); k.farben = m.farben.slice(); l.splice(i + 1, 0, k); offen = k; blattZeigen(); geaendert();
+        }, m.t.titel + " verdoppeln"), knopf("×", null, function () { l.splice(i, 1); if (offen === m) offen = null; blattZeigen(); geaendert(); }, m.t.titel + " entfernen"));
+        li.appendChild(kopf);
+        if (m === offen && m.t.id !== "seite") li.appendChild(felderZeigen(m));
+        return li;
+    }
+    function felderZeigen(m) {
+        var box = document.createElement("div"), t = m.t; box.className = "module-felder";
+        var neu = function (stand) { if (!stand) m.farben = []; geaendert(); };   // andere Bilder: eigene Farben passen nicht mehr
+        function gruppe(name, werte, an, tun) {
+            var f = document.createElement("fieldset"), l = document.createElement("legend"), r = document.createElement("div");
+            l.textContent = name; r.className = "knoepfe-wahl"; f.append(l, r); box.appendChild(f);
+            var malen = function () { [].forEach.call(r.children, function (b, i) { b.setAttribute("aria-pressed", an(werte[i][0]) ? "true" : "false"); }); };
+            werte.forEach(function (x) { r.appendChild(knopf(x[1], false, function () { tun(x[0]); malen(); })); });
+            malen(); return f;
+        }
+        if (t.darstellung) gruppe("Zeigen als", [["griff", "Griffbild"], ["tab", "TAB"], ["noten", "Noten"]].slice(t.ohneGriff ? 1 : 0), function (x) { return STUFEN.teileVon(m.w.noten)[x]; }, function (x) {
+            var teile = STUFEN.teileVon(m.w.noten); teile[x] = !teile[x];
+            var art = STUFEN.artVon(teile.griff, teile.noten, teile.tab); if (art !== undefined) { var g = STUFEN.teileVon(m.w.noten).griff === teile.griff; m.w.noten = art; neu(g); }   // etwas muss sichtbar bleiben
+        });
+        t.felder.forEach(function (f) {
+            if (f.eingabe === "tab") {
+                var ed = document.createElement("fieldset"); box.appendChild(ed);
+                m.eingabe = null; setTimeout(function () { m.eingabe = TABEINGABE.starten(ed, { text: m.w.t, takt: function () { return m.w.takt; }, aendern: function (x) { m.w.t = x; geaendert(); } }); }); return;
+            }
+            if (f.eingabe) {
+                var fs = document.createElement("fieldset"), lab = document.createElement("label"), e = document.createElement(f.eingabe === "text" ? "textarea" : "input"), h = document.createElement("p");
+                lab.className = "feld"; lab.textContent = f.name; e.value = m.w[f.id]; if (f.eingabe === "zeile") e.type = "text";
+                e.id = lab.htmlFor = "eingabe-" + f.id; e.autocapitalize = f.eingabe === "text" ? "sentences" : "off"; e.spellcheck = f.eingabe === "text"; h.className = "hinweis"; h.textContent = f.hilfe || "";
+                e.addEventListener("input", function () { m.w[f.id] = e.value; m.farben = []; geaendert(true); });
+                fs.append(lab, e, h); box.appendChild(fs); return;
+            }
+            if (f.liste) {   // viele Werte: Auswahlliste statt Knöpfe
+                var fl = document.createElement("fieldset"), la = document.createElement("label"), s = document.createElement("select");
+                la.className = "feld"; la.textContent = f.name; s.id = la.htmlFor = "wahl-" + f.id;
+                f.werte.forEach(function (x) { s.add(new Option(x[1], x[0], false, x[0] === m.w[f.id])); });
+                s.addEventListener("change", function () { m.w[f.id] = s.value; geaendert(); }); fl.append(la, s); box.appendChild(fl); return;
+            }
+            gruppe(f.name, f.werte, function (x) { return f.viele ? m.w[f.id].indexOf(x) >= 0 : m.w[f.id] === x; }, function (x) {
+                if (!f.viele) m.w[f.id] = x;
+                else {   // Reihenfolge wie in der Liste; mindestens eines bleibt gewählt
+                    var an = m.w[f.id].indexOf(x) >= 0, l = f.werte.map(function (y) { return y[0]; }).filter(function (y) { return y === x ? !an : m.w[f.id].indexOf(y) >= 0; });
+                    if (l.length) m.w[f.id] = l;
+                }
+                neu(); if (m.eingabe) m.eingabe.zeichnen();
+            });
+        });
+        if (!/^(text|linien)$/.test(t.id)) gruppe("Grösse", [["k", "Klein"], ["m", "Mittel"], ["g", "Gross"]], function (x) { return m.gr === x; }, function (x) { m.gr = x; neu(true); });
+        gruppe("Breite", [[false, "Ganz"], [true, "Halb"]], function (x) { return m.halb === x; }, function (x) { m.halb = x; neu(true); });
+        var u = document.createElement("fieldset"), ul = document.createElement("label"), ue = document.createElement("input");
+        ul.className = "feld"; ul.textContent = "Überschrift"; ul.htmlFor = ue.id = "modul-titel"; ue.type = "text"; ue.value = m.h === "-" ? "" : m.h; ue.placeholder = t.ohneTitel || m.h === "-" ? "keine" : "automatisch";
+        ue.addEventListener("input", function () { m.h = ue.value; geaendert(true); }); u.append(ul, ue); box.appendChild(u);
+        if (!t.ohneTitel) { var w = document.createElement("div"); w.className = "knoepfe-wahl oben-abstand"; w.appendChild(knopf("Ohne Überschrift", m.h === "-", function () { m.h = m.h === "-" ? "" : "-"; blattZeigen(); geaendert(); })); u.appendChild(w); }
+        if (t.neu) { var z = document.createElement("div"); z.className = "knoepfe-wahl oben-abstand"; z.appendChild(knopf("Neue Rhythmen", null, function () { m.w.z = Math.floor(Math.random() * 9999) + 1; geaendert(); })); box.appendChild(z); }
+        if (t.rechner || t.ireal) {
+            var i = document.createElement("a"); i.textContent = "In iReal Pro öffnen"; i.href = "#";
+            i.addEventListener("click", function (e) { var l = ""; try { l = BAU.ireal(m); } catch (x) { } if (l) i.href = l; else e.preventDefault(); }); box.appendChild(i);
+        }
+        return box;
+    }
+    $("titel").addEventListener("input", function () { blatt.titel = this.value; geaendert(true); });
+    ["name", "eine"].forEach(function (k) { $(k).addEventListener("click", function () { blatt[k] = !blatt[k]; blattZeigen(); geaendert(); }); });
+    $("schablonenwahl").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; blatt.schablone = b.dataset.s; blattZeigen(); geaendert(); });
+
+    // ---------- Vorlagen (bleiben in diesem Browser) ----------
+    function vorlagen() { try { var l = JSON.parse(speicher(VORLAGEN) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+    function vorlagenZeigen() {
+        var l = vorlagen();
+        $("vorlagen").replaceChildren.apply($("vorlagen"), l.map(function (v, i) {
+            var li = document.createElement("li");
+            li.append(knopf(v.name, null, function () { laden(v.a); }), knopf("×", null, function () { if (!window.confirm("Vorlage «" + v.name + "» löschen?")) return; l.splice(i, 1); speicher(VORLAGEN, JSON.stringify(l)); vorlagenZeigen(); }, "Vorlage " + v.name + " löschen"));
+            return li;
+        }));
+    }
+    $("merken").addEventListener("click", function () {
+        var name = window.prompt("Name der Vorlage", blatt.titel || blatt.module.map(function (m) { return m.t.titel; }).slice(0, 2).join(" + ")); if (!name) return;
+        var l = vorlagen().filter(function (v) { return v.name !== name; }); l.unshift({ name: name, a: letzter }); speicher(VORLAGEN, JSON.stringify(l)); vorlagenZeigen();
+    });
+    $("neu").addEventListener("click", function () { blatt = lesen(""); offen = null; geaendert(); blattZeigen(); listeZeigen(); bereich(true); });
+    $("zurueck").addEventListener("click", function () { if (!verlauf.length) return; var a = verlauf.pop(), rest = verlauf.slice(); blatt = lesen(a); letzter = a; offen = null; allesZeigen(); geaendert(); verlauf = rest; $("zurueck").disabled = !verlauf.length; });
+
+    // ---------- Aktionen ----------
+    $("drucken").addEventListener("click", function () { var r = $("rahmen"); if (r) { r.contentWindow.focus(); r.contentWindow.print(); } });
+    $("link").addEventListener("click", function () {
+        var url = new URL("baukasten.html#" + letzter, location.href).href, k = this;
+        var ok = function () { k.textContent = "Link kopiert ✓"; setTimeout(function () { k.textContent = "Link kopieren"; }, 1800); };
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, function () { window.prompt("Link", url); }); else window.prompt("Link", url);
+    });
+    function allesZeigen() { listeZeigen(); blattZeigen(); }
+    window.addEventListener("hashchange", function () { if (location.hash.slice(1) !== letzter) laden(location.hash.slice(1)); });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) laden(speicher(ENTWURF) || letzter); });   // zurück vom Färben
+    laden(location.hash.length > 1 ? location.hash.slice(1) : speicher(ENTWURF));
+    if (/(^#|&)bau=1/.test(location.hash) && blatt.module.length) bereich(false);
+})();

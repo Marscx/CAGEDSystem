@@ -30,7 +30,7 @@ Die Schlüssel (Violin-, Gitarren- und Bassschlüssel) haben die Form der SMuFL-
 Vorschau-SVGs: `cd werkzeug && npm install` (einmalig, jsdom), dann `node werkzeug/notenvorschau.js links.txt`.
 Gedämpfte Schläge: `x4`/`x8` in `n=` (Notenkopf ×); `weiter=4/4` setzt die nächste Taktart hinter den Schlussstrich.
 
-## Arbeitsblatt-Baukasten (Pilot)
+## Arbeitsblätter aus Textdateien (Pilot)
 
 `blatt.html?b=name` zeigt `blaetter/name.txt` als A4-Arbeitsblatt (hoch oder quer), z. B. `blatt.html?b=schlagmuster`.
 Ein Blatt ist eine kurze Textdatei aus Bausteinen: `titel:`, `format:`, `text:`, `spalten:`, `griff:` (Schreibweise wie griff.html),
@@ -40,6 +40,14 @@ Gezeichnet wird mit demselben Code wie griff.html und noten.html. `blatt.html` o
 Auf dem Blatt: «Drucken / als PDF sichern» (Browser-Druck, A4) und «PDF herunterladen», falls `blaetter/pdf/name.pdf` existiert.
 PDFs erzeugen: `node werkzeug/blattpdf.js` (alle) oder `node werkzeug/blattpdf.js schlagmuster` (braucht Google Chrome).
 Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten-Wörterspiel (F A C E), nachgebaut nach den PDFs auf marcscheidegger.ch.
+
+### Arbeitsblatt-Baukasten (Testversion)
+
+`baukasten.html`: Module suchen oder filtern, einzeln einstellen, ordnen und als ein Blatt drucken. Kein fester Lehrgang, die Stufe ist nur ein Filter.
+- `module.js`: die 43 Module. 35 kommen aus `stufen.js`, dazu eigene Akkorde, eigene Kadenz, eigene TAB, Text und leere Vorlagen. Schlagwörter stehen in `SCHLAGWORT` (Inhalt, Tätigkeit, Technik, Stil, Suchwörter).
+- `tabeingabe.js`: TAB antippen, die Noten entstehen daraus. `baukasten.js`/`baukasten.css`: Bedienung und Aussehen.
+- Das Blatt zeichnet `blatt.js`. Der ganze Inhalt steht im Link hinter dem `#` (`blatt.html#bau=1&titel=…&m=…`) und gelangt so nicht auf den Server. `eine=1` verkleinert auf eine Seite.
+- Vorlagen und der letzte Entwurf liegen nur im Browser des Geräts (localStorage). Zum Weitergeben den Link kopieren.
 
 ### Gitarre nach Stufen (Pilot, Stufen 1 bis 3)
 

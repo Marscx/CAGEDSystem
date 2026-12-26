@@ -103,6 +103,12 @@ var FAERBEN = (function () {
         function merken() { verlauf.push([String(schablone), alsText()]); if (verlauf.length > 200) verlauf.shift(); }
         function sichern() {   // Adresse nachführen: «Link kopieren» enthält damit die Farben
             var u = new URL(location.href), t = alsText();
+            if (/(^#|&)bau=1/.test(u.hash)) {   // Baukasten: Angaben hinter dem #
+                var h = u.hash.slice(1).split("&").filter(function (x) { return !/^(malen|schablone|gefaerbt)=/.test(x); });
+                if (schablone) h.push("schablone=" + schablone);
+                if (t) h.push("gefaerbt=" + encodeURIComponent(t));
+                history.replaceState(null, "", u.pathname + u.search + "#" + h.join("&")); return;
+            }
             u.searchParams.delete("malen");
             if (schablone) u.searchParams.set("schablone", schablone); else u.searchParams.delete("schablone");
             if (t) u.searchParams.set("gefaerbt", t); else u.searchParams.delete("gefaerbt");
