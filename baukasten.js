@@ -2,7 +2,7 @@
 // Bedienung des Arbeitsblatt-Baukastens (baukasten.html)
 // =============================================================================
 // Was es an Modulen gibt, steht in module.js. Diese Datei zeigt sie zum Aussuchen und stellt das Blatt zusammen.
-// blatt = { titel, name, eine, schablone, module: [Modul] }; ein Modul hat zusätzlich farben (selber gefärbt) und nr (nur für die Anzeige).
+// blatt = { titel, urheber, ablauf, sicht, kasten, name, eine, schablone, module: [Modul] }; ein Modul hat zusätzlich farben (selber gefärbt) und nr (nur für die Anzeige).
 // Der ganze Stand steht in der Adresse hinter dem # und als Entwurf im Speicher dieses Browsers (localStorage), nie auf dem Server.
 
 (function () {
@@ -49,7 +49,7 @@
         $("zurueck").disabled = !verlauf.length;
         $("oeffnen").href = "blatt.html#" + a; $("faerben").href = "blatt.html#" + a + "&malen=1";
         $("faerben").setAttribute("aria-disabled", blatt.module.some(anzahlGriffe) ? "false" : "true");
-        $("r-blatt").textContent = "Mein Blatt" + (blatt.module.length ? " (" + blatt.module.length + ")" : "");
+        var anz = blatt.module.filter(function (m) { return !istTeil(m); }).length; $("r-blatt").textContent = "Mein Blatt" + (anz ? " (" + anz + ")" : "");
         clearTimeout(uhr); uhr = setTimeout(vorschau, warten ? 350 : 0);
     }
     geaendert.zuletzt = 0;
@@ -70,7 +70,7 @@
                 var b = d.getElementById("blatt"), n = +b.dataset.seiten || 1;
                 r.dataset.h = Math.max(1123, b.scrollHeight); einpassen();
                 $("seiten").textContent = !blatt.module.length ? "" : (n === 1 ? "1 Seite" : n + " Seiten") + (b.dataset.zuviel ? " (zu viel für eine Seite)" : "");
-                d.addEventListener("click", function (e) { var m = e.target.closest(".modul"); if (m) oeffnen(+m.dataset.modul); });
+                d.addEventListener("click", function (e) { var m = e.target.closest("[data-modul]"); if (m) oeffnen(+m.dataset.modul); });
                 markieren();
             })();
         });
@@ -84,10 +84,16 @@
     window.addEventListener("resize", einpassen);
     function markieren() {
         var r = $("rahmen"); if (!r || !r.contentDocument) return;
-        [].forEach.call(r.contentDocument.querySelectorAll(".modul"), function (e) { e.classList.toggle("offen", !$("blattteil").hidden && blatt.module[e.dataset.modul] === offen); });
+        [].forEach.call(r.contentDocument.querySelectorAll("[data-modul]"), function (e) { e.classList.toggle("offen", !$("blattteil").hidden && blatt.module[e.dataset.modul] === offen); });
     }
 
     // ---------- Links oben: Suchen oder Mein Blatt ----------
+    // Formteile: ein Teil reicht bis zum nächsten. Vor dem ersten Teil stehen Module über die ganze Breite.
+    function istTeil(m) { return !!m && m.t.id === "teil"; }
+    function teilVon(i) { while (i >= 0 && !istTeil(blatt.module[i])) i--; return i; }
+    function endeVon(i) { var j = i + 1; while (j < blatt.module.length && !istTeil(blatt.module[j])) j++; return j; }
+    function teilName(m) { var x = BAU.teilText(m.w); return x.name || x.kurz; }
+    function zielIndex() { var i = blatt.module.indexOf(offen); return i < 0 ? blatt.module.length : endeVon(teilVon(i)); }   // neue Module kommen ans Ende des offenen Teils
     function bereich(finden) {
         $("finden").hidden = !finden; $("blattteil").hidden = finden;
         $("r-finden").setAttribute("aria-pressed", finden ? "true" : "false"); $("r-blatt").setAttribute("aria-pressed", finden ? "false" : "true");
@@ -115,6 +121,7 @@
     function listeZeigen() {
         var l = BAU.finden($("suche").value, filter), n = Object.keys(filter).reduce(function (s, k) { return s + filter[k].length; }, 0);
         $("filterzahl").textContent = n ? "(" + n + ")" : "";
+        var zt = blatt.module[teilVon(zielIndex() - 1)]; $("ziel").hidden = !zt || zt.w.art === "ende"; if (!$("ziel").hidden) $("ziel").textContent = "Kommt in den Teil: " + teilName(zt);
         $("treffer").textContent = l.length ? l.length === 1 ? "1 Modul" : l.length + " Module" : "Nichts gefunden. Versuche es mit einem kürzeren Wort oder weniger Filtern.";
         $("liste").replaceChildren.apply($("liste"), l.map(function (t) {
             var li = document.createElement("li"), n = blatt.module.filter(function (m) { return m.t === t; }).length;
@@ -127,26 +134,58 @@
             li.appendChild(b); return li;
         }));
     }
+    function teilDazu(art) {   // Formteil nach dem offenen Teil, sonst am Schluss
+        var m = BAU.lesen("thema=teil&art=" + art), i = zielIndex(); m.farben = []; blatt.module.splice(i, 0, m); offen = m; geaendert(); oeffnen(i);
+    }
+    BAU.TEILE.forEach(function (x) { $("teilwahl").appendChild(knopf(x[1], null, function () { teilDazu(x[0]); })); });
     function dazu(t) {
         var m = BAU.vorwahl(t, $("suche").value); m.farben = [];
         if (t.neu) m.w.z = Math.floor(Math.random() * 9999) + 1;
-        blatt.module.push(m); offen = m; geaendert();
-        if (t.id !== "seite") oeffnen(blatt.module.length - 1); else listeZeigen();   // gleich anpassen
+        var i = zielIndex(); blatt.module.splice(i, 0, m); if (t.id !== "seite") offen = m; geaendert();
+        if (t.id !== "seite") oeffnen(i); else listeZeigen();   // gleich anpassen
     }
     $("suche").addEventListener("input", listeZeigen);
 
     // ---------- Mein Blatt ----------
     function blattZeigen() {
         if ($("titel") !== document.activeElement) $("titel").value = blatt.titel;
+        ["urheber", "ablauf"].forEach(function (k) { if ($(k) !== document.activeElement) $(k).value = blatt[k]; });
+        $("stueck").hidden = !blatt.module.some(istTeil) && !blatt.ablauf;
+        [["sichtwahl", "sicht"], ["kastenwahl", "kasten"]].forEach(function (x) { [].forEach.call($(x[0]).querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b.dataset.s === blatt[x[1]] ? "true" : "false"); }); });
         $("name").setAttribute("aria-pressed", blatt.name ? "true" : "false"); $("eine").setAttribute("aria-pressed", blatt.eine ? "true" : "false");
         [].forEach.call($("schablonenwahl").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b.dataset.s === blatt.schablone ? "true" : "false"); });
         $("leer").hidden = blatt.module.length > 0;
         $("module").replaceChildren.apply($("module"), blatt.module.map(modulZeigen));
         vorlagenZeigen(); markieren();
     }
+    function wortSetzen(wort, m) {
+        if (!istTeil(m)) { wort.textContent = m.t.titel; return; }
+        var x = BAU.teilText(m.w), b = document.createElement("b"); b.className = "kurz"; b.textContent = x.kurz; wort.replaceChildren(); if (x.kurz) wort.append(b); wort.append(x.name);
+    }
+    function teilZeigen(m, i) {   // Verschieben, Verdoppeln und Entfernen gelten für den Teil mit allen seinen Modulen
+        var li = document.createElement("li"), kopf = document.createElement("div"), l = blatt.module, e = endeVon(i), name = teilName(m), vor = i ? teilVon(i - 1) : -1, n = e - i - 1;
+        kopf.className = "module-kopf"; li.className = "teil" + (m === offen ? " offen" : "") + (m.w.auswendig === "1" ? " gelernt" : "");
+        var wort = knopf("", null, function () { offen = m === offen ? null : m; blattZeigen(); }); wort.className = "wort"; wort.setAttribute("aria-expanded", m === offen ? "true" : "false"); wortSetzen(wort, m);
+        var hoch = knopf("↑", null, function () { l.splice.apply(l, [vor, 0].concat(l.splice(i, e - i))); blattZeigen(); geaendert(); }, name + " mit Modulen nach oben");
+        var runter = knopf("↓", null, function () { var b = l.splice(i, e - i); l.splice.apply(l, [endeVon(i), 0].concat(b)); blattZeigen(); geaendert(); }, name + " mit Modulen nach unten");
+        hoch.disabled = vor < 0; runter.disabled = e >= l.length;
+        kopf.append(wort, hoch, runter, knopf("⧉", null, function () {
+            var k = l.slice(i, e).map(function (x) { var y = BAU.lesen(BAU.schreiben(x)); y.farben = x.farben.slice(); return y; }); l.splice.apply(l, [e, 0].concat(k)); offen = k[0]; blattZeigen(); geaendert();
+        }, name + " mit Modulen verdoppeln"), knopf("×", null, function () { var weg = l.splice(i, e - i); if (weg.indexOf(offen) >= 0) offen = null; blattZeigen(); geaendert(); }, name + (n ? " mit " + (n === 1 ? "1 Modul" : n + " Modulen") : "") + " entfernen"));
+        li.appendChild(kopf);
+        if (m.w.art !== "ende") {
+            var r = document.createElement("div"); r.className = "knoepfe-wahl teil-knoepfe";
+            r.append(knopf(m.w.auswendig === "1" ? "Auswendig ✓" : "Auswendig", m.w.auswendig === "1", function () { m.w.auswendig = m.w.auswendig === "1" ? "0" : "1"; blattZeigen(); geaendert(); }),
+                knopf("+ Modul", null, function () { offen = m; listeZeigen(); bereich(true); }, "Modul in " + name + " einfügen"));
+            li.appendChild(r);
+        }
+        if (m === offen) li.appendChild(felderZeigen(m));
+        return li;
+    }
     function modulZeigen(m, i) {
+        if (istTeil(m)) return teilZeigen(m, i);
         var li = document.createElement("li"), kopf = document.createElement("div"), l = blatt.module;
-        kopf.className = "module-kopf"; li.className = m === offen ? "offen" : "";
+        kopf.className = "module-kopf"; var zt = blatt.module[teilVon(i)]; li.className = (m === offen ? "offen" : "") + (zt && zt.w.art !== "ende" ? " im-teil" : "");
         var wort = knopf(m.t.titel, null, function () { offen = m === offen ? null : m; blattZeigen(); });
         wort.className = "wort"; wort.setAttribute("aria-expanded", m === offen ? "true" : "false");
         var tausch = function (r) { return function () { var j = i + r; l.splice(i, 1); l.splice(j, 0, m); blattZeigen(); geaendert(); }; };
@@ -161,7 +200,7 @@
     }
     function felderZeigen(m) {
         var box = document.createElement("div"), t = m.t; box.className = "module-felder";
-        var neu = function (stand) { if (!stand) m.farben = []; geaendert(); };   // andere Bilder: eigene Farben passen nicht mehr
+        var neu = function (stand) { if (!stand) m.farben = []; geaendert(); if (istTeil(m)) wortSetzen(box.parentNode.querySelector(".wort"), m); };   // andere Bilder: eigene Farben passen nicht mehr
         function gruppe(name, werte, an, tun) {
             var f = document.createElement("fieldset"), l = document.createElement("legend"), r = document.createElement("div");
             l.textContent = name; r.className = "knoepfe-wahl"; f.append(l, r); box.appendChild(f);
@@ -198,7 +237,7 @@
                 var fs = document.createElement("fieldset"), lab = document.createElement("label"), e = document.createElement(f.eingabe === "text" ? "textarea" : "input"), h = document.createElement("p");
                 lab.className = "feld"; lab.textContent = f.name; e.value = m.w[f.id]; if (f.eingabe === "zeile") e.type = "text";
                 e.id = lab.htmlFor = "eingabe-" + f.id; e.autocapitalize = f.eingabe === "text" ? "sentences" : "off"; e.spellcheck = f.eingabe === "text"; h.className = "hinweis"; h.textContent = f.hilfe || "";
-                e.addEventListener("input", function () { m.w[f.id] = e.value; m.farben = []; geaendert(true); });
+                e.addEventListener("input", function () { m.w[f.id] = e.value; m.farben = []; geaendert(true); if (istTeil(m)) wortSetzen(box.parentNode.querySelector(".wort"), m); });
                 fs.append(lab, e);
                 if (f.eingabe === "akkorde") {   // Akkorde einer Tonart einsetzen, alles transponieren
                     e.type = "text"; var hilf = document.createElement("div"), st = document.createElement("select"); hilf.className = "knoepfe-wahl oben-abstand";
@@ -226,6 +265,7 @@
                 neu(); frisch(); if (m.eingabe) m.eingabe.zeichnen();
             });
         });
+        if (istTeil(m)) return box;
         if (BAU.hatGriff(m)) {   // gilt für alle Griffbilder des Moduls
             if (!/^griff(bau|leer)$/.test(t.basis)) {
                 var gb = gruppe("Bünde der Griffbilder", [["", "Automatisch"], ["4", "4"], ["5", "5"], ["6", "6"], ["7", "7"], ["8", "8"], ["10", "10"], ["12", "12"], ["15", "Ganzes Griffbrett (15)"], ["22", "Ganzes Griffbrett (22)"]], function (x) { return m.bu === x; }, function (x) { m.bu = x; neu(); });
@@ -254,6 +294,9 @@
         return box;
     }
     $("titel").addEventListener("input", function () { blatt.titel = this.value; geaendert(true); });
+    ["urheber", "ablauf"].forEach(function (k) { $(k).addEventListener("input", function () { blatt[k] = this.value; geaendert(true); }); });
+    $("ablauf-teile").addEventListener("click", function () { blatt.ablauf = blatt.module.filter(function (m) { return istTeil(m) && m.w.art !== "ende"; }).map(function (m) { return BAU.teilText(m.w).kurz.replace(/\s+/g, ""); }).join(" "); blattZeigen(); geaendert(); });
+    [["sichtwahl", "sicht"], ["kastenwahl", "kasten"]].forEach(function (x) { $(x[0]).addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; blatt[x[1]] = b.dataset.s; blattZeigen(); geaendert(); }); });
     ["name", "eine"].forEach(function (k) { $(k).addEventListener("click", function () { blatt[k] = !blatt[k]; blattZeigen(); geaendert(); }); });
     $("schablonenwahl").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; blatt.schablone = b.dataset.s; blattZeigen(); geaendert(); });
 
@@ -268,7 +311,7 @@
         }));
     }
     $("merken").addEventListener("click", function () {
-        var name = window.prompt("Name der Vorlage", blatt.titel || blatt.module.map(function (m) { return m.t.titel; }).slice(0, 2).join(" + ")); if (!name) return;
+        var name = window.prompt("Name der Vorlage", blatt.titel || blatt.module.map(function (m) { return istTeil(m) ? teilName(m) : m.t.titel; }).slice(0, 2).join(" + ")); if (!name) return;
         var l = vorlagen().filter(function (v) { return v.name !== name; }); l.unshift({ name: name, a: letzter }); speicher(VORLAGEN, JSON.stringify(l)); vorlagenZeigen();
     });
     $("neu").addEventListener("click", function () { blatt = lesen(""); offen = null; geaendert(); blattZeigen(); listeZeigen(); bereich(true); });

@@ -11,6 +11,11 @@
 //   bau=1            Blatt aus dem Baukasten
 //   titel=…          Überschrift           name=1      Zeile für Name und Datum
 //   eine=1           Bilder so weit verkleinern, dass alles auf eine Seite passt
+//   urheber=…        Zeile unter dem Titel ablauf=I V C V C  Reihenfolge der Formteile als kleine Kästchen unter dem Titel
+//   m=thema=teil…    Formteil eines Stücks (art=verse, kurz=V2, name=…, info=…, auswendig=1): Kästchen links, alle Module danach stehen rechts davon,
+//                    bis zum nächsten Formteil. art=ende: ab hier wieder über die ganze Breite
+//   sicht=…          leer = Module auswendiger Teile weglassen (nur das Kästchen bleibt), alles = alles zeigen, geruest = nur Kästchen
+//   kasten=kurz|name Kästchen nur mit Abkürzung oder nur mit Namen (sonst beides)
 //   m=…              ein Modul, so oft wie nötig: thema=akkorde&liste=C+G&noten=tab, dazu
 //                    gr=sk|k|m|g|sg (Grösse), bu=4…22 (Bünde der Griffbilder, 15 und 22 = ganzes Griffbrett), pz=1…8 (Griffbilder pro Zeile), halb=1 (halbe Breite), h=… (eigene Überschrift, «-» = keine)
 //   schablone, gefaerbt   selber gefärbte Griffbilder, siehe faerben.js
@@ -28,6 +33,14 @@ var BAU = (function () {
     var K = imNode ? require("./kadenz.js") : KADENZ, L = imNode ? require("./lesen.js") : LESEN;
     var B = imNode ? require("./bausteine.js") : BAUSTEIN;
     var enc = encodeURIComponent, MIDI = B.MIDI;
+
+    // Formteile eines Stücks: [Kennung, Name, Abkürzung]
+    var TEILE = [["intro", "Intro", "I"], ["verse", "Verse", "V"], ["prechorus", "Prechorus", "PC"], ["chorus", "Chorus", "C"], ["bridge", "Bridge", "B"], ["solo", "Solo", "S"],
+                 ["interlude", "Interlude", "IL"], ["outro", "Outro", "O"], ["eigen", "Eigener Teil", "?"], ["ende", "Ende der Formteile", ""]];
+    function teilText(w) {   // was im Kästchen und darunter steht
+        var x = TEILE.filter(function (y) { return y[0] === w.art; })[0], name = w.name.trim() || (w.art === "eigen" ? "" : x[1]);
+        return { name: name, kurz: w.kurz.trim() || (w.art === "eigen" && name ? name.charAt(0).toUpperCase() : x[2]) };
+    }
 
     // ---------- Schlagwörter ----------
     var KATEGORIEN = [
@@ -90,7 +103,8 @@ var BAU = (function () {
         leer: ["Schablonen", "Songs schreiben,Lesen", "", "", "notenpapier notenlinien tab leer vorlage"],
         griffleer: ["Schablonen", "Songs schreiben", "", "", "akkorddiagramm griffbild leer vorlage"],
         linien: ["Schablonen", "Songs schreiben", "", "", "notizen songtext"],
-        seite: ["Schablonen", "", "", "", "seitenumbruch"]
+        seite: ["Schablonen", "", "", "", "seitenumbruch"],
+        teil: ["Schablonen", "Songs schreiben", "", "", "stück song form teil abschnitt"]
     };
 
     // ---------- Felder, die mehrere Module brauchen ----------
@@ -197,7 +211,14 @@ var BAU = (function () {
         { id: "linien", name: "Schreiblinien", kann: "Linien für Notizen oder Songtext", darstellung: false, ohneTitel: true,
           felder: [{ id: "zeilen", name: "Zeilen", werte: ["2", "4", "6", "8", "12"].map(function (n) { return [n, n]; }), start: "4" }],
           quelle: function (w) { return "linien: " + w.zeilen; } },
-        { id: "seite", name: "Neue Seite", kann: "Was danach kommt, beginnt auf einer neuen Seite", darstellung: false, ohneTitel: true, felder: [], quelle: function () { return "seite"; } }
+        { id: "seite", name: "Neue Seite", kann: "Was danach kommt, beginnt auf einer neuen Seite", darstellung: false, ohneTitel: true, felder: [], quelle: function () { return "seite"; } },
+        { id: "teil", name: "Formteil", kann: "Kästchen links, die Module danach stehen rechts davon", darstellung: false, ohneTitel: true,
+          felder: [{ id: "art", name: "Formteil", werte: TEILE.map(function (x) { return [x[0], x[1]]; }), start: "verse" },
+                   { id: "kurz", name: "Abkürzung", eingabe: "zeile", start: "", hilfe: "Leer = automatisch. Zum Beispiel V2 für die zweite Strophe", wenn: function (w) { return w.art !== "ende"; } },
+                   { id: "name", name: "Name", eingabe: "zeile", start: "", hilfe: "Leer = automatisch", wenn: function (w) { return w.art !== "ende"; } },
+                   { id: "info", name: "Notiz rechts neben dem Kästchen", eingabe: "zeile", start: "", hilfe: "Zum Beispiel 8 Takte, leise. Bleibt auch im Formgerüst stehen", wenn: function (w) { return w.art !== "ende"; } },
+                   { id: "auswendig", name: "Stand", werte: [["0", "am Üben"], ["1", "auswendig"]], wenn: function () { return false; } }],   // Knopf steht in baukasten.js direkt beim Teil
+          quelle: function () { return ""; } }
     ];
 
 
@@ -654,12 +675,13 @@ var BAU = (function () {
     }
 
     // ---------- Anordnen: Bildgrösse nach Art des Bildes statt nach dem ganzen Blatt ----------
-    var FAKTOR = { sk: 0.65, k: 0.8, m: 1, g: 1.25, sg: 1.6 }, SEITE = 703, HALB = 338;   // nutzbare Breite in Pixeln (186 mm), halbe Breite
-    function breite(m) { return Math.floor((m.halb ? HALB : SEITE) / FAKTOR[m.gr]) - 14; }   // Notenzeile über die ganze Breite
+    var FAKTOR = { sk: 0.65, k: 0.8, m: 1, g: 1.25, sg: 1.6 }, SEITE = 703, HALB = 338, RAND = 76;   // nutzbare Breite in Pixeln (186 mm), halbe Breite, Spalte der Formteil-Kästchen (20 mm)
+    function platz(m) { return m.halb ? HALB - (m.imTeil ? RAND / 2 : 0) : SEITE - (m.imTeil ? RAND : 0); }
+    function breite(m) { return Math.floor(platz(m) / FAKTOR[m.gr]) - 14; }   // Notenzeile über die ganze Breite
     function spaltenFuer(bild, m, quelle) {
         var zeile = bild.split("\n")[0], b = +(/breite=(\d+)/.exec(bild) || [0, 0])[1], i = { sk: 0, k: 1, m: 2, g: 3, sg: 4 }[m.gr], n;
         if (m.pz && /^griff:/.test(zeile)) return +m.pz;
-        if (/^noten:/.test(zeile)) return Math.max(1, Math.min(6, Math.floor(((m.halb ? HALB : SEITE) + 14) / ((b + 12) * FAKTOR[m.gr] + 14))));
+        if (/^noten:/.test(zeile)) return Math.max(1, Math.min(6, Math.floor((platz(m) + 14) / ((b + 12) * FAKTOR[m.gr] + 14))));
         if (/i=hals/.test(zeile)) n = [3, 2, 1, 1, 1][i];
         else if (/buende=(1[0-9])/.test(zeile)) n = m.bu && !/buende=1[3-9]/.test(zeile) ? [4, 3, 2, 1, 1][i] : [3, 2, 1, 1, 1][i];
         else if (m.bu && /buende=[6-9]/.test(zeile)) n = b > 330 ? [2, 1, 1, 1, 1][i] : [5, 4, 3, 2, 1][i];
@@ -689,11 +711,13 @@ var BAU = (function () {
     // ---------- Ganzes Blatt ----------
     function blattLesen(q) {
         return { titel: q.get("titel") || "", name: q.get("name") === "1", eine: q.get("eine") === "1", schablone: /^[12]$/.test(q.get("schablone") || "") ? q.get("schablone") : "",
+                 urheber: q.get("urheber") || "", ablauf: q.get("ablauf") || "", sicht: /^(alles|geruest)$/.test(q.get("sicht") || "") ? q.get("sicht") : "", kasten: /^(kurz|name)$/.test(q.get("kasten") || "") ? q.get("kasten") : "",
                  module: q.getAll("m").map(lesen).filter(Boolean), gefaerbt: q.get("gefaerbt") || "" };
     }
     function blattSchreiben(b) {
         var p = new URLSearchParams({ bau: 1 });
         if (b.titel) p.set("titel", b.titel);
+        ["urheber", "ablauf", "sicht", "kasten"].forEach(function (k) { if (b[k]) p.set(k, b[k]); });
         if (b.name) p.set("name", 1);
         if (b.eine) p.set("eine", 1);
         b.module.forEach(function (m) { p.append("m", schreiben(m)); });
@@ -702,22 +726,28 @@ var BAU = (function () {
         return p.toString().replace(/%2C/g, ",").replace(/%252C/g, ",");
     }
     function quelle(q, holen) {
-        var b = blattLesen(q);
+        var b = blattLesen(q), drin = false;
+        b.module.forEach(function (m) { if (m.t.id === "teil") drin = m.w.art !== "ende"; else m.imTeil = drin; });   // neben dem Kästchen ist weniger Platz
         return Promise.all(b.module.map(function (m) {
             return Promise.resolve().then(function () { return quelleVon(m, holen); }).catch(function (e) {
                 if (typeof console !== "undefined") console.error(e);
                 return "text: «" + m.t.titel + "» lässt sich mit diesen Angaben nicht zeichnen.";
             });
         })).then(function (texte) {
-            var kopf = "titel: " + (b.titel || " ") + "\nformat: hoch\nautor: -\nfuss: CC BY-NC-SA 4.0 Marc Scheidegger" + (b.name ? "\nnamenzeile" : "");
+            var kopf = "titel: " + (b.titel || " ") + "\nformat: hoch\nautor: -\nfuss: CC BY-NC-SA 4.0 Marc Scheidegger" + (b.urheber.trim() ? "\nurheber: " + b.urheber.trim() : "") + (b.name ? "\nnamenzeile" : "") + (b.ablauf.trim() ? "\nablauf: " + b.ablauf.trim() : "");
             return kopf + "\n" + texte.map(function (t, i) {
                 var m = b.module[i], a = anordnen(t, m), h = m.h === "-" ? "" : m.h || a.titel;
                 if (m.t.id === "seite") return "seite";
+                if (m.t.id === "teil") {
+                    if (m.w.art === "ende") return "teilende";
+                    var x = teilText(m.w), weg = b.sicht === "geruest" || !b.sicht && m.w.auswendig === "1";
+                    return "teil: " + i + "\n  kurz: " + (b.kasten === "name" ? x.name || x.kurz : x.kurz) + (b.kasten || !x.name ? "" : "\n  name: " + x.name) + (m.w.info.trim() ? "\n  info: " + m.w.info.trim() : "") + (weg ? "\n  weg: 1" : "");
+                }
                 return "modul: " + i + "\n  breit: " + (m.halb ? "halb" : "ganz") + "\n  faktor: " + FAKTOR[m.gr] + (h ? "\n  titel: " + h : "") + "\n" + a.text;
             }).join("\n");
         });
     }
-    return { KATEGORIEN: KATEGORIEN, MODULE: MODULE.filter(function (t) { return !t.versteckt; }), ALLE: MODULE, modul: modul, finden: finden, vorwahl: vorwahl, lesen: lesen, schreiben: schreiben, geaendert: geaendert, quelleVon: quelleVon, ireal: ireal, angaben: angaben,
+    return { TEILE: TEILE, teilText: teilText, KATEGORIEN: KATEGORIEN, MODULE: MODULE.filter(function (t) { return !t.versteckt; }), ALLE: MODULE, modul: modul, finden: finden, vorwahl: vorwahl, lesen: lesen, schreiben: schreiben, geaendert: geaendert, quelleVon: quelleVon, ireal: ireal, angaben: angaben,
              alsGriffbild: alsGriffbild, alsTab: alsTab, hatGriff: hatGriff, SM: SM, ZM: ZM, griffeLesen: griffeLesen, griffeText: griffeText, akkordPunkte: akkordPunkte,
              blattLesen: blattLesen, blattSchreiben: blattSchreiben, quelle: quelle, riffLesen: riffLesen, riffText: riffText, riffTakte: riffTakte, MIDI: MIDI };
 })();

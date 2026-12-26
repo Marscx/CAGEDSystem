@@ -48,6 +48,7 @@ Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten
 - Für alle Griffbilder eines Moduls: `bu` = Bünde (4 bis 22, ab 15 das ganze Griffbrett), `pz` = Bilder pro Zeile. Grösse `gr` = sk, k, m, g, sg in jedem Modul. Im Schlagmuster steht `-` für Halten und `0` für Pause.
 - `bausteine.js`: das Handwerk darunter: Akkordnamen lesen, Griffe finden, transponieren, Takte füllen, Haltebögen, Notenzeilen.
 - `tabeingabe.js`: TAB antippen, die Noten entstehen daraus. `mustereingabe.js`: Schlagmuster, Zupfmuster und Griffbilder antippen. `baukasten.js`/`baukasten.css`: Bedienung und Aussehen.
+- Stücke: `thema=teil` ist ein Formteil (Intro, Verse, Chorus …) mit Kästchen links; die Module danach stehen rechts davon. `auswendig=1` lässt sie weg, das Kästchen bleibt. Dazu im Blatt `urheber`, `ablauf`, `sicht` (leer, `alles`, `geruest`), `kasten` (leer, `kurz`, `name`).
 - Das Blatt zeichnet `blatt.js`. Der ganze Inhalt steht im Link hinter dem `#` (`blatt.html#bau=1&titel=…&m=…`) und gelangt so nicht auf den Server. `eine=1` verkleinert auf eine Seite.
 - Vorlagen und der letzte Entwurf liegen nur im Browser des Geräts (localStorage). Zum Weitergeben den Link kopieren.
 

@@ -10,7 +10,7 @@
 	<link rel="icon" href="favicon.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="marke.css?v=7">
 	<link rel="stylesheet" href="stufen.css?v=1">
-	<link rel="stylesheet" href="baukasten.css?v=3">
+	<link rel="stylesheet" href="baukasten.css?v=4">
 </head>
 
 <body>
@@ -44,6 +44,7 @@
 				<label class="feld" for="suche">Suchen</label>
 				<input type="search" id="suche" placeholder="z. B. Penta Am, Zupf C G, Funk" autocomplete="off" autocapitalize="off" spellcheck="false">
 				<details id="filterbox"><summary>Filter <span id="filterzahl"></span></summary><div id="filter"></div></details>
+				<p class="hinweis ziel" id="ziel" hidden></p>
 				<p class="hinweis" id="treffer" aria-live="polite"></p>
 				<ul id="liste" class="liste"></ul>
 			</section>
@@ -52,6 +53,8 @@
 			<section id="blattteil" class="eingabe" aria-label="Mein Blatt" hidden>
 				<label class="feld" for="titel">Überschrift</label>
 				<input type="text" id="titel" placeholder="Arbeitsblatt" autocomplete="off">
+				<label class="feld oben-abstand" for="urheber">Urheber</label>
+				<input type="text" id="urheber" placeholder="bei Stücken: Musik, Text, Interpreten" autocomplete="off">
 				<div class="knoepfe-wahl oben-abstand">
 					<button type="button" id="name" aria-pressed="false">Name und Datum</button>
 					<button type="button" id="eine" aria-pressed="false">Auf eine Seite verkleinern</button>
@@ -61,6 +64,20 @@
 				</fieldset>
 				<ol id="module" class="module"></ol>
 				<p class="hinweis" id="leer">Noch leer. Unter «Module finden» tippst du an, was aufs Blatt soll.</p>
+				<fieldset><legend>Formteil dazu</legend><div class="knoepfe-wahl" id="teilwahl"></div>
+					<p class="hinweis">Kästchen links, daneben die Module. Jeder Teil beginnt auf einer neuen Zeile.</p></fieldset>
+				<div id="stueck" hidden>
+					<fieldset id="sichtwahl"><legend>Formteile zeigen</legend>
+						<div class="knoepfe-wahl"><button type="button" data-s="">Nur was noch nicht sitzt</button><button type="button" data-s="alles">Alles</button><button type="button" data-s="geruest">Nur Formgerüst</button></div>
+					</fieldset>
+					<fieldset id="kastenwahl"><legend>Kästchen</legend>
+						<div class="knoepfe-wahl"><button type="button" data-s="">Abkürzung und Name</button><button type="button" data-s="kurz">Abkürzung</button><button type="button" data-s="name">Name</button></div>
+					</fieldset>
+					<fieldset><label class="feld" for="ablauf">Ablauf unter dem Titel</label>
+						<input type="text" id="ablauf" placeholder="z. B. I V C V C B C O" autocomplete="off" autocapitalize="off" spellcheck="false">
+						<div class="knoepfe-wahl oben-abstand"><button type="button" id="ablauf-teile">Aus den Teilen einsetzen</button></div>
+						<p class="hinweis">Mit Leerschlag trennen. So schreibst du jeden Teil nur einmal auf, auch wenn er mehrmals kommt.</p></fieldset>
+				</div>
 				<fieldset><legend>Vorlagen auf diesem Gerät</legend>
 					<ul id="vorlagen" class="vorlagen"></ul>
 					<div class="knoepfe-wahl"><button type="button" id="merken">Blatt als Vorlage speichern</button><button type="button" id="neu">Neues Blatt</button></div>
@@ -95,10 +112,10 @@
 	<script src="lesen.js?v=3"></script>
 	<script src="stufen.js?v=4"></script>
 	<script src="bausteine.js?v=2"></script>
-	<script src="module.js?v=4"></script>
+	<script src="module.js?v=5"></script>
 	<script src="tabeingabe.js?v=2"></script>
 	<script src="mustereingabe.js?v=2"></script>
-	<script src="baukasten.js?v=3"></script>
+	<script src="baukasten.js?v=4"></script>
 </body>
 
 </html>

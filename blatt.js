@@ -65,6 +65,7 @@
      kadenz && typeof KADENZ !== "undefined" ? Promise.resolve(KADENZ.quelle(q)) : holen("blaetter/" + name + ".txt")).then(function (text) {
         return zeichnen(lesen(text));
     }).then(function () {
+        [].forEach.call(document.querySelectorAll(".formteil.weg .inhalt > :not(.teil-info)"), function (e) { e.hidden = true; });   // auswendig: gezeichnet (Farben zählen alle Bilder), aber nicht gezeigt
         gleichHoch(); if (bau) aufSeitenBau(); else aufSeiten();
         allePfeile();
         auswahlKnoepfe();
@@ -115,18 +116,29 @@
             (kopf.autor && kopf.autor !== "-" ? '<p class="autor">' + esc(kopf.autor) + '</p>' : "") + '</header>';
         blatt.innerHTML = html;
         if (kopf.raster) blatt.classList.add("mit-noten", "raster");
-        var spalten = 1, reihe = null, auftraege = [], ziel = blatt, faktor = Math.max(30, Math.min(300, +kopf.groesse || 100)) / 100;   // ziel: hier kommt der nächste Baustein hin
+        var spalten = 1, reihe = null, auftraege = [], ziel = blatt, wo = blatt, faktor = Math.max(30, Math.min(300, +kopf.groesse || 100)) / 100;   // ziel: hier kommt der nächste Baustein hin; wo: Blatt oder Inhalt eines Formteils
 
         liste.forEach(function (b) {
             switch (b.art) {
+                case "teil":   // Formteil eines Stücks: Kästchen links, die folgenden Module rechts davon
+                    var ft = document.createElement("section");
+                    ft.className = "formteil" + (b.weg ? " weg" : "");
+                    ft.innerHTML = '<div class="marke" data-modul="' + esc(b.wert) + '"><b' + ((b.kurz || "").length > 4 ? ' class="lang"' : "") + '>' + esc(b.kurz || "?") + "</b>" + (b.name ? "<small>" + esc(b.name) + "</small>" : "") + '</div><div class="inhalt">' + (b.info ? '<p class="teil-info">' + esc(b.info) + "</p>" : "") + "</div>";
+                    blatt.appendChild(ft); wo = ziel = ft.lastElementChild; reihe = null; break;
+                case "teilende":
+                    wo = ziel = blatt; reihe = null; break;
+                case "urheber":
+                    blatt.querySelector(".kopf").insertAdjacentHTML("beforeend", '<p class="urheber">' + esc(b.wert) + "</p>"); break;
+                case "ablauf":
+                    anhaengen('<p class="ablauf">' + b.wert.split(/\s+/).map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + "</p>"); break;
                 case "modul":   // Baukasten: eigener Bereich, zwei halbe nebeneinander
-                    var teil = document.createElement("section"), letzter = blatt.lastElementChild;
+                    var teil = document.createElement("section"), letzter = wo.lastElementChild;
                     teil.className = "modul " + b.breit; teil.dataset.modul = b.wert; faktor = +b.faktor || 1; teil.style.setProperty("--faktor", faktor); reihe = null; spalten = 1;
                     if (b.titel) teil.innerHTML = "<h2>" + esc(b.titel) + "</h2>";
                     if (b.breit === "halb") {
-                        if (!letzter.classList.contains("paar") || letzter.children.length > 1) { letzter = document.createElement("div"); letzter.className = "paar"; blatt.appendChild(letzter); }
+                        if (!letzter || !letzter.classList.contains("paar") || letzter.children.length > 1) { letzter = document.createElement("div"); letzter.className = "paar"; wo.appendChild(letzter); }
                         letzter.appendChild(teil);
-                    } else blatt.appendChild(teil);
+                    } else wo.appendChild(teil);
                     ziel = teil; break;
                 case "namenzeile":
                     anhaengen('<p class="namenzeile"><span>Name</span><span>Datum</span></p>'); break;
@@ -142,7 +154,7 @@
                     reihe = null;
                     anhaengen('<div style="height:' + (Math.min(20, +b.wert || 1) * 1.4) + 'em"></div>'); break;
                 case "seite":
-                    reihe = null; ziel = blatt; anhaengen('<div class="seitenumbruch"></div>'); break;
+                    reihe = null; ziel = wo; anhaengen('<div class="seitenumbruch"></div>'); break;
                 case "pfeile":
                     if (reihe) auftraege.push(pfeile(reihe, b.wert));
                     reihe = null; break;
@@ -282,7 +294,7 @@
         var body = document.body, H = 269 * 96 / 25.4, f = 1, neu;
         body.classList.add("druckmass");
         // zwei Halbe nebeneinander, die höher sind als eine Seite: untereinander, sonst liesse sich nicht sauber umbrechen
-        [].forEach.call(blatt.querySelectorAll(".paar"), function (p) { if (p.getBoundingClientRect().height > H) { while (p.firstChild) blatt.insertBefore(p.firstChild, p); p.remove(); } });
+        [].forEach.call(blatt.querySelectorAll(".paar"), function (p) { if (p.getBoundingClientRect().height > H) { while (p.firstChild) p.parentNode.insertBefore(p.firstChild, p); p.remove(); } });
         // Bilder kleiner heisst auch: mehr nebeneinander. Reihen mit gleicher Spaltenzahl eines Moduls gehören zusammen.
         var gruppen = [];
         [].forEach.call(blatt.querySelectorAll(".modul"), function (m) {
@@ -307,15 +319,23 @@
         var messen = function () {
             if (q.get("eine") === "1") { verteilen(); gleichHoch(); }
             einpassen(); linienAusrichten();
-            var start = blatt.getBoundingClientRect().top, l = [], vorher = null, lang = 0; neu = [];
+            var start = blatt.getBoundingClientRect().top, l = [], vorher = null, lang = 0, beginn = new Map(), seitAnfang = 0; neu = [];   // beginn: erste Einheit eines Formteils → Formteil
             [].forEach.call(blatt.children, function (k) {   // Einheiten, die nicht getrennt werden: Paar, Reihe, Absatz; Überschrift bleibt beim Bild danach
-                if (k.matches(".modul")) [].push.apply(l, k.children); else l.push(k);
+                var dazu = function (x) { if (x.matches(".modul")) [].push.apply(l, x.children); else l.push(x); };
+                if (!k.matches(".formteil")) { dazu(k); return; }
+                var vor = l.length; [].forEach.call(k.lastElementChild.children, function (x) { if (!x.hidden) dazu(x); });
+                if (l.length === vor) l.push(k); else beginn.set(l[vor], k);   // leerer Teil: nur das Kästchen
             });
+            l = l.filter(function (e) { return !e.hidden; });
             l.forEach(function (e, i) {
-                if (e.className === "seitenumbruch") { if (i < l.length - 2) neu.push(null); start = e.getBoundingClientRect().bottom; vorher = null; return; }
-                if (e.className === "fuss" || e.hidden) return;
-                var r = e.getBoundingClientRect();
-                if (r.bottom - start > H - (i === l.length - 2 ? 62 : 0) && vorher) { var kopf = vorher.tagName === "H2" ? vorher : e; neu.push(kopf); start = kopf.getBoundingClientRect().top; }
+                if (e.className === "seitenumbruch") { if (i < l.length - 2) neu.push(null); start = e.getBoundingClientRect().bottom; vorher = null; seitAnfang = i + 1; return; }
+                if (e.className === "fuss") return;
+                var r = e.getBoundingClientRect(), unten = beginn.has(e) ? Math.max(r.bottom, beginn.get(e).firstElementChild.getBoundingClientRect().bottom) : r.bottom;
+                if (unten - start > H - (i === l.length - 2 ? 62 : 0) && vorher) {
+                    var j = i; while (j > seitAnfang && l[j - 1].matches("h2, .teil-info") && !beginn.has(l[j])) j--;   // Überschrift und Notiz bleiben beim Bild danach
+                    if (j === seitAnfang) j = i;
+                    var kopf = beginn.get(l[j]) || l[j]; seitAnfang = j; neu.push(kopf); start = kopf.getBoundingClientRect().top;
+                }
                 while (r.bottom - start > H + 1) { lang++; start += H; }   // höher als eine Seite (langes Paar): läuft auf die nächste weiter
                 vorher = e;
             });
@@ -324,7 +344,11 @@
         var n = messen(), fest = blatt.querySelectorAll(".seitenumbruch").length;
         if (q.get("eine") === "1") while (n > 1 + fest && f > 0.5) { f = Math.round((f - 0.04) * 100) / 100; n = messen(); }
         if (f < 1 && n > 1 + fest) { f = 1; n = messen(); blatt.dataset.zuviel = 1; }   // auch klein zu viel: lieber lesbar auf mehreren Seiten
-        neu.forEach(function (e) { if (e) e.classList.add("neue-seite"); });
+        neu.forEach(function (e) { if (!e) return;
+            e.classList.add("neue-seite");
+            var ft = !e.matches(".formteil") && e.closest(".formteil"); if (!ft) return;   // Teil geht auf der nächsten Seite weiter: Kästchen wiederholen
+            var k = ft.firstElementChild.cloneNode(true); k.classList.add("weiter"); if (k.querySelector("small")) k.querySelector("small").textContent = "weiter"; e.prepend(k);
+        });
         body.classList.remove("druckmass");
         blatt.classList.toggle("mehrseitig", n > 1);
         blatt.dataset.seiten = n; blatt.dataset.faktor = f;
@@ -339,7 +363,7 @@
         var karten = [], wahl = [], sache = kadenz || formen === "akkorde" || formen === "barre" ? ["Akkord", "Akkorde"] : ["Bild", "Bilder"];
         [].forEach.call(blatt.querySelectorAll(".bild.griff, .bild.noten"), function (feld) {
             var svg = feld.querySelector(".grafik svg"), oben = feld.querySelector(".oben"), kasten = feld.querySelector(".kasten");
-            if (!svg) return;
+            if (!svg || feld.closest("[hidden]")) return;
             var namen = oben ? oben.innerHTML.split("<br>").map(function (h) { var d = document.createElement("div"); d.innerHTML = h; return d.textContent; }) : [];
             if (kasten) namen.unshift(kasten.textContent);
             var spalten = +(/repeat\((\d+)/.exec(feld.parentNode.style.gridTemplateColumns) || [0, 1])[1];

@@ -100,3 +100,12 @@ summary { padding: 12px 0; font-size: .95rem; font-weight: 600; cursor: pointer;
 	.ansicht { position: static; }
 	.baukasten .vorschau { max-height: none; }
 }
+
+/* Formteile eines Stücks */
+.module li.teil { margin-top: 14px; background: #f4f6fb; }
+.module li.im-teil { margin-left: 18px; }
+.module .kurz { display: inline-grid; place-items: center; min-width: 32px; margin-right: 10px; padding: 2px 6px; border: 1.5px solid #0b1220; background: #fff; }
+.module .gelernt .kurz { background: #0b1220; color: #fff; }
+.teil-knoepfe { padding: 0 10px 10px; }
+.seite .teil-knoepfe button { min-height: 40px; padding: 6px 12px; font-size: .9rem; }
+.ziel { font-weight: 600; }
