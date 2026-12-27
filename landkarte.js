@@ -49,7 +49,7 @@
         st = mappe ? L.staende(mappe.tools.lernziele) : {};
         $("ohne-mappe").hidden = !!mappe; $("mit-mappe").hidden = $("nachstand").hidden = !mappe; if (!mappe) return;
         nameZeigen(); sicherungZeigen(); if (document.activeElement !== $("m-name")) $("m-name").value = mappe.name;
-        var n = L.zaehlen(st, L.LISTE);
+        var n = L.zaehlen(st, L.LISTE); $("dran-wuerfeln").hidden = !n.dran;
         $("zahlen").replaceChildren.apply($("zahlen"), [["sitzt", "sitzt schon"], ["dran", "ist dran"], ["neu", "noch zu entdecken"]].map(function (x) {
             var d = el("div", "zahl " + x[0]); d.append(el("b", "", String(n[x[0]])), el("span", "", x[1])); return d;
         }));
@@ -169,7 +169,9 @@
     });
     $("mitblatt").addEventListener("click", function () { w.mitBlatt = !w.mitBlatt; gemeint = null; zeigen(); });
     $("alle").addEventListener("click", function () { w = { stufe: 0, bereich: 0, suche: "", mitBlatt: false, stand: "" }; gemeint = null; $("suche").value = ""; zeigen(); });
-    $("wuerfeln").addEventListener("click", function () { location.href = "wuerfel.html#ziele=" + gezeigt.map(function (z) { return z.id; }).join(","); });
+    function wuerfeln(l) { location.href = "wuerfel.html#ziele=" + l.map(function (z) { return z.id; }).join(","); }
+    $("wuerfeln").addEventListener("click", function () { wuerfeln(gezeigt); });
+    $("dran-wuerfeln").addEventListener("click", function () { wuerfeln(L.mitStand(st, "dran")); });
     $("drucken").addEventListener("click", function () { window.print(); });
     window.addEventListener("storage", function (e) { if (e.key !== KEY) return; mappe = e.newValue ? Mappe.laden() : null; ungesichert = !!(mappe && speicher(UNGESICHERT)); if (!mappe) w.stand = ""; mappeZeigen(); zeigen(); });   // in einem zweiten Tab geändert
     karteBauen(); $("suche").value = w.suche; mappeZeigen(); zeigen();

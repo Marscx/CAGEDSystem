@@ -121,6 +121,9 @@ var MUSTER = (function () {
             var r = reihe(box, l.map(function (x, i) { var b = knopf(x.name || "Bild " + (i + 1), function () { nr = i; zeichnen(); }); druck(b, i === nr); return b; })
                 .concat(knopf("+ Bild", function () { l.push({ name: "", ab: 1, buende: 4, punkte: [] }); nr = l.length - 1; fertig(); }), knopf("Verdoppeln", function () { l.splice(nr + 1, 0, JSON.parse(JSON.stringify(g))); nr++; fertig(); })));
             if (l.length > 1) r.appendChild(knopf("Bild entfernen", function () { l.splice(nr, 1); nr = Math.max(0, nr - 1); fertig(); }));
+            var name = teil("input"); name.type = "text"; name.placeholder = "Name über dem Bild"; name.setAttribute("aria-label", "Name über dem Bild"); name.value = g.name;
+            name.addEventListener("input", function () { g.name = name.value; o.w.t = BAU.griffeText(l); o.aendern(o.w.t); });
+            box.append(name);
             var bb = knopf("Barré-Balken", function () { balken = !balken; anfang = null; zeichnen(); }); druck(bb, balken);
             var f = reihe(box, FARBEN.map(function (x) { var b = knopf("", function () { farbe = x[0]; zeichnen(); }); b.append(teil("i", "punkt " + x[0].replace("!", " ring")), x[1]); druck(b, farbe === x[0]); return b; }).concat(bb)); f.setAttribute("role", "group"); f.setAttribute("aria-label", "Farbe");
             if (balken) box.appendChild(teil("p", "hinweis", anfang ? "Jetzt die letzte Saite im gleichen Bund antippen." : "Erste und letzte Saite im gleichen Bund antippen. Ein Tipp auf einen Balken entfernt ihn."));
@@ -147,12 +150,11 @@ var MUSTER = (function () {
             box.append(wahl);
             var t = reihe(box, ["", "1", "2", "3", "4", "5", "b3", "b7"].map(function (x) { var b = knopf(x || "ohne Text", function () { schrift = x; zeichnen(); }); druck(b, schrift === x); return b; }));
             var frei = teil("input"); frei.type = "text"; frei.maxLength = 3; frei.className = "griff-text"; frei.placeholder = "Text"; frei.setAttribute("aria-label", "Eigener Text im Punkt"); frei.value = schrift; frei.addEventListener("input", function () { schrift = frei.value.replace(/[-~;,]/g, ""); }); t.appendChild(frei);
-            var zeile = teil("div", "griff-zeile"), akk = teil("input"), name = teil("input");
-            akk.type = name.type = "text"; akk.placeholder = "Akkord, z. B. Am7"; akk.setAttribute("aria-label", "Akkord einsetzen"); akk.autocapitalize = "off"; name.placeholder = "Name über dem Bild"; name.setAttribute("aria-label", "Name über dem Bild"); name.value = g.name;
+            var zeile = teil("div", "griff-zeile"), akk = teil("input");
+            akk.type = "text"; akk.placeholder = "Akkord, z. B. Am7"; akk.setAttribute("aria-label", "Akkord einsetzen"); akk.autocapitalize = "off";
             var holen = function () { var x = BAU.akkordPunkte(akk.value.trim()); if (!x) { akk.setCustomValidity("Kein Griff gefunden"); akk.reportValidity(); return; } l[nr] = x; fertig(); };
             akk.addEventListener("input", function () { akk.setCustomValidity(""); }); akk.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); holen(); } });
-            name.addEventListener("input", function () { g.name = name.value; o.w.t = BAU.griffeText(l); o.aendern(o.w.t); });
-            zeile.append(akk, knopf("Einsetzen", holen)); box.append(zeile, name);
+            zeile.append(akk, knopf("Einsetzen", holen)); box.append(zeile);
         }
         zeichnen();
     }

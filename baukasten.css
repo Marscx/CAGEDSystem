@@ -155,9 +155,11 @@ summary { padding: 12px 0; font-size: .95rem; font-weight: 600; cursor: pointer;
 .kacheln small { display: none; }
 .kacheln .plus { display: none; }
 .kacheln .drauf .plus { display: inline; margin-left: 6px; font-size: .8rem; color: #24803a; }
-.seite .kacheln.gross button:not(.stern) { flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 12px 12px; border: 2px solid #0b1220; font-size: 1rem; }
-.kacheln svg { width: 84px; height: auto; }
-.kacheln.gross .drauf .plus { position: absolute; right: 12px; bottom: 12px; }
+.seite .kacheln.gross button:not(.stern) { min-height: 72px; background: #0b1220; border-color: #0b1220; color: #fff; font-size: 1.08rem; }
+.seite .kacheln.gross button:not(.stern):hover { background: #1c2a49; }
+.kacheln.gross .drauf .plus { color: #8fe0a0; }
+.seite .kacheln.gross button.stern { color: #aab5cc; }
+.seite .kacheln.gross button.stern[aria-pressed=true] { color: #ffd15c; }
 .seite .kacheln button.stern { position: absolute; top: 2px; right: 2px; width: 36px; min-width: 0; min-height: 36px; padding: 0; border: 0; background: none; color: #8a94ab; font-size: 1.1rem; }
 .seite .kacheln button.stern[aria-pressed=true] { color: #b98900; }
 .kapitel { list-style: none; margin: 0; padding: 0; }

@@ -3,7 +3,7 @@
 // =============================================================================
 // Füllen kann man ihn aus der Landkarte (Stufe × Bereich), aus einer Übemappe (was dran ist, letzte Lektion, Auftrag)
 // oder mit eigenen Wörtern, zum Beispiel einem Stück. Die Ziele stehen in lernziele.js.
-// Hat ein Ziel ein Arbeitsblatt, würfelt er auch daraus: zwei Akkorde zum Wechseln oder eine der Tonarten.
+// Hat ein Ziel ein Arbeitsblatt, würfelt er daraus ein einzelnes Element: einen Akkord oder eine der Tonarten.
 // Der Inhalt steht in der Adresse hinter dem # und bleibt in diesem Browser. Der Server erfährt nichts davon:
 //   wuerfel.html#ziele=offene-dur,power&eigen=Mein Riff|Strophe
 // Eine Übemappe wird nur gelesen, nie verändert.
@@ -45,12 +45,12 @@
         var teile = z.blatt.split(" | "), m = BAU.lesen("thema=" + zufall(teile)), t = "";
         if (m.t.basis === "eigeneakkorde" || m.t.basis === "power") {
             var l = m.w.liste.split(/[\s|]+/).filter(function (x) { return x && x !== "%"; });
-            if (l.length > 1) { var a = zufall(l), b = zufall(l.filter(function (x) { return x !== a; })); m.w.liste = a + " " + b; t = [a, b].map(function (x) { return x.split("=")[0]; }).join(" → "); }
+            if (l.length) { m.w.liste = zufall(l); t = m.w.liste.split("=")[0]; }
         } else if (teile.length > 1 && m.w.ton) {
             var f = m.t.felder.filter(function (x) { return x.id === "ton" && x.werte; })[0], w = f && f.werte.filter(function (x) { return x[0] === m.w.ton; })[0];
             if (w) t = "in " + w[1];
         }
-        var modul = BAU.schreiben(m); m.gr = / → /.test(t) ? "sg" : "g"; return { aufgabe: t, modul: modul, bild: BAU.schreiben(m) };   // auf der Karte grössere Bilder als auf dem Blatt
+        var modul = BAU.schreiben(m); m.gr = "sg"; return { aufgabe: t, modul: modul, bild: BAU.schreiben(m) };   // auf der Karte grössere Bilder als auf dem Blatt
     }
     function wuerfeln() {
         if (!inhalt.length) return;
