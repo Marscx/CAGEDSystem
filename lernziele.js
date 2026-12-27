@@ -1,7 +1,8 @@
 // =============================================================================
-// Lernziele: Marcs Stoffplan Gitarre als Liste mit festen Kennungen (Anzeige: landkarte.html)
+// Lernziele: Marcs Stoffplan Gitarre als Liste mit festen Kennungen (Anzeige: landkarte.html und marcscheidegger.ch/mappe.html)
 // =============================================================================
-// EINE Liste für alles, was mit Lernzielen arbeitet: Lernlandkarte, später Lerndashboard, Schülergespräch, Journal und Moodle.
+// EINE Liste für alles, was mit Lernzielen arbeitet: Lernlandkarte, Lerndashboard, später Schülergespräch, Journal und Moodle.
+// Das Original liegt im Projekt CAGEDSystem; die Website hat eine gleiche Kopie (js/lernziele.js). Nach Änderungen dorthin kopieren.
 //
 // Ein Ziel: [Kennung, Stufe, Bereich, kurzer Name, "Ich kann …", Arbeitsblatt (freiwillig)]
 //   Kennung       NIE umbenennen und nie für etwas anderes verwenden: Mappen, Gespräche und Links merken sich nur sie.
@@ -183,6 +184,37 @@ var LERNZIELE = (function () {
             return (!f.stufe || z.stufe === f.stufe) && (!f.bereich || z.bereich === f.bereich) && (!f.mitBlatt || z.blatt) && worte.every(function (w) { return t.indexOf(w) >= 0; });
         });
     }
-    return { STUFEN: STUFEN, BEREICHE: BEREICHE, LISTE: LISTE, ALT: ALT, ziel: ziel, link: link, finden: finden };
+    // ---------- Lernstand: Teil «lernziele» der Übemappe (Format: MAPPE.md) ----------
+    //   { version: 1, ziele: { kennung: { stand: "dran" | "sitzt", seit: Zeit } }, verlauf: [ { zeit, ziel, stand } ] }
+    //   Was nicht dasteht, ist «neu». Unbekannte Kennungen bleiben in der Datei erhalten.
+    var STAENDE = [["neu", "neu"], ["dran", "dran"], ["sitzt", "sitzt"]];
+    function leererTeil() { return { version: 1, ziele: {}, verlauf: [] }; }
+    function objekt(x) { return x && typeof x === "object" && !Array.isArray(x) ? x : {}; }
+    function staende(teil) {   // → { kennung: { stand, seit } }, nur gültige Einträge, frühere Kennungen übersetzt
+        var aus = {}, z = objekt(objekt(teil).ziele);
+        Object.keys(z).forEach(function (id) { var x = ziel(id), e = z[id]; if (x && e && (e.stand === "dran" || e.stand === "sitzt") && (x.id === id || !z[x.id])) aus[x.id] = { stand: e.stand, seit: e.seit }; });
+        return aus;
+    }
+    function gleicherTag(a, b) { return new Date(a).toDateString() === new Date(b).toDateString(); }
+    // Stand ändern. Im Verlauf steht je Ziel und Tag höchstens ein Eintrag: Hin und her tippen hinterlässt keine Spuren.
+    function setzen(teil, id, stand) {
+        teil.ziele = objekt(teil.ziele); if (!Array.isArray(teil.verlauf)) teil.verlauf = [];
+        var jetzt = new Date().toISOString();
+        Object.keys(ALT).forEach(function (a) { if (ALT[a] === id) delete teil.ziele[a]; });
+        if (stand === "neu") delete teil.ziele[id]; else teil.ziele[id] = { stand: stand, seit: jetzt };
+        teil.verlauf = teil.verlauf.filter(function (v) { return !(v && v.ziel === id && gleicherTag(v.zeit, jetzt)); });
+        var davor = teil.verlauf.filter(function (v) { return v && v.ziel === id; }).pop();
+        if ((davor ? davor.stand : "neu") !== stand) teil.verlauf.push({ zeit: jetzt, ziel: id, stand: stand });
+        else if (davor && stand !== "neu") teil.ziele[id].seit = davor.zeit;   // wieder wie vorher: altes Datum behalten
+    }
+    // Zahlen für eine Liste von Zielen: { sitzt, dran, neu }
+    function zaehlen(st, liste) {
+        var n = { neu: 0, dran: 0, sitzt: 0 }; liste.forEach(function (z) { n[st[z.id] ? st[z.id].stand : "neu"]++; }); return n;
+    }
+    // Alle Ziele mit diesem Stand, das neuste zuerst
+    function mitStand(st, stand) {
+        return LISTE.filter(function (z) { return st[z.id] && st[z.id].stand === stand; }).sort(function (a, b) { return String(st[b.id].seit).localeCompare(String(st[a.id].seit)); });
+    }
+    return { STAENDE: STAENDE, leererTeil: leererTeil, staende: staende, setzen: setzen, zaehlen: zaehlen, mitStand: mitStand, STUFEN: STUFEN, BEREICHE: BEREICHE, LISTE: LISTE, ALT: ALT, ziel: ziel, link: link, finden: finden };
 })();
 if (typeof module !== "undefined") module.exports = LERNZIELE;

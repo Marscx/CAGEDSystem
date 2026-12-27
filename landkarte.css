@@ -26,7 +26,40 @@
 .ziele .gemeint { box-shadow: inset 4px 0 0 var(--ms-akzent); }
 .ziele .aktionen { margin: 0; flex: none; }
 
+/* Übemappe und Lernstand */
+.mappe { background: #fff; border-radius: 8px; padding: 16px; margin: 0 0 16px; }
+.mappe p { margin: 0 0 12px; line-height: 1.5; max-width: 80ch; }
+.mappe .hinweis { margin: 8px 0 0; }
+#m-meldung:empty { display: none; }
+.mappe-kopf { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.mappe h2 { margin: 0; font-size: 1.4rem; overflow-wrap: anywhere; }
+.mappe h3 { margin: 0 0 4px; font-size: 1rem; }
+.m-name { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-top: 12px; font-size: .88rem; color: #44506c; }
+.m-name input { min-height: 44px; padding: 8px 12px; border: 1px solid #c5cddd; border-radius: 8px; background: #fff; color: #0b1220; font-size: 1rem; }
+.zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; }
+.zahl { padding: 8px 12px; background: #f0f3f9; border-top: 4px solid #c5cddd; }
+.zahl b { display: block; font-size: 1.8rem; font-weight: 300; line-height: 1.2; }
+.zahl span { font-size: .85rem; color: #44506c; }
+.zahl.sitzt { border-color: #2f9e44; } .zahl.dran { border-color: #f2b01e; }
+.spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
+.spalten ul { list-style: none; margin: 0; padding: 0; }
+.spalten li { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; justify-content: space-between; border-top: 1px solid #e0e5ef; }
+.spalten li:first-child { border-top: 0; }
+.spalten a { color: #0b1220; padding: 10px 0; }
+.spalten small { color: #5a6785; }
+.landkarte td .knopf { flex-direction: column; gap: 4px; }
+.balken { display: flex; width: 100%; max-width: 64px; height: 6px; background: #d5dbe8; border-radius: 3px; overflow: hidden; }
+.balken .sitzt { background: #2f9e44; } .balken .dran { background: #f2b01e; }
+.ziele .aktionen { align-items: center; }
+.stand { display: inline-flex; }
+.seite .stand button { border-radius: 0; margin-left: -1px; padding: 8px 12px; }
+.seite .stand button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+.seite .stand button:last-child { border-radius: 0 8px 8px 0; }
+.seite .stand .dran[aria-pressed="true"] { background: #f2b01e; border-color: #f2b01e; color: #0b1220; font-weight: 600; }
+.seite .stand .sitzt[aria-pressed="true"] { background: #24803a; border-color: #24803a; font-weight: 600; }
+
 @media (max-width: 640px) {
+	.spalten { grid-template-columns: 1fr; }
 	.landkarte { border-spacing: 2px; }
 	.landkarte tr > :first-child { width: 40%; }
 	.landkarte .knopf { padding: 4px 6px; font-size: .8rem; }
@@ -34,8 +67,8 @@
 	.ziele li { flex-direction: column; align-items: flex-start; }
 }
 @media print {
-	.ms-bar, .ms-foot, .fuss, .karte-rahmen, .filterzeile, .ziele .aktionen, .kicker { display: none !important; }
-	body { background: #fff; }
+	.ms-bar, .ms-foot, .fuss, .filterzeile, .ziele .aktionen a, .mappe button, .m-name, .mappe .hinweis, #ohne-mappe, .stand button[aria-pressed="false"], .kicker { display: none !important; }
+	body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 	.ziele li { padding: 6px 0; break-inside: avoid; }
 	.gruppe { break-after: avoid; }
 }

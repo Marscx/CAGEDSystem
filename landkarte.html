@@ -10,7 +10,7 @@
 	<link rel="icon" href="favicon.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="marke.css?v=7">
 	<link rel="stylesheet" href="stufen.css?v=1">
-	<link rel="stylesheet" href="landkarte.css?v=1">
+	<link rel="stylesheet" href="landkarte.css?v=2">
 </head>
 
 <body>
@@ -34,11 +34,34 @@
 	</div>
 	<main class="seite">
 		<p class="ziel">Was du alles lernen kannst. Die Karte ist kein fester Weg: Such dir aus, was dich interessiert oder was dein Stück braucht.</p>
+		<!-- Übemappe: Lernstand als Datei (mappe.js, gleiches Format wie im Übe-Timer) -->
+		<section class="mappe" aria-label="Übemappe">
+			<div id="ohne-mappe">
+				<p><b>Dein Lernstand:</b> Mit einer Übemappe hältst du fest, was dran ist und was schon sitzt. Sie ist eine Datei, die dir gehört. Nichts davon kommt auf einen Server.</p>
+				<div class="knoepfe-wahl"><button type="button" class="m-oeffnen">Mappe öffnen</button><button type="button" id="m-neu">Neue Mappe</button></div>
+			</div>
+			<div id="mit-mappe" hidden>
+				<div class="mappe-kopf">
+					<h2 id="m-titel"></h2>
+					<div class="knoepfe-wahl"><button type="button" id="m-teilen" class="haupt"></button><button type="button" class="m-oeffnen">Andere Mappe öffnen</button><button type="button" id="m-zu">Schliessen</button></div>
+				</div>
+				<label class="m-name">Name (freiwillig) <input type="text" id="m-name" maxlength="40" placeholder="z. B. Vorname" autocomplete="off"></label>
+				<p class="hinweis" id="m-stand"></p>
+				<div class="zahlen" id="zahlen"></div>
+				<div class="spalten">
+					<div><h3>Das ist dran</h3><ul id="l-dran"></ul></div>
+					<div><h3>Zuletzt gelernt</h3><ul id="l-sitzt"></ul></div>
+				</div>
+			</div>
+			<input type="file" id="m-datei" accept=".json,application/json" hidden>
+			<p class="hinweis" id="m-meldung" role="status"></p>
+		</section>
 		<!-- Karte und Ziele kommen aus lernziele.js, gezeichnet von landkarte.js -->
 		<div class="karte-rahmen"><table class="landkarte" id="karte"></table></div>
 		<div class="filterzeile">
 			<input type="search" id="suche" aria-label="Lernziele suchen" placeholder="Suchen, z. B. Barré, Blues, hören" autocomplete="off" autocapitalize="off" spellcheck="false">
 			<button type="button" id="mitblatt" aria-pressed="false">Nur mit Arbeitsblatt</button>
+			<span class="knoepfe-wahl" id="nachstand" hidden></span>
 			<button type="button" id="alle">Alle zeigen</button>
 			<button type="button" id="drucken">Drucken / PDF</button>
 		</div>
@@ -54,8 +77,9 @@
 			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
 		</ul>
 	</footer>
-	<script src="lernziele.js?v=1"></script>
-	<script src="landkarte.js?v=1"></script>
+	<script src="lernziele.js?v=2"></script>
+	<script src="mappe.js?v=2"></script>
+	<script src="landkarte.js?v=2"></script>
 </body>
 
 </html>

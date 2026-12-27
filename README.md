@@ -61,7 +61,10 @@ Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten
 
 `landkarte.html`: alle 135 Lernziele aus dem Stoffplan als Karte aus fünf Stufen und neun Bereichen, mit Suche. Viele Ziele haben einen Knopf zum passenden Arbeitsblatt.
 Die Ziele stehen in `lernziele.js` (dort oben erklärt). Jedes hat eine feste Kennung, die **nie umbenannt** wird, weil andere Werkzeuge und Links sie sich merken.
-Link auf ein Ziel: `landkarte.html?ziel=barre-e-a`, auf ein Feld: `landkarte.html?stufe=2&bereich=3`. Gespeichert wird nichts.
+Link auf ein Ziel: `landkarte.html?ziel=barre-e-a`, auf ein Feld: `landkarte.html?stufe=2&bereich=3`.
+Mit einer Übemappe (`mappe.js`, Beschreibung in `MAPPE.md`, in allen Übe-Tools gleich) bekommt jedes Ziel den Stand «neu», «dran» oder «sitzt»;
+die Seite zeigt dann ein Dashboard und Balken in der Karte. Der Stand liegt nur in der Datei und, bis man die Mappe schliesst, im Browser.
+`lernziele.js` hat eine gleiche Kopie auf der Website (`js/lernziele.js`, für mappe.html): nach Änderungen dorthin kopieren.
 
 ### Gitarre nach Stufen (Pilot, Stufen 1 bis 3)
 
