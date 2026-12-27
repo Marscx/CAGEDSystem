@@ -1,0 +1,41 @@
+/* Lernlandkarte (landkarte.html). Knöpfe und Kopf kommen aus stufen.css */
+.karte-rahmen { overflow-x: auto; margin: 16px 0; }
+.landkarte { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
+.landkarte th { font-weight: 600; font-size: .88rem; text-align: left; padding: 0; }
+.landkarte tr > :first-child { width: 32%; }
+.landkarte .knopf { width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 4px; }
+.landkarte thead .knopf { flex-direction: column; line-height: 1.2; }
+.landkarte thead small { font-weight: 400; font-size: .75rem; }
+.landkarte tbody th .knopf { justify-content: flex-start; text-align: left; }
+.landkarte td { padding: 0; }
+.landkarte td .knopf { gap: 8px; font-weight: 600; }
+.landkarte td .leer { display: block; min-height: 44px; border: 1px dashed #c5cddd; border-radius: 4px; }
+/* ausgewählte Zeile oder Spalte: hell hinterlegt; einzelnes Feld: dunkel (aria-pressed, siehe stufen.css) */
+.landkarte .drin:not([aria-pressed="true"]) { background: #d9e2f5; border-color: #93a7d3; }
+
+.filterzeile { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.filterzeile input { flex: 1 1 220px; min-height: 44px; padding: 8px 12px; border: 1px solid #c5cddd; border-radius: 8px; background: #fff; color: inherit; font-size: 1rem; }
+.treffer { margin: 8px 0; color: #44506c; }
+.gruppe { margin: 24px 0 8px; font-size: 1.15rem; }
+.gruppe small { font-weight: 400; color: #44506c; font-size: .9rem; }
+.ziele { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 8px; }
+.ziele li { display: flex; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid #e0e5ef; scroll-margin-top: 16px; }
+.ziele li:first-child { border-top: 0; }
+.ziele h3 { margin: 0; font-size: 1rem; }
+.ziele p { margin: 2px 0 0; font-size: .92rem; line-height: 1.45; color: #44506c; overflow-wrap: anywhere; }
+.ziele .gemeint { box-shadow: inset 4px 0 0 var(--ms-akzent); }
+.ziele .aktionen { margin: 0; flex: none; }
+
+@media (max-width: 640px) {
+	.landkarte { border-spacing: 2px; }
+	.landkarte tr > :first-child { width: 40%; }
+	.landkarte .knopf { padding: 4px 6px; font-size: .8rem; }
+	.landkarte thead .wort, .landkarte thead small { display: none; }
+	.ziele li { flex-direction: column; align-items: flex-start; }
+}
+@media print {
+	.ms-bar, .ms-foot, .fuss, .karte-rahmen, .filterzeile, .ziele .aktionen, .kicker { display: none !important; }
+	body { background: #fff; }
+	.ziele li { padding: 6px 0; break-inside: avoid; }
+	.gruppe { break-after: avoid; }
+}

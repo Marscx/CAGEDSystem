@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+	<meta charset="utf-8">
+	<title>Lernlandkarte Gitarre – Marc Scheidegger</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="Was du auf der Gitarre lernen kannst: 135 Lernziele in fünf Stufen und neun Bereichen, viele mit Arbeitsblatt">
+	<meta name="theme-color" content="#0b1220">
+	<link rel="icon" href="favicon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="marke.css?v=7">
+	<link rel="stylesheet" href="stufen.css?v=1">
+	<link rel="stylesheet" href="landkarte.css?v=1">
+</head>
+
+<body>
+	<!-- Gemeinsame Kopfleiste aller Übe-Tools (Aussehen in marke.css) -->
+	<header class="ms-bar">
+		<div class="ms-bar-inner">
+			<a class="ms-brand" href="https://marcscheidegger.ch/" aria-label="Marc Scheidegger – Startseite"><b class="ms-knopf" aria-hidden="true"></b><span>Marc</span> <span>Scheidegger</span></a>
+			<nav aria-label="Übe-Tools">
+				<ul class="ms-nav">
+					<li><a href="https://zufall.marcscheidegger.ch/">Würfel</a></li>
+					<li><a href="https://uebetimer.marcscheidegger.ch/">Übe-Timer</a></li>
+					<li><a href="https://caged.marcscheidegger.ch/" aria-current="page">Instrumentengrafiken</a></li>
+					<li><a href="https://marcscheidegger.ch/lernen.html">Lernen</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<div class="tool-head">
+		<span class="kicker">Übe-Tool · Testversion</span>
+		<h1>Lernlandkarte Gitarre</h1>
+	</div>
+	<main class="seite">
+		<p class="ziel">Was du alles lernen kannst. Die Karte ist kein fester Weg: Such dir aus, was dich interessiert oder was dein Stück braucht.</p>
+		<!-- Karte und Ziele kommen aus lernziele.js, gezeichnet von landkarte.js -->
+		<div class="karte-rahmen"><table class="landkarte" id="karte"></table></div>
+		<div class="filterzeile">
+			<input type="search" id="suche" aria-label="Lernziele suchen" placeholder="Suchen, z. B. Barré, Blues, hören" autocomplete="off" autocapitalize="off" spellcheck="false">
+			<button type="button" id="mitblatt" aria-pressed="false">Nur mit Arbeitsblatt</button>
+			<button type="button" id="alle">Alle zeigen</button>
+			<button type="button" id="drucken">Drucken / PDF</button>
+		</div>
+		<p class="treffer" id="treffer" aria-live="polite"></p>
+		<div id="liste"></div>
+	</main>
+	<p class="fuss"><a href="baukasten.html">Arbeitsblatt-Baukasten</a> · <a href="stufen.html">Gitarre nach Stufen</a> · <a href="kadenz.html">Kadenz-Blatt</a> · <a href="formen.html">Formen-Blatt</a> · <a href="lesen.html">Lese-Blatt</a> · <a href="blatt.html">Alle Arbeitsblätter</a></p>
+	<footer class="ms-foot">
+		<p>Lernlandkarte Gitarre von <a href="https://marcscheidegger.ch/">Marc Scheidegger</a> ·
+		<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" rel="license">CC BY-NC-SA 4.0</a></p>
+		<ul>
+			<li><a href="https://marcscheidegger.ch/impressum.html">Impressum</a></li>
+			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
+		</ul>
+	</footer>
+	<script src="lernziele.js?v=1"></script>
+	<script src="landkarte.js?v=1"></script>
+</body>
+
+</html>
