@@ -55,7 +55,28 @@ var BAUSTEIN = (function () {
         l.forEach(function (x, i) { if (!/x/i.test(x)) b[6 - i] = +x; }); return Object.keys(b).length ? b : null;
     }
     function tiefste(b) { return Math.max.apply(null, Object.keys(b).map(Number)); }   // tiefste gespielte Saite
-    // Griff zu einem Eintrag der Akkordliste. o.form: "" (so tief wie möglich) | E | A | D; o.zwei: Powerchord ohne Oktave
+    // Kleine Griffe auf den hohen Saiten. mini: Saiten g h e (Marcs Tabelle «Mini-Akkorde»); uke: Saiten d g h e mit den Griffen der Tabelle
+    // «Ukulele-Akkorde». Diese vier Saiten sind wie eine Ukulele gestimmt, nur eine Quarte tiefer: Der C-Griff der Ukulele klingt hier als G.
+    var KLEIN = { mini: { saiten: [3, 2, 1], fest: {} }, uke: { saiten: [4, 3, 2, 1], fest: {} } };
+    K.SAMMLUNG.mini.griffe.forEach(function (g) { if (g) KLEIN.mini.fest[K.hoehe(K.tonart(g[0])) + "|" + g[1]] = g[2]; });
+    K.SAMMLUNG.ukulele.griffe.forEach(function (g) { if (g) KLEIN.uke.fest[mod(K.hoehe(K.tonart(g[0])) - 5) + "|" + g[1]] = "xx" + g[2]; });
+    function kleinerGriff(a, satz) {   // steht der Akkord nicht in der Tabelle: tiefster Griff mit allen nötigen Tönen, höchstens vier Bünde breit
+        var k = KLEIN[satz], fest = k.fest[a.pc + "|" + a.art]; if (fest) return bundText(fest);
+        // Terz, Septime und Zusatztöne müssen dabei sein. Ab vier Tönen darf die Quinte fehlen, auf drei Saiten auch der Grundton (den spielt der Bass).
+        var toene = TOENE[a.art], viele = toene.length > 3, best = null, noetig = toene.filter(function (h) { return !viele || h !== 7 && (h || toene.length === 4 && k.saiten.length === 4); });
+        var suchen = function (i, b) {
+            if (i === k.saiten.length) {
+                var l = k.saiten.map(function (s) { return b[s]; }), g = l.filter(Boolean), max = Math.max.apply(null, g.concat(0)), min = Math.min.apply(null, g.concat(99));
+                var da = k.saiten.map(function (s) { return mod(MIDI[s] + b[s] - a.pc); });
+                if (g.length && max - min > 3 || !noetig.every(function (h) { return da.indexOf(h) >= 0; })) return;
+                var wert = max + (g.length ? (max - min) / 2 : 0) + g.length / 10 + (da.indexOf(0) < 0 ? 2 : 0) + (toene.indexOf(7) >= 0 && da.indexOf(7) < 0 ? 0.6 : 0); if (!best || wert < best.wert) best = { wert: wert, b: Object.assign({}, b) };
+                return;
+            }
+            for (var f = 0; f <= 8; f++) if (toene.indexOf(mod(MIDI[k.saiten[i]] + f - a.pc)) >= 0) { b[k.saiten[i]] = f; suchen(i + 1, b); }
+        };
+        suchen(0, {}); return best && best.b;
+    }
+    // Griff zu einem Eintrag der Akkordliste. o.form: "" (so tief wie möglich) | E | A | D; o.zwei: Powerchord ohne Oktave; o.satz: mini | uke (kleine Griffe)
     function griffFinden(eintrag, o) {
         o = o || {};
         var teile = eintrag.split("="), name = teile[0], a = akkordLesen(name), b = null, finger = {}, g;
@@ -66,6 +87,7 @@ var BAUSTEIN = (function () {
             return { name: name, b: b, finger: finger, a: a, eigen: true };
         }
         if (!a) return null;
+        if (o.satz) { b = kleinerGriff(a, o.satz); return b && { name: name.split("/")[0], b: b, finger: finger, a: a }; }   // ohne Basston und ohne Fingersatz (Marcs Tabellen haben dort keinen)
         var fest = !o.form && FEST[a.pc + "|" + a.art];
         if (fest) { b = bundText(fest[0]); fest[1].split("").forEach(function (f, i) { if (f !== "x") finger[6 - i] = f; }); }
         else {

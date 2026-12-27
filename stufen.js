@@ -25,7 +25,7 @@ var STUFEN = (function () {
     var F = typeof FORMEN !== "undefined" ? FORMEN : typeof require !== "undefined" ? require("./formen.js") : null;
 
     var LISTE = [
-        { nr: 1, name: "Einstieg", ziel: "Ich begleite einfache Songs mit offenen Akkorden und spiele erste Riffs.", fertig: true },
+        { nr: 1, name: "Einstieg", ziel: "Ich begleite einfache Songs mit offenen Akkorden und spiele erste Riffs und Solos.", fertig: true },
         { nr: 2, name: "Grundstufe", ziel: "Ich begleite Songs sauber und spiele erste Melodien, Riffs und Solos.", fertig: true }, { nr: 3, name: "Mittelstufe", ziel: "Ich spiele in einer Band mit und finde mich auf dem ganzen Griffbrett zurecht.", fertig: true }, { nr: 4, name: "Oberstufe" }, { nr: 5, name: "Vertiefung" }
     ];
 
@@ -277,14 +277,14 @@ var STUFEN = (function () {
             var pc = mod12(MIDI[p.s] + p.b), h = mod12(pc - key); p.h = h; p.z = x.zahlen[mod12(pc - w)];
             p.farbe = x.farbe ? x.farbe(p.z) : p.z === "1" ? "akk!" : h === 5 ? "gleit" : h === 11 ? "leit" : "penta"; return p;
         });
-        return tonBild(l.filter(function (p) { return !x.penta || (p.h !== 5 && p.h !== 11); }), x);
+        return tonBild(l.filter(function (p) { return (!x.penta || (p.h !== 5 && p.h !== 11)) && (!x.saiten || x.saiten.indexOf(p.s) >= 0); }), x);   // saiten: "321" = nur diese
     }
     function dominantFarbe(z) { return z === "1" ? "leit!" : z === "b7" ? "gleit" : z === "3" || z === "5" ? "leit" : "hellrot"; }   // wie 5⁷ auf dem Kadenz-Blatt
     function sichten(w) { return w.sicht === "beide" ? ["dur", "moll"] : [w.sicht]; }
     function formenBlatt(titel, w, penta) {   // Themen penta3 und leiter3: je Form ein Bild, bei «beide» Dur und Moll nebeneinander
         var p = TONPAAR[w.ton], l = [], arten = { dur: penta ? "Dur-Pentatonik" : "Ionisch (Dur)", moll: penta ? "Moll-Pentatonik" : "Äolisch (Moll)" };
         w.form.forEach(function (f) { sichten(w).forEach(function (s) {
-            l.push(skalaBild(f, p[1], { art: w.noten, text: w.text, penta: penta, wurzel: s === "dur" ? p[2] : p[3], zahlen: s === "dur" ? IONISCH : AEOLISCH, breite: penta ? 300 : 400,
+            l.push(skalaBild(f, p[1], { art: w.noten, text: w.text, penta: penta, saiten: w.saiten, wurzel: s === "dur" ? p[2] : p[3], zahlen: s === "dur" ? IONISCH : AEOLISCH, breite: penta ? 300 : 400,
                 oben: (s === "dur" ? p[2] + "-Dur, " + f : p[4] + ", " + MOLLFORM[f]) + "-Form" }));
         }); });
         var name = w.sicht === "beide" ? p[0] : w.sicht === "dur" ? p[2] + "-Dur" : p[4];
@@ -293,7 +293,7 @@ var STUFEN = (function () {
     function formKarten(w, wort) {
         var l = [];
         w.form.forEach(function (f) { sichten(w).forEach(function (s) { var p = TONPAAR[w.ton];
-            l.push({ aufgabe: wort + " auf und ab", frage: s === "dur" ? p[2] + "-Dur in der " + f + "-Form" : p[4] + " in der " + MOLLFORM[f] + "-Form", zeige: { form: [f], sicht: s } }); }); });
+            l.push({ aufgabe: wort, frage: s === "dur" ? p[2] + "-Dur in der " + f + "-Form" : p[4] + " in der " + MOLLFORM[f] + "-Form", zeige: { form: [f], sicht: s } }); }); });
         return l;
     }
     // Dreiklangsarpeggio: Dur und Moll aus der Form, übermässig und vermindert daraus mit verschobener Quinte
@@ -443,6 +443,13 @@ var STUFEN = (function () {
           karten: rhythmusKarten, mehr: "lesen.html" },
 
         // ---------- Stufe 2 ----------
+        { id: "penta1", stufe: 1, name: "Pentatonik auf 3 Saiten", kann: "Mit der Pentatonik auf den hohen Saiten (Diskantsaiten) erste Solos improvisieren", darstellung: true, start: "grifftab",
+          felder: [{ id: "ton", name: "Tonart", werte: ["G", "C", "D", "A", "F"].map(function (k) { return [k, TONPAAR[k][0]]; }) },
+                   Object.assign({}, FORMFELD, { werte: ["G", "E", "D", "C", "A"].map(function (f) { return [f, f + " / " + MOLLFORM[f]]; }), start: ["G", "E"] }),
+                   { id: "saiten", name: "Saiten", werte: [["321", "g, h und e"], ["21", "nur h und e"]] },
+                   { id: "sicht", name: "Grundton", werte: [["moll", "Moll"], ["dur", "Dur"], ["beide", "beide zum Vergleichen"]] }, TEXTFELD],
+          hinweis: "Der dunkle Ring ist der Grundton: Dort klingt ein Solo fertig. Fang mit zwei oder drei Tönen an und lass Pausen.",
+          quelle: function (w) { return formenBlatt("Pentatonik", w, true); }, karten: function (w) { return formKarten(w, "Erfinde ein kurzes Solo in der Pentatonik"); } },
         { id: "sept", stufe: 2, name: "Septakkorde", kann: "Die Septakkorde C7, A7, G7, E7, D7, H7 und die Mollseptakkorde Em7, Am7, Dm7, Hm7 spielen", darstellung: true,
           felder: [{ id: "wahl", name: "Akkorde", viele: true, werte: paare(["C7", "A7", "G7", "E7", "D7", "H7", "Em7", "Am7", "Dm7", "Hm7"]) },
                    { id: "text", name: "In den Punkten", werte: [["finger", "Finger"], ["ton", "Tonnamen"], ["akkord", "Akkordtöne"], ["aus", "nichts"]] }],
@@ -572,11 +579,11 @@ var STUFEN = (function () {
         { id: "penta3", stufe: 3, name: "Pentatonik in 5 Formen", kann: "Die Dur-Pentatonik in den CAGED-Formen und die Moll-Pentatonik in den Formen Am, Em, Dm, Cm, Gm spielen", darstellung: true,
           felder: [TONFELD, FORMFELD, SICHTFELD, TEXTFELD],
           hinweis: "Dieselben Töne, zwei Grundtöne: Die C-Form in Dur ist die Am-Form in Moll. Genauso A und Gm, G und Em, E und Dm, D und Cm.",
-          quelle: function (w) { return formenBlatt("Pentatonik", w, true); }, karten: function (w) { return formKarten(w, "Spiele die Pentatonik"); } },
+          quelle: function (w) { return formenBlatt("Pentatonik", w, true); }, karten: function (w) { return formKarten(w, "Spiele die Pentatonik auf und ab"); } },
         { id: "leiter3", stufe: 3, name: "Ionisch und Äolisch", kann: "Mit Ionisch (Dur) und Äolisch (Moll) in allen Formen spielen und den Zusammenhang von Dur und Moll erklären", darstellung: true,
           felder: [TONFELD, Object.assign({}, FORMFELD, { start: ["C", "E"] }), SICHTFELD, TEXTFELD],
           hinweis: "Hellblau = Pentatonik, dunkler Ring = Grundton, grün und rot = die zwei Töne, die zur ganzen Tonleiter dazukommen (4 und 7 der Dur-Tonart, in Moll b6 und 2).",
-          quelle: function (w) { return formenBlatt("Tonleiter", w, false); }, karten: function (w) { return formKarten(w, "Spiele die Tonleiter"); } },
+          quelle: function (w) { return formenBlatt("Tonleiter", w, false); }, karten: function (w) { return formKarten(w, "Spiele die Tonleiter auf und ab"); } },
         { id: "hals", stufe: 3, name: "Ganzes Griffbrett", kann: "Die Pentatonik in Moll und Dur über das Griffbrett spielen", darstellung: false, griff: true,
           felder: [TONFELD, { id: "skala", name: "Töne", werte: [["penta", "Pentatonik"], ["leiter", "ganze Tonleiter"]] }, SICHTFELD, TEXTFELD],
           quelle: function (w) { return kopf((w.skala === "penta" ? "Pentatonik" : "Tonleiter") + " auf dem ganzen Griffbrett", "", 1).replace("format: hoch", "format: quer") + "\n" + sichten(w).map(function (s) { return halsBild(w, s); }).join("\n"); },

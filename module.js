@@ -63,6 +63,9 @@ var BAU = (function () {
     var SCHLAGWORT = {
         akkorde: ["Akkorde", "Begleiten", "Offene Griffe", "Pop,Folk", "lagerfeuer grundakkorde"],
         power: ["Akkorde", "Begleiten,Riffs spielen", "Powerchords", "Rock", "punk metal"],
+        mini: ["Akkorde", "Begleiten", "Offene Griffe", "Pop,Rock,Folk", "miniakkorde minis drei saiten diskantsaiten anfänger kinder klein einfach"],
+        ukegriffe: ["Akkorde", "Begleiten", "Offene Griffe", "Pop,Folk", "ukulele uke vier saiten anfänger kinder klein einfach klasse"],
+        penta1: ["Skalen", "Improvisieren,Solo spielen,Riffs spielen", "Offene Griffe,Lagenspiel", "Rock,Blues", "diskantsaiten hohe saiten g h e erste improvisation riffjam solo anfänger e-form em-form", "Pentatonik auf 3 Saiten"],
         kadenz: ["Kadenzen", "Begleiten,Songs schreiben,Theorie verstehen", "Offene Griffe", "Pop,Folk", "stufen 145"],
         toene: ["Töne lesen", "Lesen", "Offene Griffe", "", "notenlesen melodie", "Stammtöne g, h und e"],
         schlag: ["Rhythmus", "Begleiten", "Schlagen", "Pop,Folk", "", "Schlagmustertabelle"],
@@ -132,6 +135,7 @@ var BAU = (function () {
     var UNTER = { id: "unter", name: "Unterteilung", werte: [["8", "Achtel"], ["16", "Sechzehntel"], ["8t", "Triolen"], ["4", "Viertel"]], erlaubt: function (w, x) { return !/8$/.test(w.takt) || x === "8" || x === "16"; } };
     var MTAKTE = { id: "takte", name: "Länge des Musters", werte: [["1", "1 Takt"], ["2", "2 Takte"], ["4", "4 Takte"]] };
     var GRIFFE = { id: "griffe", name: "Griffbilder der Akkorde", werte: JA };
+    var GRIFFE_SATZ = { id: "griffe", name: "Griffbilder der Akkorde", werte: [["nein", "nein"], ["ja", "ganze Griffe"], ["mini", "Mini (3 Saiten)"], ["uke", "Ukulele-Griffe (4 Saiten)"]] };
     var PUNKTE = { id: "text", name: "In den Punkten", werte: [["finger", "Finger"], ["akkord", "Akkordtöne"], ["ton", "Tonnamen"], ["aus", "nichts"]] };
     var HILFE = "Mit Leerschlag trennen: C G Am7 Dsus4 D/Fis (B = b, H = h). Eigener Griff: Name=x32010, tiefste Saite zuerst";
     var HILFE_TAKT = "Jeder Akkord gilt einen Takt. Mehrere im gleichen Takt: C G | Am F. Das Muster wiederholt sich, bis alle Akkorde vorbei sind.";
@@ -154,9 +158,11 @@ var BAU = (function () {
     // ---------- Die frei einstellbaren Module ----------
     var GRUND = [
         { id: "eigeneakkorde", name: "Akkorde", kann: "Beliebige Akkorde in jeder Tonart, auch mit eigenem Griff", darstellung: true, akkorde: true,
-          felder: [{ id: "liste", name: "Akkorde", eingabe: "akkorde", start: "C G Am F", hilfe: HILFE }, PUNKTE,
-                   { id: "form", name: "Lage", werte: [["", "so tief wie möglich"], ["E", "Barré E-Form"], ["A", "Barré A-Form"]] }],
-          quelle: function (w) { return "titel: Akkorde\n" + griffListe(w.liste, w, { form: w.form }); } },
+          felder: [{ id: "liste", name: "Akkorde", eingabe: "akkorde", start: "C G Am F", hilfe: HILFE }, Object.assign({}, PUNKTE, { erlaubt: function (w, x) { return !w.satz || x !== "finger"; } }),   // kleine Griffe: ohne Fingersatz
+                   { id: "satz", name: "Griffe", werte: [["", "ganze Griffe"], ["mini", "Mini (3 Saiten)"], ["uke", "Ukulele-Griffe (4 Saiten)"]] },
+                   { id: "form", name: "Lage", werte: [["", "so tief wie möglich"], ["E", "Barré E-Form"], ["A", "Barré A-Form"]], wenn: function (w) { return !w.satz; } },
+                   { id: "ukename", name: "Name auf der Ukulele dazu", werte: JA, wenn: function (w) { return w.satz === "uke"; } }],
+          quelle: function (w) { return "titel: " + (w.satz === "mini" ? "Mini-Akkorde" : w.satz === "uke" ? "Ukulele-Akkorde auf der Gitarre" : "Akkorde") + "\n" + griffListe(w.liste, w, { form: w.satz ? "" : w.form, satz: w.satz, ukename: w.satz === "uke" && w.ukename === "ja" }); } },
         { id: "power", name: "Powerchords", kann: "Powerchords auf jedem Grundton, mit 2 oder 3 Fingern", darstellung: true, akkorde: true,
           felder: [{ id: "liste", name: "Grundtöne", eingabe: "akkorde", start: "E5 F5 G5 A5 H5 C5 D5", hilfe: "Mit Leerschlag trennen: E5 A5 D5. Auch hier geht ein eigener Griff: G5=355xxx" },
                    { id: "finger", name: "Griff", werte: [["2", "2 Finger"], ["3", "3 Finger mit Oktave"]] },
@@ -173,7 +179,7 @@ var BAU = (function () {
           felder: [{ ausgang: SM, name: "Ausgangspunkt" }, TAKT, UNTER, MTAKTE, { id: "p", name: "Muster", eingabe: "schlag", start: "" },
                    { id: "zaehlen", name: "Unter den Noten", werte: [["zahl", "1 und 2 und"], ["silben", "ta te"], ["beide", "beides"], ["aus", "nichts"]] },
                    { id: "worte", name: "Text unter den Schlägen", eingabe: "zeile", start: "", hilfe: "Ein Wort je gespieltem Schlag, zum Beispiel D zmr D zmr. Ein - lässt einen Schlag leer." },
-                   { id: "liste", name: "Akkorde darüber (freiwillig)", eingabe: "akkorde", start: "", hilfe: HILFE_TAKT }, GRIFFE, WDH],
+                   { id: "liste", name: "Akkorde darüber (freiwillig)", eingabe: "akkorde", start: "", hilfe: HILFE_TAKT }, GRIFFE_SATZ, WDH],
           quelle: schlagQuelle, takte: folgeTakte },
         { id: "zupfbau", name: "Zupfmuster selber schreiben", kann: "Saiten im Raster antippen, die TAB entsteht für jeden Akkord", darstellung: true, ohneGriff: true, start: "nurtab",
           felder: [{ ausgang: ZM, name: "Ausgangspunkt" }, { id: "liste", name: "Akkorde", eingabe: "akkorde", start: "C Am F G", hilfe: HILFE_TAKT }, TAKT, UNTER, MTAKTE, { id: "p", name: "Muster", eingabe: "zupf", start: ZM[0][1].p },
@@ -181,7 +187,7 @@ var BAU = (function () {
                    { id: "ton", name: "Vorzeichen", liste: true, werte: [["auto", "nach dem ersten Akkord"]].concat(TONART), wenn: function (w) { return S.teileVon(w.noten).noten; } }, WDH],
           quelle: zupfQuelle, takte: folgeTakte },
         { id: "form", name: "Akkordfolge in Takten", kann: "Ablauf eines Songs oder Teils: Akkorde über Takten, Griffbilder dazu", darstellung: false, griff: true,
-          felder: [{ id: "liste", name: "Akkorde", eingabe: "akkorde", start: "C | G | Am | F", hilfe: "Taktstriche mit |. Zwei Akkorde im Takt: C G | Am. Ein leerer Takt übernimmt den Akkord davor." }, TAKT, WDH, Object.assign({}, GRIFFE, { start: "ja" }),
+          felder: [{ id: "liste", name: "Akkorde", eingabe: "akkorde", start: "C | G | Am | F", hilfe: "Taktstriche mit |. Zwei Akkorde im Takt: C G | Am. Ein leerer Takt übernimmt den Akkord davor." }, TAKT, WDH, Object.assign({}, GRIFFE_SATZ, { start: "ja" }),
                    { id: "penta", name: "Pentatonik zum ersten Akkord", werte: [["aus", "keine"], ["moll", "Moll"], ["dur", "Dur"]] }],
           quelle: formQuelle, takte: function (w) { return akkorde2(w.liste); } },
         { id: "lage", name: "Töne und Tonleitern in einer Lage", kann: "Jede Tonleiter und jede Lage, als Griffbild, Noten und TAB", darstellung: true,
@@ -252,6 +258,8 @@ var BAU = (function () {
     var alleAkk = "A7 | D7 | A7 | A7 | D7 | D7 | A7 | A7 | E7 | D7 | A7 | E7", je = { bilder: "beide", text: "ton" };
     var VORLAGEN = [
         ["akkorde", "eigeneakkorde", 1, "Offene Akkorde", { liste: "C A G E D Em Am Dm" }],
+        ["mini", "eigeneakkorde", 1, "Mini-Akkorde", { liste: "C G G7 D D7 A Am A7 E Em E7 F", satz: "mini", text: "aus" }],
+        ["ukegriffe", "eigeneakkorde", 1, "Ukulele-Akkorde auf der Gitarre", { liste: "C G G7 D D7 Dm A Am A7 E Em E7", satz: "uke", ukename: "ja", text: "aus" }],
         ["kadenz", "eigenekadenz", 1, "Kadenz 1–4–5", { liste: "1 4 5" }],
         ["sm_ab", "schlagbau", 1, "Schlagmuster, Abschläge", SM[1][1]],
         ["zupf", "zupfbau", 1, "Zupfmuster", Object.assign({ liste: "C Am G Em" }, ZM[0][1])],
@@ -281,6 +289,7 @@ var BAU = (function () {
     ["barre", "caged", "mollbarre", "drei", "arp3", "oktave"].forEach(function (id) { FELDER[id] = { ton: { liste: true, werte: paare(GRUNDTON) } }; });
     FELDER.mixo = { ton: { liste: true, werte: GRUNDTON.map(function (t) { return [t, t + "7"]; }) } };
     ["penta3", "leiter3", "hals"].forEach(function (id) { FELDER[id] = { ton: { liste: true, werte: Object.keys(S.TONPAAR).map(function (k) { return [k, S.TONPAAR[k][0]]; }) } }; });
+    FELDER.penta1 = { ton: { liste: true, werte: FELDER.penta3.ton.werte } };
     FELDER.penta = { ton: { liste: true, werte: Object.keys(S.PENTA_TON).map(function (k) { return [k, S.PENTA_TON[k][0]]; }) } };
     var VERSTECKT = { schlag: 1, schlag2: 1, stil: 1, linien: 1 };   // feste Tabellen und Schreiblinien (jetzt notizfeld): nur noch für ältere Links
 
@@ -288,12 +297,14 @@ var BAU = (function () {
     function griffListe(liste, w, o) {
         var fehlt = [], art = S.teileVon(w.noten), l = B.woerter(liste).map(function (n) {
             var g = B.griffFinden(n, o); if (!g) { fehlt.push(n); return null; }
+            // Ukulele-Griff: Auf der Ukulele klingt er eine Quarte höher
+            if (o && o.ukename && !g.eigen) g.name += " / Ukulele: " + B.transponieren(g.name, 5);
             return B.griffBild(g, art, w.text || "finger");
         }).filter(Boolean);
         return l.join("\n") + (fehlt.length ? "\ntext: Kein Griff gefunden für: " + fehlt.join(", ") + ". Eigener Griff: Name=x32010" : "");
     }
     function griffbilderDazu(w) {   // jeder vorkommende Akkord einmal
-        var l = B.woerter(w.liste); return w.griffe === "ja" && l.length ? "\nspalten: 4\n" + griffListe(l.filter(function (x, i) { return l.indexOf(x) === i; }).join(" "), { noten: "", text: "finger" }) : "";
+        var l = B.woerter(w.liste), satz = w.griffe === "mini" || w.griffe === "uke" ? w.griffe : ""; return (w.griffe === "ja" || satz) && l.length ? "\nspalten: 4\n" + griffListe(l.filter(function (x, i) { return l.indexOf(x) === i; }).join(" "), { noten: "", text: "finger" }, { satz: satz }) : "";
     }
     // Akkordfolge → Takte; ein leerer Takt übernimmt den Akkord davor
     function akkorde2(text) { var vor = []; return B.akkordTakte(text).map(function (l) { if (!l.length) return vor.slice(-1); vor = l; return l; }); }
