@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+	<meta charset="utf-8">
+	<title>Blatt aus der Übemappe – Marc Scheidegger</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<meta name="theme-color" content="#0b1220">
+	<link rel="icon" href="favicon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="marke.css?v=7">
+</head>
+
+<body>
+	<!-- Durchgang: nimmt ein Blatt von der Übemappe entgegen und öffnet es (blattdatei.js) -->
+	<main style="padding: 3rem 1.25rem; max-width: 40rem; margin: 0 auto">
+		<p id="meldung" aria-live="polite">Das Blatt wird geöffnet …</p>
+		<p><a href="baukasten.html">Zum Arbeitsblatt-Baukasten</a></p>
+	</main>
+	<script src="bilderspeicher.js?v=2"></script>
+	<script src="kadenz-vorlagen.js?v=1"></script>
+	<script src="kadenz.js?v=19"></script>
+	<script src="formen.js?v=11"></script>
+	<script src="lesen.js?v=3"></script>
+	<script src="stufen.js?v=5"></script>
+	<script src="bausteine.js?v=3"></script>
+	<script src="module.js?v=10"></script>
+	<script src="blattdatei.js?v=1"></script>
+	<script>BLATTDATEI.empfangen(function (t) { document.getElementById("meldung").textContent = t; });</script>
+</body>
+
+</html>

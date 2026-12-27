@@ -8,6 +8,10 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .knoepfe button, .knoepfe .knopf { font: inherit; font-size: .9rem; padding: 6px 12px; border: 1px solid #c5cddd;
            border-radius: 6px; background: #f4f6fb; color: #0b1220; cursor: pointer; text-decoration: none; }
 .knoepfe button:hover, .knoepfe .knopf:hover { background: #e7ebf4; }
+.knoepfe .in-mappe { background: #0b1220; border-color: #0b1220; color: #fff; }
+.knoepfe .in-mappe:hover { background: #2a3a5e; }
+.knoepfe .mappe-antwort { align-self: center; font-size: .9rem; max-width: 30rem; }
+.knoepfe .mappe-antwort:empty { display: none; }
 .knoepfe [hidden] { display: none; }
 .knoepfe[hidden] { display: none; }
 /* eingebettet im Eingabeblatt (vorschau=1): nur das Blatt */

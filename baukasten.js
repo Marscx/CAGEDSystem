@@ -4,11 +4,12 @@
 // Was es an Modulen gibt, steht in module.js. Diese Datei zeigt sie zum Aussuchen und stellt das Blatt zusammen.
 // blatt = { titel, urheber, ablauf, sicht, kasten, name, eine, schablone, module: [Modul] }; ein Modul hat zusätzlich farben (selber gefärbt) und nr (nur für die Anzeige).
 // Der ganze Stand steht in der Adresse hinter dem # und als Entwurf im Speicher dieses Browsers (localStorage), nie auf dem Server.
+// Blätter aus der Übemappe haben einen eigenen Entwurf, damit sie den bisherigen nicht überschreiben (Übergabe: blattdatei.js).
 
 (function () {
     "use strict";
     var $ = function (id) { return document.getElementById(id); };
-    var ENTWURF = "baukasten-entwurf", VORLAGEN = "baukasten-vorlagen", FAVORITEN = "baukasten-favoriten";
+    var ENTWURF = "baukasten-entwurf" + (BLATTDATEI.ausMappe() ? "-mappe" : ""), VORLAGEN = "baukasten-vorlagen", FAVORITEN = "baukasten-favoriten";
     var filter = {}, offen = null, verlauf = [], blatt, letzter = "", uhr = 0, lauf = 0;
 
     function speicher(k, wert) {   // Safari im privaten Modus kann hier Fehler werfen: dann einfach ohne
@@ -400,33 +401,28 @@
     $("zurueck").addEventListener("click", function () { if (!verlauf.length) return; var a = verlauf.pop(), rest = verlauf.slice(); blatt = lesen(a); letzter = a; offen = null; allesZeigen(); geaendert(); verlauf = rest; $("zurueck").disabled = !verlauf.length; });
 
     // ---------- Als Datei sichern und wieder öffnen: Adresse des Blatts und die Bilder dazu ----------
-    function bildIds(a) {   // Ausschnitte und Handschrift eines Blatts
-        var b = BAU.blattLesen(new URLSearchParams(a));
-        return b.module.reduce(function (l, m) { return l.concat(m.t.id === "ausschnitt" ? m.w.bild : [], m.hand || []); }, b.hand ? [b.hand] : []);
-    }
-    function gueltig(x) { return BILDER.gueltig(x) || BILDER.gueltigeStriche(x); }
+    // (Lesen und Schreiben der Datei: blattdatei.js)
+    var bildIds = BLATTDATEI.bildIds;
     function melden(x) { $("sichern-hinweis").textContent = x; }
     $("sichern").addEventListener("click", function () {
-        var ids = bildIds(letzter).filter(function (x, i, l) { return l.indexOf(x) === i; });
-        Promise.all(ids.map(BILDER.holen)).then(function (l) {
-            var da = l.filter(gueltig), url = URL.createObjectURL(new Blob([JSON.stringify({ art: "baukasten-blatt", fassung: 1, blatt: letzter, bilder: da })], { type: "application/json" }));
+        BLATTDATEI.packen(letzter).then(function (x) {
+            var url = URL.createObjectURL(new Blob([JSON.stringify(x.datei)], { type: "application/json" }));
             var a = document.createElement("a"); a.href = url; a.download = (blatt.titel || "Arbeitsblatt").replace(/[^A-Za-z0-9äöüÄÖÜ]+/g, "-").replace(/^-|-$/g, "") + ".json"; document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(function () { URL.revokeObjectURL(url); }, 10000); melden(da.length < ids.length ? "Gesichert, aber " + (ids.length - da.length) + " Ausschnitte oder Notizen fehlen auf diesem Gerät." : "Gesichert als " + a.download + ".");
+            setTimeout(function () { URL.revokeObjectURL(url); }, 10000); melden(x.fehlen ? "Gesichert, aber " + x.fehlen + " Ausschnitte oder Notizen fehlen auf diesem Gerät." : "Gesichert als " + a.download + ".");
         }).catch(function (e) { console.error(e); melden("Sichern hat nicht geklappt."); });
     });
     $("holen").addEventListener("click", function () { $("holen-datei").click(); });
     $("holen-datei").addEventListener("change", function () {
         var d = this.files[0]; this.value = ""; if (!d) return;
         d.text().then(function (t) {
-            var x = JSON.parse(t); if (!x || x.art !== "baukasten-blatt" || typeof x.blatt !== "string") throw new Error("Format");
-            return Promise.all((Array.isArray(x.bilder) ? x.bilder : []).filter(gueltig).map(function (b) { return BILDER.speichern(b.striche ? { id: b.id, striche: b.striche.map(function (s) { return { w: s.w, f: s.f, d: s.d, a: s.a, p: s.p }; }), zeit: +b.zeit || Date.now() } : { id: b.id, daten: b.daten, b: +b.b, zeit: +b.zeit || Date.now() }); })).then(function () {
-                verlauf.push(letzter); blatt = lesen(x.blatt); offen = null; geaendert(); allesZeigen(); melden("Geöffnet: " + (blatt.titel || "Arbeitsblatt") + ". Mit «Rückgängig» kommst du zum vorigen Blatt zurück.");
+            return BLATTDATEI.einlesen(JSON.parse(t)).then(function (a) {
+                verlauf.push(letzter); blatt = lesen(a); offen = null; geaendert(); allesZeigen(); melden("Geöffnet: " + (blatt.titel || "Arbeitsblatt") + ". Mit «Rückgängig» kommst du zum vorigen Blatt zurück.");
             });
         }).catch(function (e) { console.error(e); melden("Das ist keine Datei aus dem Baukasten, oder der Speicher ist voll."); });
     });
     // Ausschnitte und Handschrift, die weder auf diesem Blatt noch in einer Vorlage oder im Verlauf vorkommen
     function unbenutzt() {
-        var gebraucht = [letzter, speicher(ENTWURF)].concat(verlauf, vorlagen().map(function (v) { return v.a; })).reduce(function (l, a) { return l.concat(bildIds(a || "")); }, []);
+        var gebraucht = [letzter, speicher("baukasten-entwurf"), speicher("baukasten-entwurf-mappe")].concat(verlauf, vorlagen().map(function (v) { return v.a; })).reduce(function (l, a) { return l.concat(bildIds(a || "")); }, []);
         return BILDER.ids().then(function (l) { return l.filter(function (x) { return gebraucht.indexOf(x) < 0; }); }).catch(function () { return []; });
     }
     function aufraeumenZeigen() { unbenutzt().then(function (l) { $("aufraeumen").hidden = !l.length; $("aufraeumen").firstElementChild.textContent = "Unbenutztes löschen (" + l.length + ")"; }); }
@@ -438,6 +434,7 @@
     });
 
     // ---------- Aktionen ----------
+    BLATTDATEI.knopf(document.querySelector(".leiste"));   // «In die Mappe», nur wenn das Blatt aus der Übemappe kommt
     $("drucken").addEventListener("click", function () { var r = $("rahmen"); if (r) { r.contentWindow.focus(); r.contentWindow.print(); } });
     $("link").addEventListener("click", function () {
         var url = new URL("baukasten.html#" + letzter, location.href).href, k = this;

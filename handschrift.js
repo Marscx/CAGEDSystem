@@ -158,7 +158,7 @@ var HANDSCHRIFT = (function () {
             b.gefaerbt = jetzt.get("gefaerbt") || ""; b.schablone = /^[12]$/.test(jetzt.get("schablone") || "") ? jetzt.get("schablone") : "";
             var neu = BAU.blattSchreiben(b); history.replaceState(null, "", location.pathname + location.search + "#" + neu);
             try {
-                if (localStorage.getItem("baukasten-entwurf") === alt) localStorage.setItem("baukasten-entwurf", neu);
+                ["baukasten-entwurf", "baukasten-entwurf-mappe"].forEach(function (k) { if (localStorage.getItem(k) === alt) localStorage.setItem(k, neu); });
                 sessionStorage.setItem("baukasten-nachtrag", JSON.stringify([adresse.anfang, neu]));   // falls man mit «Zurück» in den Baukasten geht
             } catch (e) { }
         }

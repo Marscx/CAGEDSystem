@@ -672,7 +672,8 @@
     if (leiste && (name || kadenz || formen || lesenArt || stufe || bau) && !vorschau) {   // vorschau=1: eingebettet im Eingabeblatt, ohne Knöpfe
         leiste.hidden = false;
         if (kadenz || formen || lesenArt || stufe || bau) { var bea = document.getElementById("bearbeiten"); bea.href = bau ? "baukasten.html" + location.hash : (stufe ? "stufen.html" : lesenArt ? "lesen.html" : formen ? "formen.html" : "kadenz.html") + location.search; bea.hidden = false;
-            if (bau) bea.addEventListener("click", function () { bea.href = "baukasten.html" + location.hash; }); }
+            if (bau) bea.addEventListener("click", function () { bea.href = "baukasten.html" + location.hash; });
+            if (bau && typeof BLATTDATEI !== "undefined") BLATTDATEI.knopf(leiste); }
         var pdf = "blaetter/pdf/" + name + ".pdf";
         if (name) fetch(pdf, { method: "HEAD" }).then(function (r) {
             if (r.ok) document.getElementById("pdf").href = pdf, document.getElementById("pdf").hidden = false;
