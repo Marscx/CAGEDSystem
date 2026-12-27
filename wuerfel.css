@@ -1,0 +1,30 @@
+/* Lernwürfel (wuerfel.html). Knöpfe und Kopf kommen aus stufen.css, die Karte aus landkarte.css */
+.wuerfel-oben { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin: 16px 0; }
+.seite button.wuerfel { width: 132px; height: 132px; padding: 0; border: 0; border-radius: 26px; background: var(--ms-akzent); }
+.seite button.wuerfel:hover { background: var(--ms-akzent-2); }
+.seite button.wuerfel:disabled { background: #c5cddd; }
+.wuerfel svg { width: 96px; height: 96px; fill: #fff; }
+.wuerfel-oben p { margin: 0 0 8px; }
+.wuerfel-oben .gross { font-size: 1.3rem; }
+#wurf { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; margin-bottom: 16px; }
+.wurf-karte { padding: 20px; background: #fff; border-top: 6px solid var(--ms-akzent); border-radius: 0 0 8px 8px; }
+.wurf-karte p { margin: 0; line-height: 1.45; }
+.wurf-karte h2 { margin: 6px 0; font-size: 1.7rem; font-weight: 300; line-height: 1.15; overflow-wrap: anywhere; }
+.wurf-bereich, .wurf-text { color: #44506c; font-size: .92rem; }
+.wurf-karte .wurf-aufgabe { margin: 6px 0 10px; font-size: 2.2rem; font-weight: 600; line-height: 1.2; }
+.wurf-karte .knoepfe-wahl { margin-top: 16px; }
+.wurf-karte a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c5cddd; border-radius: 8px; color: #0b1220; font-size: .95rem; text-decoration: none; }
+.wurf-bild { position: relative; min-height: 80px; margin-top: 16px; overflow: hidden; }
+.wurf-bild iframe { width: 794px; height: 400px; border: 0; transform-origin: 0 0; }
+.fuellen { margin-bottom: 16px; padding: 0 16px; background: #fff; border-radius: 8px; }
+.fuellen[open] { padding-bottom: 16px; }
+.fuellen > summary { padding: 16px 0; font-size: 1.15rem; font-weight: 600; cursor: pointer; }
+.fuellen h3 { margin: 24px 0 8px; font-size: 1rem; }
+.fuellen > summary + h3 { margin-top: 0; }
+.fuellen .karte-rahmen { margin: 0; }
+.fuellen .landkarte .knopf[aria-pressed="true"] { background: #0b1220; }
+#feld { margin-top: 12px; padding: 12px; background: #f0f3f9; border-radius: 8px; }
+#feld h4 { margin: 0 0 8px; font-size: .95rem; }
+#eigen { display: flex; gap: 8px; max-width: 480px; }
+#eigen input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid #8a94ab; border-radius: 8px; font-size: 1rem; color: #0b1220; }
+@media (max-width: 760px) { .landkarte tr > :first-child { width: 34%; } .landkarte .wort { display: none; } .landkarte tbody th .knopf { font-size: .8rem; padding: 6px; overflow-wrap: anywhere; } .landkarte td .knopf { min-width: 0; padding: 4px 0; } }

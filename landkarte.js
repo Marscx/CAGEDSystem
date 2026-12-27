@@ -140,6 +140,7 @@
         if (a) { var l = el("a", "", /^https:/.test(a) ? "Übe-Timer" : "Arbeitsblatt"); l.href = a; l.setAttribute("aria-label", l.textContent + ": " + z.name); k.appendChild(l); }
         return li;
     }
+    var gezeigt = [];   // die Ziele in der Liste, für «Damit würfeln»
     function zeigen() {
         felder.forEach(function (f) {
             f.b.setAttribute("aria-pressed", (w.stufe || w.bereich) && f.stufe === w.stufe && f.bereich === w.bereich ? "true" : "false");
@@ -150,6 +151,7 @@
         karteFuellen();
         var l = L.finden(w).filter(function (z) { return !mappe || !w.stand || standVon(z) === w.stand; }), nachStufe = !!w.bereich, gruppen = nachStufe ? L.STUFEN : L.BEREICHE;   // eine Zeile der Karte: nach Stufen geordnet, sonst nach Bereichen
         var worin = [w.bereich && L.BEREICHE[w.bereich - 1].name, w.stufe && "Stufe " + w.stufe + ": " + L.STUFEN[w.stufe - 1].ziel].filter(Boolean).join(", ");
+        gezeigt = l; $("wuerfeln").disabled = !l.length;
         $("treffer").textContent = (l.length ? l.length + (l.length === 1 ? " Lernziel" : " Lernziele") : "Nichts gefunden") + (worin ? " – " + worin : "") + (l.length ? "" : ". Mit «Alle zeigen» siehst du wieder alles.");
         $("liste").replaceChildren.apply($("liste"), gruppen.reduce(function (aus, g) {
             var teil = l.filter(function (z) { return (nachStufe ? z.stufe : z.bereich) === g.nr; }); if (!teil.length) return aus;
@@ -167,6 +169,7 @@
     });
     $("mitblatt").addEventListener("click", function () { w.mitBlatt = !w.mitBlatt; gemeint = null; zeigen(); });
     $("alle").addEventListener("click", function () { w = { stufe: 0, bereich: 0, suche: "", mitBlatt: false, stand: "" }; gemeint = null; $("suche").value = ""; zeigen(); });
+    $("wuerfeln").addEventListener("click", function () { location.href = "wuerfel.html#ziele=" + gezeigt.map(function (z) { return z.id; }).join(","); });
     $("drucken").addEventListener("click", function () { window.print(); });
     window.addEventListener("storage", function (e) { if (e.key !== KEY) return; mappe = e.newValue ? Mappe.laden() : null; ungesichert = !!(mappe && speicher(UNGESICHERT)); if (!mappe) w.stand = ""; mappeZeigen(); zeigen(); });   // in einem zweiten Tab geändert
     karteBauen(); $("suche").value = w.suche; mappeZeigen(); zeigen();

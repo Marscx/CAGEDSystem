@@ -129,43 +129,76 @@
             }));
         });
     });
-    // Favoriten (Stern): bleiben in diesem Browser und stehen in der Liste zuoberst
-    var nurFavoriten = false;
+    // Favoriten (Stern): bleiben in diesem Browser und stehen zuoberst
     function favoriten() { try { var l = JSON.parse(speicher(FAVORITEN) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
-    function favoritenKnopf(n) { var b = $("favoriten").firstElementChild; b.textContent = "★ Favoriten" + (n ? " (" + n + ")" : ""); b.setAttribute("aria-pressed", nurFavoriten ? "true" : "false"); }
-    $("favoriten").firstElementChild.addEventListener("click", function () { nurFavoriten = !nurFavoriten; listeZeigen(); });
     function stern(t, fav) {
-        var b = knopf("", fav.indexOf(t.id) >= 0, function () {   // Liste nicht neu ordnen, sonst springt sie unter dem Finger weg
+        var b = knopf("", fav.indexOf(t.id) >= 0, function () {   // Auslage nicht neu ordnen, sonst springt sie unter dem Finger weg
             var l = favoriten(), i = l.indexOf(t.id); if (i < 0) l.push(t.id); else l.splice(i, 1);
-            speicher(FAVORITEN, JSON.stringify(l)); b.setAttribute("aria-pressed", i < 0 ? "true" : "false"); b.textContent = i < 0 ? "★" : "☆"; favoritenKnopf(l.length);
+            speicher(FAVORITEN, JSON.stringify(l)); b.setAttribute("aria-pressed", i < 0 ? "true" : "false"); b.textContent = i < 0 ? "★" : "☆";
         }, t.titel + " als Favorit");
         b.className = "stern"; b.textContent = fav.indexOf(t.id) >= 0 ? "★" : "☆"; return b;
     }
+    // Eine Zeile oder Kachel für ein Modul; name und bild nur in der Auslage
+    function eintrag(t, fav, name, bild) {
+        var li = document.createElement("li"), n = blatt.module.filter(function (m) { return m.t === t; }).length;
+        var b = knopf("", null, function () { dazu(t); });
+        b.innerHTML = (bild || "") + "<b></b><small></small><span class=\"plus\" aria-hidden=\"true\"></span>";
+        b.querySelector("b").textContent = name || t.titel;
+        b.querySelector("small").textContent = t.eigen ? t.kann : (t.basis !== t.id ? ["Vorlage"] : []).concat(t.tags.inhalt, t.tags.technik, t.tags.stil).join(" · ") + " · Niveau " + t.stufe;
+        b.querySelector(".plus").textContent = n ? n + " ✓" : "+"; if (n) b.className = "drauf";
+        b.setAttribute("aria-label", t.titel + " aufs Blatt legen" + (n ? ", schon " + n + "-mal drauf" : ""));
+        li.append(b, stern(t, fav)); return li;
+    }
+    // Auslage: die frei gestaltbaren Module, nach dem geordnet, was man damit tut. [Modul, kurzer Name]
+    var bild = function (x) { return "<svg viewBox=\"0 0 64 40\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\">" + x + "</svg>"; };
+    var linien = "<path d=\"M4 6H60M4 13H60M4 20H60M4 27H60M4 34H60\"/>";
+    var AUSLAGE = {
+        zeichnen: [
+            ["griffbau", "Griffbild", bild(linien + "<path stroke-width=\"4\" d=\"M5 5V35\"/><path d=\"M23 6V34M41 6V34M59 6V34\"/><g fill=\"#2f6fde\" stroke=\"none\"><circle cx=\"14\" cy=\"13\" r=\"5\"/><circle cx=\"32\" cy=\"20\" r=\"5\"/><circle cx=\"50\" cy=\"27\" r=\"5\"/></g>")],
+            ["schlagbau", "Schlagmuster", bild("<g stroke-width=\"3\"><path d=\"M10 6V32M4 26l6 7 6-7M26 6V32M20 26l6 7 6-7M54 6V32M48 26l6 7 6-7\"/><path stroke=\"#d9483b\" d=\"M40 34V8M34 14l6-7 6 7\"/></g>")],
+            ["zupfbau", "Zupfmuster", bild(linien + "<g fill=\"#2f6fde\" stroke=\"none\"><circle cx=\"10\" cy=\"34\" r=\"4\"/><circle cx=\"24\" cy=\"20\" r=\"4\"/><circle cx=\"38\" cy=\"13\" r=\"4\"/><circle cx=\"52\" cy=\"6\" r=\"4\"/></g>")],
+            ["riff", "TAB und Noten", bild(linien + "<g fill=\"currentColor\" stroke=\"#fff\" stroke-width=\"5\" paint-order=\"stroke\" font-family=\"Arial\" font-weight=\"700\" font-size=\"13\"><text x=\"8\" y=\"32\">0</text><text x=\"24\" y=\"32\">3</text><text x=\"40\" y=\"25\">5</text></g>")]],
+        tippen: [["eigeneakkorde", "Akkorde"], ["eigenekadenz", "Kadenz"], ["power", "Powerchords"], ["lage", "Tonleiter"], ["form", "Akkordfolge"], ["rhythmusbau", "Rhythmus"]],
+        einfuegen: [["text", "Text"], ["notizfeld", "Platz für Notizen"], ["ausschnitt", "PDF oder Bild"], ["griffleer", "Leere Griffbilder"], ["leer", "Leere Noten, TAB"], ["linien", "Schreiblinien"], ["verweis", "Riff-Verweis"], ["seite", "Neue Seite"]]
+    };
+    // Fertige Kapitel: Lernziele mit Arbeitsblatt, nach Stufen. Antippen legt alle Module des Kapitels aufs Blatt.
+    function kapitelDazu(z) {
+        var i = zielIndex(), neu = z.blatt.split(" | ").map(function (x) { var m = BAU.lesen("thema=" + x); m.farben = []; return m; });
+        if (!blatt.module.length && !blatt.titel) blatt.titel = z.name;
+        blatt.module.splice.apply(blatt.module, [i, 0].concat(neu)); offen = neu.length === 1 ? neu[0] : null; geaendert(); blattZeigen(); bereich(false);
+    }
+    LERNZIELE.STUFEN.forEach(function (s) {
+        var l = LERNZIELE.finden({ stufe: s.nr, mitBlatt: true }).filter(function (z) { return !/^https:/.test(z.blatt); }); if (!l.length) return;
+        var d = document.createElement("details"), k = document.createElement("summary"), ul = document.createElement("ul"), nr = 0;
+        d.className = "klapp"; k.textContent = "Stufe " + s.nr + ", " + s.name + " (" + l.length + ")"; ul.className = "kapitel"; d.append(k, ul); $("kapitel").appendChild(d);
+        l.sort(function (a, b) { return a.bereich - b.bereich; }).forEach(function (z) {
+            if (z.bereich !== nr) { nr = z.bereich; var h = document.createElement("li"); h.className = "titel"; h.textContent = LERNZIELE.BEREICHE[nr - 1].name; ul.appendChild(h); }
+            var li = document.createElement("li"), e;
+            if (/^blatt\.html/.test(z.blatt)) { e = document.createElement("a"); e.href = z.blatt; e.target = "_blank"; e.rel = "noopener"; e.textContent = z.name + " ↗"; }   // eigenes fertiges Blatt, nicht aus Modulen
+            else e = knopf(z.name, null, function () { kapitelDazu(z); });
+            li.appendChild(e); ul.appendChild(li);
+        });
+    });
     function listeZeigen() {
-        var fav = favoriten(), l = BAU.finden($("suche").value, filter), istFav = function (t) { return fav.indexOf(t.id) >= 0; };
-        fav = fav.filter(function (id) { return BAU.ALLE.some(function (t) { return t.id === id; }); }); favoritenKnopf(fav.length);
-        l = l.filter(istFav).concat(nurFavoriten ? [] : l.filter(function (t) { return !istFav(t); }));
-        var n = Object.keys(filter).reduce(function (s, k) { return s + filter[k].length; }, 0);
+        var fav = favoriten().filter(function (id) { return BAU.ALLE.some(function (t) { return t.id === id; }); }), modul = function (id) { return BAU.ALLE.filter(function (t) { return t.id === id; })[0]; };
+        var n = Object.keys(filter).reduce(function (s, k) { return s + filter[k].length; }, 0), gesucht = !!$("suche").value.trim();
         $("filterzahl").textContent = n ? "(" + n + ")" : "";
         var zt = blatt.module[teilVon(zielIndex() - 1)]; $("ziel").hidden = !zt || zt.w.art === "ende"; if (!$("ziel").hidden) $("ziel").textContent = "Kommt in den Teil: " + teilName(zt);
-        $("treffer").textContent = l.length ? l.length === 1 ? "1 Modul" : l.length + " Module" : nurFavoriten && !fav.length ? "Noch keine Favoriten. Tippe bei einem Modul auf den Stern." : "Nichts gefunden. Versuche es mit einem kürzeren Wort oder weniger Filtern.";
-        $("liste").replaceChildren.apply($("liste"), l.map(function (t) {
-            var li = document.createElement("li"), n = blatt.module.filter(function (m) { return m.t === t; }).length;
-            var b = knopf("", null, function () { dazu(t); });
-            b.innerHTML = "<b></b><small></small><span class=\"plus\" aria-hidden=\"true\"></span>";
-            b.querySelector("b").textContent = t.titel;
-            b.querySelector("small").textContent = t.eigen ? t.kann : (t.basis !== t.id ? ["Vorlage"] : []).concat(t.tags.inhalt, t.tags.technik, t.tags.stil).join(" · ") + " · Niveau " + t.stufe;
-            b.querySelector(".plus").textContent = n ? n + " ✓" : "+"; if (n) b.className = "drauf";
-            b.setAttribute("aria-label", t.titel + " aufs Blatt legen" + (n ? ", schon " + n + "-mal drauf" : ""));
-            li.append(b, stern(t, fav)); return li;
-        }));
+        // Ohne Suche die Auslage, beim Suchen nur die Treffer
+        $("auslage").hidden = gesucht; $("filterbox").hidden = gesucht && !n;
+        $("favoriten").hidden = !fav.length; $("favoriten").querySelector("ul").replaceChildren.apply($("favoriten").querySelector("ul"), fav.map(function (id) { return eintrag(modul(id), fav); }));
+        Object.keys(AUSLAGE).forEach(function (k) { $(k).replaceChildren.apply($(k), AUSLAGE[k].map(function (x) { return eintrag(modul(x[0]), fav, x[1], x[2]); })); });
+        var l = !gesucht && !n ? [] : BAU.finden($("suche").value, filter), istFav = function (t) { return fav.indexOf(t.id) >= 0; };
+        l = l.filter(istFav).concat(l.filter(function (t) { return !istFav(t); }));
+        $("treffer").textContent = !gesucht && !n ? "" : l.length ? l.length === 1 ? "1 Modul" : l.length + " Module" : "Nichts gefunden. Versuche es mit einem kürzeren Wort oder weniger Filtern.";
+        $("liste").replaceChildren.apply($("liste"), l.map(function (t) { return eintrag(t, fav); }));
     }
     function teilDazu(art) {   // Formteil nach dem offenen Teil, sonst am Schluss
         var m = BAU.lesen("thema=teil&art=" + art), i = zielIndex(); m.farben = []; blatt.module.splice(i, 0, m); offen = m; geaendert(); oeffnen(i);
     }
     BAU.TEILE.forEach(function (x) { $("teilwahl").appendChild(knopf(x[1], null, function () { teilDazu(x[0]); })); });
     [["notizfeld", "Platz für Notizen"], ["text", "Text mit der Tastatur"]].forEach(function (x) {
-        $("schreibwahl").appendChild(knopf(x[1], null, function () {
+        $("schreibwahl").appendChild(knopf("+ " + x[1], null, function () {
             var m = BAU.lesen("thema=" + x[0]), i = offen && !istTeil(offen) ? blatt.module.indexOf(offen) + 1 : zielIndex(); m.farben = []; blatt.module.splice(i, 0, m); offen = m; geaendert(); oeffnen(i);
         }));
     });
@@ -201,7 +234,7 @@
     function blattZeigen() {
         if ($("titel") !== document.activeElement) $("titel").value = blatt.titel;
         ["urheber", "ablauf"].forEach(function (k) { if ($(k) !== document.activeElement) $(k).value = blatt[k]; });
-        $("stueck").hidden = !blatt.module.some(istTeil) && !blatt.ablauf;
+        $("stueck").hidden = !blatt.module.some(istTeil) && !blatt.ablauf; if (!$("stueck").hidden && !blattZeigen.formteile) { blattZeigen.formteile = true; $("formteile").open = true; }   // bei einem Stück einmal von selber offen
         [["sichtwahl", "sicht"], ["kastenwahl", "kasten"]].forEach(function (x) { [].forEach.call($(x[0]).querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b.dataset.s === blatt[x[1]] ? "true" : "false"); }); });
         $("name").setAttribute("aria-pressed", blatt.name ? "true" : "false"); $("eine").setAttribute("aria-pressed", blatt.eine ? "true" : "false");
         $("schablone-hinweis").hidden = !blatt.schablone || !blatt.module.some(function (m) { return m.t.basis === "griffbau"; });
@@ -255,8 +288,39 @@
         if (m === offen && m.t.id !== "seite") li.appendChild(felderZeigen(m));
         return li;
     }
+    // Die Einstellungen eines Moduls in aufklappbaren Gruppen. Was hier nicht steht, gehört zum Inhalt.
+    // Welche Gruppen offen sind, gilt für alle Module und bleibt in diesem Browser.
+    var GRUPPEN = [["inhalt", "Inhalt"], ["takt", "Takt und Länge"], ["griff", "Griff und Saiten"], ["akkorde", "Akkorde dazu"], ["anzeige", "Anzeige und Beschriftung"], ["platz", "Grösse und Platz"], ["titel", "Überschrift"]];
+    var FELDGRUPPE = { takt: "takt", unter: "takt", takte: "takt", schlaege: "takt", zeilen: "takt", wdh: "takt", form: "griff", satz: "griff", finger: "griff", mollcg: "griff", saiten: "griff", umfang: "griff", gruppe: "griff",
+        text: "anzeige", zeige: "anzeige", sicht: "anzeige", zaehlen: "anzeige", worte: "anzeige", fingersatz: "anzeige", griffe: "anzeige", penta: "anzeige", folge: "anzeige", ukename: "anzeige", bilder: "anzeige", zeigen: "anzeige" };
+    var GRUPPEN_OFFEN = "baukasten-gruppen", gruppenOffen = (function () { try { var l = JSON.parse(speicher(GRUPPEN_OFFEN)); return Array.isArray(l) ? l : ["inhalt"]; } catch (e) { return ["inhalt"]; } })();
+    function gruppeVon(t, f) {
+        if (t.basis === "griffbau" && f.id !== "t") return "anzeige";
+        if (f.name === "Vorzeichen") return "takt";
+        if (t.basis === "schlagbau" && (f.id === "liste" || f.id === "griffe")) return "akkorde";
+        if (t.felder.length <= 3 || f.eingabe && f.id !== "worte") return "inhalt";   // wenige Einstellungen: alle auf einen Blick
+        return FELDGRUPPE[f.id] || "inhalt";
+    }
+    function gruppieren(box) {   // Felder mit data-g in ihre Gruppe legen; daneben steht, was gerade gewählt ist
+        var teile = GRUPPEN.map(function (g) {
+            var l = [].filter.call(box.children, function (e) { return e.dataset.g === g[0]; }); if (!l.length) return null;
+            var d = document.createElement("details"), k = document.createElement("summary"), w = document.createElement("small");
+            d.className = "klapp"; d.open = gruppenOffen.indexOf(g[0]) >= 0; k.append(g[1], w); d.append(k); d.append.apply(d, l);
+            d.addEventListener("toggle", function () { var i = gruppenOffen.indexOf(g[0]); if (d.open === (i >= 0)) return; if (d.open) gruppenOffen.push(g[0]); else gruppenOffen.splice(i, 1); speicher(GRUPPEN_OFFEN, JSON.stringify(gruppenOffen)); });
+            return { d: d, w: w, name: g[0] };
+        }).filter(Boolean);
+        box.prepend.apply(box, teile.map(function (x) { return x.d; }));
+        var gewaehlt = function () {
+            teile.forEach(function (x) {
+                if (x.name === "inhalt") return;
+                x.w.textContent = [].map.call(x.d.querySelectorAll("button[aria-pressed=true], select, input"), function (e) { return e.tagName === "SELECT" ? e.value && e.selectedOptions[0] ? e.selectedOptions[0].text : "" : e.tagName === "INPUT" ? e.value.trim() : e.textContent; }).filter(function (y) { return y && !/^(Automatisch|ja$|nein$)/i.test(y); }).join(", ");
+            });
+        };
+        gewaehlt(); ["click", "input", "change"].forEach(function (a) { box.addEventListener(a, function () { setTimeout(gewaehlt); }); });
+    }
     function felderZeigen(m) {
         var box = document.createElement("div"), t = m.t; box.className = "module-felder";
+        var ordnen = function (g) { [].forEach.call(box.children, function (e) { if (!e.dataset.g) e.dataset.g = g; }); };   // alles, was seit dem letzten Mal dazukam
         var neu = function (stand) { if (!stand) m.farben = []; geaendert(); if (istTeil(m)) wortSetzen(box.parentNode.querySelector(".wort"), m); };   // andere Bilder: eigene Farben passen nicht mehr
         function gruppe(name, werte, an, tun) {
             var f = document.createElement("fieldset"), l = document.createElement("legend"), r = document.createElement("div");
@@ -269,14 +333,15 @@
             var teile = STUFEN.teileVon(m.w.noten); teile[x] = !teile[x];
             var art = STUFEN.artVon(teile.griff, teile.noten, teile.tab); if (art !== undefined && !(t.ohneGriff && !teile.noten && !teile.tab)) { var g = STUFEN.teileVon(m.w.noten).griff === teile.griff; m.w.noten = art; neu(g); frisch(); }   // etwas muss sichtbar bleiben
         });
+        ordnen("anzeige");
         // Module mit Feldern, die voneinander abhängen: nach einer Wahl alle Felder neu zeigen (gleicher Knopf bleibt angewählt)
         var frisch = function () {
             var li = box.parentNode, f = [].slice.call(li.querySelectorAll("button,select,input")), i = f.indexOf(document.activeElement);
             box.replaceWith(felderZeigen(m)); if (i >= 0) { var g = li.querySelectorAll("button,select,input")[i]; if (g) g.focus({ preventScroll: true }); }
         };
         var setze = function (f, wert) { var alt = { takt: m.w.takt, unter: m.w.unter, takte: m.w.takte }; m.w[f.id] = wert; BAU.geaendert(m, f.id, alt); };
-        t.felder.forEach(function (f) {
-            if (f.wenn && !f.wenn(m.w)) return;
+        t.felder.forEach(function (f) { if (!f.wenn || f.wenn(m.w)) { feldBauen(f); ordnen(gruppeVon(t, f)); } });
+        function feldBauen(f) {
             if (f.ausgang) {   // fertiges Muster einsetzen, danach frei änderbar
                 var fa = document.createElement("fieldset"), aa = document.createElement("label"), sa = document.createElement("select"); aa.className = "feld"; aa.textContent = f.name; sa.id = aa.htmlFor = "ausgang";
                 sa.add(new Option("Muster einsetzen …", "")); f.ausgang.forEach(function (x, i) { sa.add(new Option(x[0], i)); });
@@ -344,7 +409,7 @@
                 }
                 neu(); frisch(); if (m.eingabe) m.eingabe.zeichnen();
             });
-        });
+        }
         if (istTeil(m)) return box;
         if (BAU.hatGriff(m)) {   // gilt für alle Griffbilder des Moduls
             if (!/^griff(bau|leer)$/.test(t.basis)) {
@@ -354,7 +419,9 @@
             gruppe("Griffbilder pro Zeile", [["", "Automatisch"]].concat("12345678".split("").map(function (x) { return [x, x]; })), function (x) { return m.pz === x; }, function (x) { m.pz = x; neu(true); });
         }
         if (t.id !== "verweis" && !t.ohneGroesse) gruppe("Grösse", [["sk", "Sehr klein"], ["k", "Klein"], ["m", "Mittel"], ["g", "Gross"], ["sg", "Sehr gross"]], function (x) { return m.gr === x; }, function (x) { m.gr = x; neu(true); });
+        ordnen("platz");
         gruppe("Breite", [[false, "Ganz"], [true, "Halb"]], function (x) { return m.halb === x; }, function (x) { m.halb = x; neu(true); });
+        ordnen("platz");
         var u = document.createElement("fieldset"), ul = document.createElement("label"), ue = document.createElement("input");
         ul.className = "feld"; ul.textContent = "Überschrift"; ul.htmlFor = ue.id = "modul-titel"; ue.type = "text"; ue.value = m.h === "-" ? "" : m.h; ue.placeholder = t.ohneTitel || m.h === "-" ? "keine" : "automatisch";
         var vorher = ue.value;
@@ -362,6 +429,7 @@
         ue.addEventListener("change", function () { umbenennen(vorher, ue.value); vorher = ue.value; geaendert(); }); u.append(ul, ue); box.appendChild(u);
         if (blatt.module.some(istTeil) && t.id !== "verweis") { var uh = document.createElement("p"); uh.className = "hinweis"; uh.textContent = "Mit einem Namen wie Riff 1 kannst du in anderen Teilen darauf verweisen."; u.appendChild(uh); }
         if (!t.ohneTitel) { var w = document.createElement("div"); w.className = "knoepfe-wahl oben-abstand"; w.appendChild(knopf("Ohne Überschrift", m.h === "-", function () { m.h = m.h === "-" ? "" : "-"; blattZeigen(); geaendert(); })); u.appendChild(w); }
+        ordnen("titel");
         if (t.neu) { var z = document.createElement("div"); z.className = "knoepfe-wahl oben-abstand"; z.appendChild(knopf("Neue Rhythmen", null, function () { m.w.z = Math.floor(Math.random() * 9999) + 1; geaendert(); })); box.appendChild(z); }
         if (t.rechner || t.ireal || t.akkordfeld && t.basis !== "power") {
             var i = document.createElement("a"); i.textContent = "In iReal Pro öffnen"; i.href = "#";
@@ -374,6 +442,7 @@
         };
         if (t.basis === "zupfbau") frei("Als freie TAB weiterbearbeiten", BAU.alsTab);
         else if (t.basis !== "griffbau" && t.basis !== "griffleer" && t.basis !== "schlagbau" && t.basis !== "form" && (t.griff || t.darstellung && !t.ohneGriff)) frei("Griffbilder frei bearbeiten", BAU.alsGriffbild);
+        ordnen("frei"); gruppieren(box);
         return box;
     }
     $("titel").addEventListener("input", function () { blatt.titel = this.value; geaendert(true); });

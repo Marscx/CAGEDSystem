@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+	<meta charset="utf-8">
+	<title>Lernwürfel – Marc Scheidegger</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="Würfeln statt immer das Gleiche üben: ein Würfel, den du mit Lernzielen der Lernlandkarte Gitarre füllst">
+	<meta name="theme-color" content="#0b1220">
+	<link rel="icon" href="favicon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="marke.css?v=8">
+	<link rel="stylesheet" href="stufen.css?v=1">
+	<link rel="stylesheet" href="landkarte.css?v=2">
+	<link rel="stylesheet" href="wuerfel.css?v=1">
+</head>
+
+<body>
+	<!-- Gemeinsame Kopfleiste aller Übe-Tools (Aussehen in marke.css) -->
+	<header class="ms-bar">
+		<div class="ms-bar-inner">
+			<a class="ms-brand" href="https://marcscheidegger.ch/" aria-label="Marc Scheidegger – Startseite"><b class="ms-knopf" aria-hidden="true"></b><span>Marc</span> <span>Scheidegger</span></a>
+			<nav aria-label="Übe-Tools">
+				<ul class="ms-nav">
+					<li><a href="landkarte.html">Lehrplan</a></li>
+					<li><a href="baukasten.html">Arbeitsblätter</a></li>
+					<li><a href="https://uebetimer.marcscheidegger.ch/">Übe-Timer</a></li>
+					<li><a href="wuerfel.html" aria-current="page">Würfel</a></li>
+					<li><a href="https://marcscheidegger.ch/mappe.html">Übemappe</a></li>
+					<li><a href="https://marcscheidegger.ch/anleitung.html">Anleitung</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<div class="tool-head">
+		<span class="kicker">Übe-Tool</span>
+		<h1>Lernwürfel</h1>
+	</div>
+	<main class="seite">
+		<!-- Würfel und Wurf; alles Weitere macht wuerfel.js -->
+		<div class="wuerfel-oben">
+			<button type="button" id="wuerfel" class="wuerfel" aria-label="Würfeln"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="24" cy="24" r="10"/><circle cx="76" cy="24" r="10"/><circle cx="50" cy="50" r="10"/><circle cx="24" cy="76" r="10"/><circle cx="76" cy="76" r="10"/></svg></button>
+			<div>
+				<p class="gross" id="zahl" role="status"></p>
+				<p id="leer">Fülle ihn unten mit Zielen aus der Lernlandkarte.</p>
+				<p class="hinweis">So viele auf einmal</p>
+				<div class="knoepfe-wahl" id="anzahl" role="group" aria-label="So viele auf einmal"></div>
+			</div>
+		</div>
+		<div id="wurf" aria-live="polite"></div>
+
+		<details class="fuellen" id="fuellen">
+			<summary>Würfel füllen</summary>
+			<h3>Aus der Übemappe</h3>
+			<div class="knoepfe-wahl" id="aus-mappe"></div>
+			<p class="hinweis" id="mappe-meldung" role="status"></p>
+			<input type="file" id="datei" accept=".json,application/json" hidden>
+			<h3>Aus der Lernlandkarte</h3>
+			<div class="karte-rahmen"><table class="landkarte" id="karte"></table></div>
+			<div id="feld" hidden><h4 id="feld-titel"></h4><div class="knoepfe-wahl" id="feld-ziele"></div></div>
+			<h3>Eigenes</h3>
+			<form id="eigen"><input type="text" id="eigen-text" maxlength="80" aria-label="Eigene Aufgabe" placeholder="z. B. ein Stück oder ein Riff" autocomplete="off"><button type="submit">Dazu</button></form>
+		</details>
+		<details class="fuellen" open>
+			<summary>Im Würfel</summary>
+			<div class="knoepfe-wahl" id="inhalt"></div>
+			<div class="knoepfe-wahl" style="margin-top:12px"><button type="button" id="leeren">Alles herausnehmen</button></div>
+		</details>
+</main>
+	<p class="fuss"><a href="landkarte.html">Lernlandkarte</a> · <a href="baukasten.html">Arbeitsblatt-Baukasten</a> · <a href="https://marcscheidegger.ch/lernen.html#tool-history">Tool-History</a></p>
+	<footer class="ms-foot">
+		<p>Lernwürfel von <a href="https://marcscheidegger.ch/">Marc Scheidegger</a> ·
+		<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" rel="license">CC BY-NC-SA 4.0</a></p>
+		<ul>
+			<li><a href="https://marcscheidegger.ch/impressum.html">Impressum</a></li>
+			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
+		</ul>
+	</footer>
+	<script src="mappe.js?v=2"></script>
+	<script src="lernziele.js?v=3"></script>
+	<script src="kadenz-vorlagen.js?v=1"></script>
+	<script src="kadenz.js?v=19"></script>
+	<script src="formen.js?v=11"></script>
+	<script src="lesen.js?v=3"></script>
+	<script src="stufen.js?v=5"></script>
+	<script src="bausteine.js?v=3"></script>
+	<script src="module.js?v=10"></script>
+	<script src="wuerfel.js?v=1"></script>
+</body>
+
+</html>
