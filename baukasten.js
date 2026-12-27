@@ -434,7 +434,7 @@
     });
 
     // ---------- Aktionen ----------
-    BLATTDATEI.knopf(document.querySelector(".leiste"));   // «In die Mappe», nur wenn das Blatt aus der Übemappe kommt
+    BLATTDATEI.knopf(document.querySelector(".leiste"));   // «In die Mappe»
     $("drucken").addEventListener("click", function () { var r = $("rahmen"); if (r) { r.contentWindow.focus(); r.contentWindow.print(); } });
     $("link").addEventListener("click", function () {
         var url = new URL("baukasten.html#" + letzter, location.href).href, k = this;

@@ -54,7 +54,7 @@ Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten
 - Schreiben im Baukasten: Modul `notizfeld` (leerer Abschnitt, Linien, Karo, Punkte) und Modul `text` (Tastatur: `# ` Zwischentitel, `- ` Liste, `**fett**`, Schrift «fest» für Akkorde über dem Songtext).
 - `handschrift.js`: Stift, Marker und Radierer auf dem Blatt (`blatt.html`, Knopf «Schreiben», nur Baukasten). Die Striche hängen am Modul und liegen wie die Ausschnitte im Speicher des Geräts; im Link steht nur `hand=…`.
 - `bilderspeicher.js`: Die Ausschnitte liegen nur im Browser des Geräts (IndexedDB), nie im Link und nie auf dem Server. «Als Datei sichern» schreibt Blatt und Ausschnitte in eine JSON-Datei.
-- `blattdatei.js`: Blatt und Bilder als Datei packen und einlesen, dazu die Übergabe an die Übemappe (Knopf «In die Mappe»). `uebergabe.html` ist der Durchgang von dort. Die Seiten reden direkt im Browser miteinander, nichts geht über den Server.
+- `blattdatei.js`: Blatt und Bilder als Datei packen und einlesen, dazu die Übergabe an die Übemappe (Knopf «In die Mappe»; ohne verbundene Mappe öffnet er die Seite Übemappe, wo man sie auswählt). `uebergabe.html` ist der Durchgang von dort. Die Seiten reden direkt im Browser miteinander, nichts geht über den Server.
 - `thema=verweis`: «Riff 2 16x» verweist auf Module mit eigener Überschrift. In auswendigen Teilen bleiben diese Namen stehen.
 - Das Blatt zeichnet `blatt.js`. Der ganze Inhalt steht im Link hinter dem `#` (`blatt.html#bau=1&titel=…&m=…`) und gelangt so nicht auf den Server. `eine=1` verkleinert auf eine Seite.
 - Vorlagen und der letzte Entwurf liegen nur im Browser des Geräts (localStorage). Zum Weitergeben den Link kopieren.
