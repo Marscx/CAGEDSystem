@@ -137,6 +137,10 @@ Dieses Werk ist lizenziert unter einer Creative Commons Namensnennung - Nicht-ko
 - `abzeichen-icons.js`: die Zeichen, im Moment Platzhalter, einzeln austauschbar. Farben und Formen: `FORM` in `abzeichen.js`.
 - `abzeichen.js` und `abzeichen-icons.js` liegen gleich im Projekt Bibliothek (`oeffentlich/`). Hier ändern, dann kopieren und dort `?v=N` erhöhen. Neue Lernziele stören alte Links nicht; `Abzeichen.kurz()` muss für alle Kennungen verschieden bleiben.
 
+### Kartenset (Entwurf)
+`kartenset.html`: 41 Karten (63 × 88 mm), eine pro Bereich und Stufe, dazu vier Sammelkarten. Vorne Abzeichen und Stickerfeld, hinten die Lernziele als «Superkräfte». Fünf A4-Blätter, doppelseitig, an der langen Seite wenden.
+Dazu Sticker in reinem Schwarzweiss für einen Etikettendrucker. Ihre Grösse steht oben in `kartenset.css` (`--s`, `--feld`), das Format des Etiketts ist noch offen. Alles wird aus `lernziele.js` und `abzeichen.js` gezeichnet.
+
 ## Technik
 
 Online: https://caged.marcscheidegger.ch/ (Instrumentengrafiken)

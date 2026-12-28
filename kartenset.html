@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+	<meta charset="utf-8">
+	<title>Kartenset Gitarre – Marc Scheidegger</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<meta name="description" content="Abzeichen als Karten zum Ausdrucken, mit den Superkräften auf der Rückseite">
+	<meta name="theme-color" content="#0b1220">
+	<link rel="icon" href="favicon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="marke.css?v=8">
+	<link rel="stylesheet" href="stufen.css?v=1">
+	<link rel="stylesheet" href="kartenset.css?v=1">
+</head>
+
+<body>
+	<!-- Gemeinsame Kopfleiste aller Übe-Tools (Aussehen in marke.css) -->
+	<header class="ms-bar">
+		<div class="ms-bar-inner">
+			<a class="ms-brand" href="https://marcscheidegger.ch/" aria-label="Marc Scheidegger – Startseite"><b class="ms-knopf" aria-hidden="true"></b><span>Marc</span> <span>Scheidegger</span></a>
+			<nav aria-label="Übe-Tools">
+				<ul class="ms-nav">
+					<li><a href="landkarte.html">Lehrplan</a></li>
+					<li><a href="baukasten.html">Arbeitsblätter</a></li>
+					<li><a href="https://uebetimer.marcscheidegger.ch/">Übe-Timer</a></li>
+					<li><a href="https://marcscheidegger.ch/mappe.html">Übemappe</a></li>
+					<li><a href="https://marcscheidegger.ch/anleitung.html">Anleitung</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<main class="seite">
+		<section class="werkzeug" aria-labelledby="titel">
+			<h1 id="titel">Kartenset</h1>
+			<p>41 Karten, eine pro Bereich und Stufe, dazu vier Sammelkarten. Vorne das Abzeichen und ein Feld für den Sticker, hinten die Superkräfte.</p>
+			<div class="knoepfe-wahl" id="stile" role="group" aria-label="Stil"></div>
+			<div class="knoepfe-wahl"><button type="button" class="haupt" data-druck="karten">Karten drucken</button><button type="button" data-druck="sticker">Sticker drucken</button></div>
+			<p class="klein">Karten: A4, doppelseitig, an der langen Seite wenden, Grösse 100 %. Danach an den Strichen schneiden.</p>
+		</section>
+		<!-- Die Blätter zeichnet kartenset.js -->
+		<div class="blaetter" id="karten"></div>
+		<div class="blaetter" id="sticker"></div>
+	</main>
+	<footer class="ms-foot">
+		<p>Sammelbuch Gitarre von <a href="https://marcscheidegger.ch/">Marc Scheidegger</a> ·
+		<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" rel="license">CC BY-NC-SA 4.0</a></p>
+		<ul>
+			<li><a href="https://marcscheidegger.ch/impressum.html">Impressum</a></li>
+			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
+		</ul>
+	</footer>
+	<script src="lernziele.js?v=3"></script>
+	<script src="abzeichen-icons.js?v=2"></script>
+	<script src="abzeichen.js?v=2"></script>
+	<script src="kartenset.js?v=1"></script>
+</body>
+
+</html>
