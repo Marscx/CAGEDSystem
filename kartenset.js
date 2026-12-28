@@ -1,8 +1,8 @@
-// Kartenset (kartenset.html): alle Abzeichen als Karten (63 × 88 mm) mit den Superkräften auf der Rückseite, dazu die Sticker in Schwarzweiss.
+// Kartenset (kartenset.html): alle Abzeichen als Karten (A6, vier pro A4-Blatt) mit den Superkräften auf der Rückseite, dazu die Sticker in Schwarzweiss.
 // Die Superkräfte sind die Lernziele aus lernziele.js, die Abzeichen kommen aus abzeichen.js. Ändert sich dort etwas, ändern sich die Karten mit.
 (function () {
     "use strict";
-    var $ = function (id) { return document.getElementById(id); }, stil = "s", BLATT = 9;
+    var $ = function (id) { return document.getElementById(id); }, stil = "s", BLATT = 4, STICKER = 70;
     // Sammelkarten: Name, Zeichen, Zahl der Stickerfelder oder Namen der Felder, Text hinten
     var SAMMEL = [
         ["Spieljahre", "jahr", 12, "Für jedes Jahr, in dem du Gitarre spielst, kommt ein Sticker dazu."],
@@ -28,11 +28,16 @@
             if (namen) { g.classList.add("mit-namen"); s[2].forEach(function (e) { var d = el("div"); d.append(el("div", "feld"), el("span", "", e[2])); g.append(d); }); } else for (i = 1; i <= s[2]; i++) { var f = el("div", "feld"); f.append(el("span", "", i)); g.append(f); }
             v.append(el("p", "oben", "Sammelkarte"), Abzeichen.zeichnen({ was: s[1], stil: stil, stufe: 5 }), el("h2", "", s[0]), el("p", "text", s[3]));
             h.append(el("p", "oben", s[0]), g); return [v, h];
-        }));
+        }), [1, 2, 3].map(leer));
+    }
+    // Leere Sammelkarte für eigene Abzeichen, füllt das letzte Blatt auf
+    function leer() {
+        var v = el("article", "karte sammel leer"), h = el("article", "karte hinten sammel"), g = el("div", "felder"), f, i; for (i = 1; i <= 12; i++) { f = el("div", "feld"); f.append(el("span", "", i)); g.append(f); }
+        v.append(el("p", "oben", "Meine eigene Sammelkarte"), el("div", "zeichnen"), el("p", "linie", "Name"), el("p", "text", "Zeichne dein Abzeichen in den Kreis und gib ihm einen Namen.")); h.append(el("p", "oben", "Meine eigene Sammelkarte"), g); return [v, h];
     }
     function blatt(l, klasse) { var s = el("section", "blatt " + (klasse || "")); s.append.apply(s, l); return s; }
     // Beim Wenden an der langen Seite tauschen links und rechts: hinten jede Reihe spiegeln
-    function gespiegelt(l) { var r = []; for (var i = 0; i < l.length; i += 3) r = r.concat(l.slice(i, i + 3).reverse()); return r; }
+    function gespiegelt(l) { var r = []; for (var i = 0; i < l.length; i += 2) r = r.concat(l.slice(i, i + 2).reverse()); return r; }
 
     // ---------- Sticker ----------
     // Reines Schwarzweiss mit kräftigen Formen, damit sie auch ein Thermodrucker sauber druckt.
@@ -60,12 +65,12 @@
     // Volle Rückseiten: die Schrift so lange verkleinern, bis alles in den Rahmen passt
     function einpassen() {
         document.querySelectorAll(".hinten ul").forEach(function (ul) {
-            var k = ul.parentElement, mm = k.offsetWidth / 63, g = 3.4; do { ul.style.fontSize = g + "mm"; g -= .1; } while (g > 2 && ul.offsetTop + ul.offsetHeight > k.offsetHeight - 4.6 * mm);
+            var k = ul.parentElement, mm = k.offsetWidth / 105, g = 5; do { ul.style.fontSize = g + "mm"; g -= .1; } while (g > 3 && ul.offsetTop + ul.offsetHeight > k.offsetHeight - 9 * mm);
         });
     }
     function zeigen() {
         var l = karten(), s = []; for (var i = 0; i < l.length; i += BLATT) { var t = l.slice(i, i + BLATT); s.push(blatt(t.map(function (k) { return k[0]; })), blatt(gespiegelt(t.map(function (k) { return k[1]; })))); }
-        $("karten").replaceChildren.apply($("karten"), s); $("sticker").replaceChildren(blatt(sticker(), "sticker")); einpassen();
+        $("karten").replaceChildren.apply($("karten"), s); for (var st = sticker(), sb = []; st.length;) sb.push(blatt(st.splice(0, STICKER), "sticker")); $("sticker").replaceChildren.apply($("sticker"), sb); einpassen();
         $("stile").replaceChildren.apply($("stile"), Abzeichen.STILE.map(function (x) { var b = el("button", "", x[1]); b.type = "button"; b.setAttribute("aria-pressed", x[0] === stil); b.addEventListener("click", function () { stil = x[0]; zeigen(); $("stile").querySelector("[aria-pressed=true]").focus(); }); return b; }));
     }
     document.querySelectorAll("[data-druck]").forEach(function (b) { b.addEventListener("click", function () { document.documentElement.dataset.druck = b.dataset.druck; print(); }); });
