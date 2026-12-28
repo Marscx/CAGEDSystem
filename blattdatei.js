@@ -14,13 +14,14 @@
 //   Übemappe → Baukasten        { art: "blatt-bereit" }
 //   Baukasten → Übemappe        { art: "blatt-neu", datei }
 //   Übemappe → Baukasten        { art: "blatt-da" }        das Blatt wartet dort, bis jemand die Mappe wählt
+// Dieselbe Übergabe benützt das Dashboard der SuS-Seite (bibliothek.marcscheidegger.ch, sus-dashboard.js).
 // Nachrichten gelten nur, wenn sie von einer Adresse in ERLAUBT kommen.
 // Braucht bilderspeicher.js und bausteine.js.
 
 var BLATTDATEI = (function () {
     "use strict";
     var MERKER = "baukasten-mappe";   // sessionStorage: gilt nur in diesem Tab, { kennung, herkunft }
-    var ERLAUBT = ["https://marcscheidegger.ch", "https://www.marcscheidegger.ch"].concat(location.hostname === "localhost" ? ["http://localhost:8090"] : []);
+    var ERLAUBT = ["https://marcscheidegger.ch", "https://www.marcscheidegger.ch", "https://bibliothek.marcscheidegger.ch"].concat(location.hostname === "localhost" ? ["http://localhost:8090", "http://localhost:8802"] : []);
     var SEITE = location.hostname === "localhost" ? "http://localhost:8090" : ERLAUBT[0];
 
     // ---------- Datei ----------
