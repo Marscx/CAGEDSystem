@@ -133,7 +133,7 @@ Dieses Werk ist lizenziert unter einer Creative Commons Namensnennung - Nicht-ko
 ### Sammelbuch
 `sammelbuch.html` zeigt Abzeichen für alles, was schon sitzt, und druckt sie als Poster (A4 oder A3, eine Seite). Den Link dazu macht das SuS-Dashboard der Bibliothek.
 - Der Stand steht nach dem `#` in der Adresse, ohne Namen, und geht an keinen Server. Aufbau: oben in `abzeichen.js`. Ohne gültigen Link zeigt die Seite ein leeres Buch.
-- Pro Bereich und Stufe gibt es ein Abzeichen, sobald alle Lernziele dieser Stufe sitzen (41 Stück). Dazu acht besondere, die Marc vergibt (`EXTRAS`; die Buchstaben stehen in verschickten Links und bleiben gleich).
+- Pro Bereich und Stufe gibt es ein Abzeichen, sobald alle Lernziele dieser Stufe sitzen (41 Stück). Dazu fünf besondere, die Marc einmal vergibt (`EXTRAS`), und zählbare, die immer weiter wachsen: Spieljahre, Konzerte, Bandjahre (`ZAEHLER`) und bis zu sechs selber definierte mit Namen und Zeichen. Die Buchstaben in diesen Listen stehen in verschickten Links und bleiben gleich.
 - `abzeichen-icons.js`: die Zeichen, im Moment Platzhalter, einzeln austauschbar. Farben und Formen: `FORM` in `abzeichen.js`.
 - `abzeichen.js` und `abzeichen-icons.js` liegen gleich im Projekt Bibliothek (`oeffentlich/`). Hier ändern, dann kopieren und dort `?v=N` erhöhen. Neue Lernziele stören alte Links nicht; `Abzeichen.kurz()` muss für alle Kennungen verschieden bleiben.
 

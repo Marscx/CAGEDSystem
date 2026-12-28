@@ -14,7 +14,11 @@
 .bereich .wort { margin-top: 2px; font-size: .88rem; color: #44506c; }
 .bereich .reihe { display: flex; justify-content: center; gap: 4px; width: 100%; margin-top: auto; padding-top: 10px; }
 .bereich .reihe .abzeichen { flex: 0 1 34px; min-width: 0; }
-.extras { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px 8px; }
+.seite .zahl, .seite .zahl:hover { border-color: #dde3ee; cursor: default; }
+.zahl .reihe { flex-wrap: wrap; }
+#zaehler { margin-top: 0; }
+.zahl strong { overflow-wrap: anywhere; text-align: center; }
+.extras { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 8px; }
 .extra { text-align: center; font-size: .88rem; line-height: 1.25; }
 .extra .abzeichen { width: 72px; margin: 0 auto 4px; }
 .buch-fuss { margin: 24px 0 0; text-align: center; font-size: .85rem; color: #44506c; }
@@ -37,29 +41,33 @@
 #detail li.sitzt span::before { content: "✓ "; }
 #detail a { color: #2456c7; }
 #detail > .knopf { margin-top: 16px; min-height: 44px; padding: 8px 14px; border: 1px solid #c5cddd; border-radius: 8px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
-@media (max-width: 1000px) { .extras { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .buch { padding: 16px 10px; } .bereiche { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .extras { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .buch { padding: 16px 10px; } .bereiche { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .extras { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-/* Poster: eine Seite, alle Masse in --e (1 mm auf A4, auf A3 um √2 mehr) */
+/* Poster: eine Seite, alle Masse in --e (1 mm auf A4, auf A3 um √2 mehr). --g ist das grosse Abzeichen, --k das kleine */
 :root { --e: 1mm; }
 :root.a3 { --e: 1.414mm; }
 @media print {
 	html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
 	.ms-bar, .ms-foot, .kein-druck, #detail { display: none !important; }
 	.seite { max-width: none !important; margin: 0 !important; padding: 0 !important; }
-	.buch { display: flex; flex-direction: column; box-sizing: border-box; width: calc(210 * var(--e)); height: calc(295 * var(--e)); padding: calc(12 * var(--e)) calc(12 * var(--e)) calc(8 * var(--e)); border-radius: 0; overflow: hidden; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-	.buch-kopf h1 { font-size: calc(11 * var(--e)); }
-	.buch-kopf p { margin-top: calc(1.5 * var(--e)); font-size: calc(4 * var(--e)); }
-	.bereiche { flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: calc(3 * var(--e)); margin-top: calc(6 * var(--e)); }
-	.seite .bereich { justify-content: center; padding: calc(2 * var(--e)); border-width: calc(.25 * var(--e)); border-radius: calc(4 * var(--e)); }
-	.bereich > .abzeichen { width: calc(34 * var(--e)); }
-	.bereich strong { margin-top: calc(1.5 * var(--e)); font-size: calc(4.6 * var(--e)); }
-	.bereich .wort { font-size: calc(3.2 * var(--e)); }
-	.bereich .reihe .abzeichen { flex: none; width: calc(8.5 * var(--e)); }
-	.bereich .reihe { gap: calc(1 * var(--e)); margin-top: 0; padding-top: calc(1.5 * var(--e)); }
-	.buch h2 { margin: calc(5 * var(--e)) 0 calc(2.5 * var(--e)); font-size: calc(4.8 * var(--e)); }
-	.extras { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: calc(2 * var(--e)); }
+	.buch { --g: calc(27 * var(--e)); --k: calc(7.5 * var(--e)); display: flex; flex-direction: column; box-sizing: border-box; width: calc(210 * var(--e)); height: calc(295 * var(--e)); padding: calc(10 * var(--e)) calc(12 * var(--e)) calc(7 * var(--e)); border-radius: 0; overflow: hidden; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+	.buch[data-reihen="5"] { --g: calc(17.5 * var(--e)); --k: calc(6 * var(--e)); }
+	.buch[data-reihen="6"] { --g: calc(11.5 * var(--e)); --k: calc(5 * var(--e)); }
+	.buch-kopf h1 { font-size: calc(10 * var(--e)); }
+	.buch-kopf p { margin-top: calc(1 * var(--e)); font-size: calc(3.8 * var(--e)); }
+	.bereiche { flex: 3 0 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: calc(2.5 * var(--e)); margin-top: calc(4 * var(--e)); }
+	#zaehler { flex-grow: 1; }
+	.seite .bereich { justify-content: center; padding: calc(1 * var(--e)); border-width: calc(.25 * var(--e)); border-radius: calc(4 * var(--e)); }
+	.bereich > .abzeichen { width: var(--g); }
+	.bereich strong { margin-top: calc(1 * var(--e)); font-size: calc(4.2 * var(--e)); }
+	.bereich .wort { margin-top: 0; font-size: calc(3 * var(--e)); }
+	.bereich .reihe { gap: calc(.6 * var(--e)); margin-top: 0; padding-top: calc(1 * var(--e)); }
+	.bereich .reihe .abzeichen { flex: none; width: var(--k); }
+	.zahl .reihe { flex-wrap: nowrap; }
+	.zahl .reihe .abzeichen { flex: 0 1 var(--k); }
+	.buch h2 { margin: calc(3.5 * var(--e)) 0 calc(2 * var(--e)); font-size: calc(4.4 * var(--e)); }
+	.extras { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(2 * var(--e)); }
 	.extra { font-size: calc(3 * var(--e)); }
-	.extra .abzeichen { width: calc(18 * var(--e)); margin-bottom: calc(1 * var(--e)); }
-	.buch-fuss { margin-top: calc(4 * var(--e)); font-size: calc(3 * var(--e)); }
+	.extra .abzeichen { width: calc(14 * var(--e)); margin-bottom: calc(.8 * var(--e)); }
+	.buch-fuss { margin-top: calc(3 * var(--e)); font-size: calc(2.8 * var(--e)); }
 }
