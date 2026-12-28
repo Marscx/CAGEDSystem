@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+	<meta charset="utf-8">
+	<title>Sammelbuch Gitarre – Marc Scheidegger</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<meta name="referrer" content="no-referrer">
+	<meta name="description" content="Abzeichen für alles, was auf der Gitarre schon sitzt, zum Anschauen und als Poster">
+	<meta name="theme-color" content="#0b1220">
+	<link rel="icon" href="favicon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="marke.css?v=8">
+	<link rel="stylesheet" href="stufen.css?v=1">
+	<link rel="stylesheet" href="sammelbuch.css?v=1">
+</head>
+
+<body>
+	<!-- Gemeinsame Kopfleiste aller Übe-Tools (Aussehen in marke.css) -->
+	<header class="ms-bar">
+		<div class="ms-bar-inner">
+			<a class="ms-brand" href="https://marcscheidegger.ch/" aria-label="Marc Scheidegger – Startseite"><b class="ms-knopf" aria-hidden="true"></b><span>Marc</span> <span>Scheidegger</span></a>
+			<nav aria-label="Übe-Tools">
+				<ul class="ms-nav">
+					<li><a href="landkarte.html">Lehrplan</a></li>
+					<li><a href="baukasten.html">Arbeitsblätter</a></li>
+					<li><a href="https://uebetimer.marcscheidegger.ch/">Übe-Timer</a></li>
+					<li><a href="https://marcscheidegger.ch/mappe.html">Übemappe</a></li>
+					<li><a href="https://marcscheidegger.ch/anleitung.html">Anleitung</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<main class="seite">
+		<!-- Das Buch zeichnet sammelbuch.js. Es ist zugleich das Poster, alles mit «kein-druck» fällt dort weg -->
+		<section class="buch" id="buch">
+			<header class="buch-kopf"><h1 id="titel">Mein Sammelbuch</h1><p id="stand"></p></header>
+			<div class="bereiche" id="bereiche"></div>
+			<h2>Besondere Abzeichen</h2>
+			<div class="extras" id="extras"></div>
+			<p class="buch-fuss">Gitarre mit Marc Scheidegger · marcscheidegger.ch</p>
+		</section>
+		<section class="werkzeug kein-druck" aria-label="Aussehen und Poster">
+			<h2>Aussehen</h2>
+			<div class="knoepfe-wahl" id="stile" role="group" aria-label="Stil"></div>
+			<h2>Als Poster drucken</h2>
+			<label for="name">Vorname, wenn du magst. Er steht nur auf dem Poster und wird nirgends gespeichert.</label>
+			<input type="text" id="name" maxlength="30" autocomplete="off">
+			<div class="knoepfe-wahl"><button type="button" class="knopf" data-papier="A4">Poster A4</button><button type="button" class="knopf" data-papier="A3">Poster A3</button></div>
+			<p class="klein">Wähle im Druckfenster dasselbe Papier. Dort kannst du es auch als PDF sichern.</p>
+		</section>
+		<p class="fuss kein-druck"><a href="landkarte.html">Alle Lernziele in der Lernlandkarte</a></p>
+	</main>
+	<dialog id="detail" aria-labelledby="detail-titel"></dialog>
+	<footer class="ms-foot">
+		<p>Sammelbuch Gitarre von <a href="https://marcscheidegger.ch/">Marc Scheidegger</a> ·
+		<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" rel="license">CC BY-NC-SA 4.0</a></p>
+		<ul>
+			<li><a href="https://marcscheidegger.ch/impressum.html">Impressum</a></li>
+			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
+		</ul>
+	</footer>
+	<script src="lernziele.js?v=3"></script>
+	<script src="abzeichen-icons.js?v=1"></script>
+	<script src="abzeichen.js?v=1"></script>
+	<script src="sammelbuch.js?v=1"></script>
+</body>
+
+</html>

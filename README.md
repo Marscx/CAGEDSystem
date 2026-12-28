@@ -130,6 +130,13 @@ Dazu MusicXML (Rhythmus auf einer Linie mit Silben bzw. die Noten mit den Buchst
 
 Dieses Werk ist lizenziert unter einer Creative Commons Namensnennung - Nicht-kommerziell - Weitergabe unter gleichen Bedingungen 4.0 International Lizenz.
 
+### Sammelbuch
+`sammelbuch.html` zeigt Abzeichen für alles, was schon sitzt, und druckt sie als Poster (A4 oder A3, eine Seite). Den Link dazu macht das SuS-Dashboard der Bibliothek.
+- Der Stand steht nach dem `#` in der Adresse, ohne Namen, und geht an keinen Server. Aufbau: oben in `abzeichen.js`. Ohne gültigen Link zeigt die Seite ein leeres Buch.
+- Pro Bereich und Stufe gibt es ein Abzeichen, sobald alle Lernziele dieser Stufe sitzen (41 Stück). Dazu acht besondere, die Marc vergibt (`EXTRAS`; die Buchstaben stehen in verschickten Links und bleiben gleich).
+- `abzeichen-icons.js`: die Zeichen, im Moment Platzhalter, einzeln austauschbar. Farben und Formen: `FORM` in `abzeichen.js`.
+- `abzeichen.js` und `abzeichen-icons.js` liegen gleich im Projekt Bibliothek (`oeffentlich/`). Hier ändern, dann kopieren und dort `?v=N` erhöhen. Neue Lernziele stören alte Links nicht; `Abzeichen.kurz()` muss für alle Kennungen verschieden bleiben.
+
 ## Technik
 
 Online: https://caged.marcscheidegger.ch/ (Instrumentengrafiken)

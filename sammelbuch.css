@@ -1,0 +1,65 @@
+/* Sammelbuch (sammelbuch.html). Knöpfe und Seite kommen aus stufen.css */
+.abzeichen { display: block; width: 100%; height: auto; }
+.buch { padding: 20px; background: #fff; border-radius: 12px; }
+.buch-kopf { text-align: center; }
+.buch-kopf h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.3rem); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.buch-kopf p { margin: 6px 0 0; color: #44506c; }
+.buch h2 { margin: 28px 0 12px; text-align: center; font-size: 1.15rem; }
+.bereiche { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.seite .bereich { display: flex; flex-direction: column; align-items: center; padding: 14px 8px; border: 1px solid #dde3ee; border-radius: 12px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+.seite .bereich:hover { border-color: #0b1220; }
+.bereich:focus-visible, .werkzeug input:focus-visible { outline: 3px solid #2456c7; outline-offset: 2px; }
+.bereich > .abzeichen { width: min(132px, 88%); }
+.bereich strong { margin-top: 8px; font-size: 1.05rem; line-height: 1.2; }
+.bereich .wort { margin-top: 2px; font-size: .88rem; color: #44506c; }
+.bereich .reihe { display: flex; justify-content: center; gap: 4px; width: 100%; margin-top: auto; padding-top: 10px; }
+.bereich .reihe .abzeichen { flex: 0 1 34px; min-width: 0; }
+.extras { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px 8px; }
+.extra { text-align: center; font-size: .88rem; line-height: 1.25; }
+.extra .abzeichen { width: 72px; margin: 0 auto 4px; }
+.buch-fuss { margin: 24px 0 0; text-align: center; font-size: .85rem; color: #44506c; }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.werkzeug { margin-top: 16px; padding: 20px; background: #fff; border-radius: 12px; }
+.werkzeug h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.werkzeug .knoepfe-wahl + h2 { margin-top: 24px; }
+.werkzeug label { display: block; margin-bottom: 6px; }
+.werkzeug input { display: block; width: 100%; max-width: 320px; min-height: 44px; margin-bottom: 12px; padding: 8px 12px; border: 1px solid #8592ab; border-radius: 8px; background: #fff; color: inherit; font-size: 1rem; }
+.werkzeug .klein { margin: 8px 0 0; font-size: .92rem; color: #44506c; }
+#detail { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 0; border-radius: 12px; color: #0b1220; overflow-y: auto; }
+#detail::backdrop { background: rgb(11 18 32 / .55); }
+#detail h2 { margin: 0; }
+#detail .stufe { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-bottom: 1px solid #dde3ee; }
+#detail h3 { margin: 0 0 4px; font-size: 1rem; }
+#detail ul { margin: 0; padding: 0; list-style: none; }
+#detail li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+#detail li span { flex: none; color: #44506c; }
+#detail li.sitzt span { color: #1e6b3a; font-weight: 600; }
+#detail li.sitzt span::before { content: "✓ "; }
+#detail a { color: #2456c7; }
+#detail > .knopf { margin-top: 16px; min-height: 44px; padding: 8px 14px; border: 1px solid #c5cddd; border-radius: 8px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+@media (max-width: 1000px) { .extras { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .buch { padding: 16px 10px; } .bereiche { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .extras { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Poster: eine Seite, alle Masse in --e (1 mm auf A4, auf A3 um √2 mehr) */
+:root { --e: 1mm; }
+:root.a3 { --e: 1.414mm; }
+@media print {
+	html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+	.ms-bar, .ms-foot, .kein-druck, #detail { display: none !important; }
+	.seite { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+	.buch { display: flex; flex-direction: column; box-sizing: border-box; width: calc(210 * var(--e)); height: calc(295 * var(--e)); padding: calc(12 * var(--e)) calc(12 * var(--e)) calc(8 * var(--e)); border-radius: 0; overflow: hidden; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+	.buch-kopf h1 { font-size: calc(11 * var(--e)); }
+	.buch-kopf p { margin-top: calc(1.5 * var(--e)); font-size: calc(4 * var(--e)); }
+	.bereiche { flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: calc(3 * var(--e)); margin-top: calc(6 * var(--e)); }
+	.seite .bereich { justify-content: center; padding: calc(2 * var(--e)); border-width: calc(.25 * var(--e)); border-radius: calc(4 * var(--e)); }
+	.bereich > .abzeichen { width: calc(34 * var(--e)); }
+	.bereich strong { margin-top: calc(1.5 * var(--e)); font-size: calc(4.6 * var(--e)); }
+	.bereich .wort { font-size: calc(3.2 * var(--e)); }
+	.bereich .reihe .abzeichen { flex: none; width: calc(8.5 * var(--e)); }
+	.bereich .reihe { gap: calc(1 * var(--e)); margin-top: 0; padding-top: calc(1.5 * var(--e)); }
+	.buch h2 { margin: calc(5 * var(--e)) 0 calc(2.5 * var(--e)); font-size: calc(4.8 * var(--e)); }
+	.extras { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: calc(2 * var(--e)); }
+	.extra { font-size: calc(3 * var(--e)); }
+	.extra .abzeichen { width: calc(18 * var(--e)); margin-bottom: calc(1 * var(--e)); }
+	.buch-fuss { margin-top: calc(4 * var(--e)); font-size: calc(3 * var(--e)); }
+}
