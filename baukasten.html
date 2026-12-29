@@ -10,7 +10,7 @@
 	<link rel="icon" href="favicon.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="marke.css?v=8">
 	<link rel="stylesheet" href="stufen.css?v=1">
-	<link rel="stylesheet" href="baukasten.css?v=11">
+	<link rel="stylesheet" href="baukasten.css?v=12">
 	<link rel="stylesheet" href="zeiger.css?v=2">
 	<link rel="stylesheet" href="praesentation.css?v=1">
 </head>
@@ -99,10 +99,8 @@
 				</details>
 				<details class="klapp" id="ablage"><summary>Datei und Vorlagen</summary>
 				<fieldset><legend>Sichern und weitergeben</legend>
-					<div class="knoepfe-wahl"><button type="button" id="sichern">Als Datei sichern</button><button type="button" id="holen">Datei öffnen</button></div>
-					<input type="file" id="holen-datei" accept=".json,application/json" hidden>
-					<p class="hinweis" id="sichern-hinweis" aria-live="polite">Die Datei enthält auch die Ausschnitte aus PDFs und deine Handschrift. So kommt das Blatt auf ein anderes Gerät, und du hast eine Sicherung.</p>
-					<div class="knoepfe-wahl" id="aufraeumen" hidden><button type="button">Unbenutztes löschen</button></div>
+					<div class="knoepfe-wahl"><button type="button" id="sichern">Als Datei sichern</button></div>
+					<p class="hinweis" id="sichern-hinweis" aria-live="polite">Die Datei enthält auch die Ausschnitte aus PDFs und deine Handschrift. So kommt das Blatt auf ein anderes Gerät, und du hast eine Sicherung. Öffnen kannst du sie unter «Blätter».</p>
 				</fieldset>
 				<fieldset><legend>Übemappe</legend>
 					<div class="knoepfe-wahl"><button type="button" id="in-mappe">In eine Übemappe legen</button></div>
@@ -117,12 +115,13 @@
 					<p class="hinweis">Braucht das Passwort von Marc.</p>
 				</fieldset>
 				</details>
-				<div class="knoepfe-wahl oben-abstand"><button type="button" id="neu">Neues Blatt</button></div>
 			</section>
 		</div>
 
 		<div class="ansicht">
 			<div class="leiste">
+				<button type="button" id="neu">Neues Blatt</button>
+				<button type="button" id="blaetter-auf">Blätter</button>
 				<button type="button" id="drucken" class="haupt">Drucken / PDF</button>
 				<button type="button" id="praesentieren" title="Nur das Blatt, gross, mit schwebenden Werkzeugen">Präsentieren</button>
 				<a id="faerben" href="#" title="Blatt öffnen und die Griffbilder selber färben">Färben</a>
@@ -133,8 +132,20 @@
 				<span id="zeigen" class="zeiger-wahl" role="group" aria-label="Auf dem Blatt zeigen"><span class="hinweis">Zeigen:</span></span>
 				<span id="seiten" class="hinweis" aria-live="polite"></span>
 			</div>
+			<p class="hinweis blatt-meldung" id="blatt-meldung" role="status" hidden></p>
 			<div class="vorschau" id="vorschau"></div>
 		</div>
+
+		<!-- Die letzten Blätter auf diesem Gerät (blaetter.js) -->
+		<dialog id="blaetter" class="blaetter" aria-labelledby="blaetter-titel">
+			<div class="bl-kopf"><h2 id="blaetter-titel">Blätter</h2><button type="button" id="blaetter-zu">Schliessen</button></div>
+			<div class="knoepfe-wahl"><a class="knopf" id="aus-bibliothek" href="#" hidden>Aus der Bibliothek</a><button type="button" id="holen">Datei öffnen</button></div>
+			<input type="file" id="holen-datei" accept=".json,application/json" hidden>
+			<p class="hinweis" id="blaetter-meldung" role="status"></p>
+			<ul id="blaetter-liste" class="blaetter-liste"></ul>
+			<p class="hinweis">Diese Liste gilt nur auf diesem Gerät. Was du sicher behalten willst, speichere zusätzlich, zum Beispiel als Datei.</p>
+			<div class="knoepfe-wahl" id="aufraeumen" hidden><button type="button">Unbenutztes löschen</button></div>
+		</dialog>
 
 		<!-- PDF öffnen und Zeilen einrahmen (ausschnitt.js) -->
 		<dialog id="ausschneiden" class="ausschneiden" aria-label="Ausschnitt aus PDF oder Bild">
@@ -181,13 +192,14 @@
 	<script src="bausteine.js?v=3"></script>
 	<script src="module.js?v=11"></script>
 	<script src="lernziele.js?v=3"></script>
-	<script src="blattdatei.js?v=4"></script>
+	<script src="blattdatei.js?v=5"></script>
+	<script src="blaetter.js?v=1"></script>
 	<script src="tabeingabe.js?v=2"></script>
 	<script src="mustereingabe.js?v=5"></script>
 	<script src="zeiger.js?v=3"></script>
 	<script src="praesentation.js?v=1"></script>
 	<script src="marc-nav.js?v=1"></script>
-	<script src="baukasten.js?v=14"></script>
+	<script src="baukasten.js?v=15"></script>
 	<script src="live-senden.js?v=2"></script>
 </body>
 

@@ -188,3 +188,19 @@ summary { padding: 12px 0; font-size: .95rem; font-weight: 600; cursor: pointer;
 .module-felder { padding: 0 8px 10px; }
 .module-felder > .klapp:first-child { margin-top: 0; }
 #einrichten { margin-top: 12px; }
+
+/* Die letzten Blätter auf diesem Gerät */
+.blatt-meldung { margin: 0 0 8px; }
+.blatt-meldung[hidden] { display: none; }
+.blaetter { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); margin: auto; padding: 18px; border: 0; border-radius: 12px; background: #fff; color: #0b1220; overflow: auto; }
+.blaetter::backdrop { background: rgba(11, 18, 32, .6); }
+.bl-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.bl-kopf h2 { margin: 0; font-size: 1.3rem; }
+.blaetter a.knopf[hidden] { display: none; }
+.blaetter a.knopf { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c5cddd; border-radius: 8px; color: #0b1220; font-size: .95rem; text-decoration: none; }
+.blaetter-liste { list-style: none; margin: 12px 0; padding: 0; }
+.blaetter-liste li { display: flex; gap: 6px; margin-bottom: 6px; }
+.seite .blaetter-liste button:first-child { flex: 1; min-width: 0; display: block; padding: 8px 14px; text-align: left; overflow-wrap: anywhere; }
+.blaetter-liste b, .blaetter-liste small { display: block; }
+.blaetter-liste small { color: #5a6785; font-size: .85rem; }
+.blaetter-liste button:last-child { min-width: 44px; }

@@ -165,6 +165,7 @@ var HANDSCHRIFT = (function () {
                 ["baukasten-entwurf", "baukasten-entwurf-mappe"].forEach(function (k) { if (localStorage.getItem(k) === alt) localStorage.setItem(k, neu); });
                 sessionStorage.setItem("baukasten-nachtrag", JSON.stringify([adresse.anfang, neu]));   // falls man mit «Zurück» in den Baukasten geht
             } catch (e) { }
+            if (typeof BLAETTER !== "undefined" && BLAETTER.abgleich) BLAETTER.abgleich();
         }
         function nah(k) { return letzterStrich && Date.now() - letzterStrich.zeit < 1500 && Math.hypot(k.clientX - letzterStrich.x, k.clientY - letzterStrich.y) < 70; }   // gleiches Wort: gleicher Anker
 

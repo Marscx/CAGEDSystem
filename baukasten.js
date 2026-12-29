@@ -10,7 +10,7 @@
     "use strict";
     var $ = function (id) { return document.getElementById(id); };
     var ENTWURF = "baukasten-entwurf" + (BLATTDATEI.ausMappe() ? "-mappe" : ""), VORLAGEN = "baukasten-vorlagen", FAVORITEN = "baukasten-favoriten";
-    var filter = {}, offen = null, verlauf = [], blatt, letzter = "", uhr = 0, lauf = 0, beginn = 0;   // beginn: ab hier im Verlauf ist es dieses Blatt und nicht ein früheres
+    var filter = {}, offen = null, verlauf = [], blatt, letzter = "", uhr = 0, lauf = 0, beginn = 0, frueher = [], nr = "", unveraendert = "";   // beginn: ab hier im Verlauf ist es dieses Blatt und nicht ein früheres. nr: Eintrag dieses Blatts unter «Blätter»; unveraendert: geöffnet und noch nichts geändert; frueher: [{ beginn, nr }] der Blätter davor
 
     function speicher(k, wert) {   // Safari im privaten Modus kann hier Fehler werfen: dann einfach ohne
         try { if (wert === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, wert); } catch (e) { return ""; }
@@ -53,10 +53,10 @@
 
     // Nach jeder Änderung: Adresse, Entwurf und Vorschau nachführen. warten = beim Tippen kurz abwarten
     function geaendert(warten, still) {   // still: Die Vorschau zeigt die Änderung schon (Handschrift in der Präsentation)
-        var a = schreiben();
+        var a = schreiben(), vorher = letzter;
         if (a !== letzter && still && verlauf[verlauf.length - 1] === a) { verlauf.pop(); letzter = a; }   // Handschrift ganz zurückgenommen
-        if (a !== letzter) { if (!warten || Date.now() - geaendert.zuletzt > 1500) verlauf.push(letzter); if (verlauf.length > 100) { verlauf.shift(); beginn = Math.max(0, beginn - 1); } letzter = a; geaendert.zuletzt = Date.now(); }
-        history.replaceState(null, "", "#" + a); speicher(ENTWURF, a);
+        if (a !== letzter) { if (!warten || Date.now() - geaendert.zuletzt > 1500) verlauf.push(letzter); if (verlauf.length > 100) { verlauf.shift(); beginn = Math.max(0, beginn - 1); frueher.forEach(function (f) { f.beginn = Math.max(0, f.beginn - 1); }); } letzter = a; geaendert.zuletzt = Date.now(); }
+        history.replaceState(null, "", "#" + a); speicher(ENTWURF, a); halten(vorher);
         $("zurueck").disabled = !verlauf.length;
         $("oeffnen").href = "blatt.html#" + a; $("faerben").href = "blatt.html#" + a + "&malen=1";
         $("schreiben").href = "blatt.html#" + a + "&schreiben=1"; $("schreiben").setAttribute("aria-disabled", blatt.module.length ? "false" : "true");
@@ -67,6 +67,58 @@
     }
     geaendert.zuletzt = 0;
     function laden(a) { blatt = lesen(a); letzter = schreiben(); offen = null; allesZeigen(); geaendert(); }
+
+    // ---------- Blätter auf diesem Gerät (blaetter.js) ----------
+    var MAPPE = BLATTDATEI.ausMappe(), gehalten = true;
+    function halten(vorher) {   // Blätter aus einer Mappe oder einem Journal nicht: Sie gehören dorthin zurück
+        if (MAPPE && !MAPPE.zentral || letzter === unveraendert || BLAETTER.leer(letzter)) return;
+        unveraendert = ""; var x = BLAETTER.halten(nr, letzter, vorher); nr = x.nr; gehalten = x.ok;
+    }
+    function zuordnen(neu) { var x = BLAETTER.gleich(letzter); nr = x ? x.nr : ""; unveraendert = x || !neu ? "" : letzter; }   // neu: ein blosser Link kommt erst mit der ersten Änderung in die Liste
+    // Zu einem anderen Blatt. Das bisherige steht unter «Blätter», mit «Rückgängig» kommt man auch zurück. eigen: immer ein eigener Eintrag (Vorlage)
+    function wechseln(a, eigen, wie) {
+        var alt = letzter; blatt = lesen(a); letzter = schreiben(); offen = null;
+        if (alt !== letzter) { frueher.push({ beginn: beginn, nr: nr }); verlauf.push(alt); beginn = verlauf.length; geaendert.zuletzt = 0; }
+        zuordnen(eigen || wie === "link"); if (eigen) { nr = ""; unveraendert = letzter; }
+        geaendert(); allesZeigen();
+    }
+    function sagen(text, tun, dialog) {   // kurze Meldung unter der Leiste oder in der Liste, tun = [Knopf, Funktion]
+        var p = $(dialog ? "blaetter-meldung" : "blatt-meldung"); if (!dialog) clearTimeout(sagen.uhr); p.replaceChildren(text + " "); p.hidden = !text; if (tun) p.append(knopf(tun[0], null, tun[1]));
+        if (!dialog) sagen.uhr = setTimeout(function () { p.hidden = true; }, 12000);
+    }
+    function neuesFenster(a) { window.open("baukasten.html#" + a, "_blank", "noopener"); }   // Dieser Tab gehört zu einem Blatt aus dem Journal oder der Mappe: Er bleibt, wie er ist
+    $("neu").addEventListener("click", function () {
+        if (MAPPE) { neuesFenster("bau=1"); return; }
+        var war = !BLAETTER.leer(letzter); wechseln("bau=1"); bereich(true); $("suche").value = ""; listeZeigen();
+        sagen("Neues Blatt." + (!war ? "" : gehalten ? " Das vorige liegt unter «Blätter»." : " Der Speicher des Browsers ist voll oder gesperrt. Zum vorigen Blatt kommst du nur mit «Rückgängig»."));
+    });
+    function blattOeffnen(x) {
+        if (MAPPE) { neuesFenster(x.a); return; }
+        $("blaetter").close(); if (x.nr === nr) return;
+        wechseln(x.a); nr = x.nr; bereich(false); sagen("Geöffnet: " + BLAETTER.name(x.a) + ".");
+    }
+    function blattLoeschen(x) {
+        var war = x.nr === nr, w = BLAETTER.loeschen(x.nr); if (!w) { blaetterZeigen(); return; }
+        if (war) { nr = ""; wechseln("bau=1"); }
+        blaetterZeigen();
+        sagen("«" + BLAETTER.name(x.a) + "» ist auf diesem Gerät gelöscht." + (/(^|&)bib=/.test(x.a) ? " In der Bibliothek bleibt es." : ""), ["Rückgängig", function () {
+            BLAETTER.zurueck(w); if (war && BLAETTER.leer(letzter)) { wechseln(x.a); nr = x.nr; } blaetterZeigen(); sagen("Wieder da.", null, true);
+        }], true);
+    }
+    function blaetterZeigen() {
+        var l = BLAETTER.alle(); $("aus-bibliothek").hidden = !BLATTDATEI.istMarc(); $("aus-bibliothek").href = BLATTDATEI.BIB + "/";
+        $("blaetter-liste").replaceChildren.apply($("blaetter-liste"), l.map(function (x) {
+            var li = document.createElement("li"), auf = knopf("", null, function () { blattOeffnen(x); }), n = document.createElement("b"), s = document.createElement("small"), d = new Date(x.zeit), wann = d.toLocaleDateString("de-CH") + ", " + d.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" }), mitBib = /(^|&)bib=/.test(x.a);
+            n.textContent = BLAETTER.name(x.a); s.textContent = wann + (x.nr === nr ? " · jetzt offen" : "") + (mitBib ? " · in der Bibliothek" : " · nur auf diesem Gerät"); auf.append(n, s);
+            if (mitBib) BLATTDATEI.kurz(x.a).then(function (k) { if (!k) s.textContent += ", hier seither geändert"; });
+            li.append(auf, knopf("×", null, function () { blattLoeschen(x); }, "«" + n.textContent + "» auf diesem Gerät löschen")); return li;
+        }));
+        if (!l.length) { var li = document.createElement("li"); li.className = "hinweis"; li.textContent = "Noch keine Blätter. Sobald du etwas auf ein Blatt legst, steht es hier."; $("blaetter-liste").append(li); }
+        aufraeumenZeigen();
+    }
+    $("blaetter-auf").addEventListener("click", function () { sagen("", null, true); blaetterZeigen(); $("blaetter").showModal(); BLAETTER.aufraeumen(BLATTDATEI.kurz).then(blaetterZeigen); });
+    $("blaetter-zu").addEventListener("click", function () { $("blaetter").close(); });
+    $("blaetter").addEventListener("click", function (e) { if (e.target === this) this.close(); });
 
     // ---------- Vorschau: neues Blatt unsichtbar laden, dann austauschen (kein Flackern) ----------
     function vorschau() {
@@ -469,7 +521,7 @@
         var l = vorlagen();
         $("vorlagen").replaceChildren.apply($("vorlagen"), l.map(function (v, i) {
             var li = document.createElement("li");
-            li.append(knopf(v.name, null, function () { laden(v.a); }), knopf("×", null, function () { if (!window.confirm("Vorlage «" + v.name + "» löschen?")) return; l.splice(i, 1); speicher(VORLAGEN, JSON.stringify(l)); vorlagenZeigen(); }, "Vorlage " + v.name + " löschen"));
+            li.append(knopf(v.name, null, function () { wechseln(v.a, true); }), knopf("×", null, function () { if (!window.confirm("Vorlage «" + v.name + "» löschen?")) return; l.splice(i, 1); speicher(VORLAGEN, JSON.stringify(l)); vorlagenZeigen(); }, "Vorlage " + v.name + " löschen"));
             return li;
         }));
     }
@@ -477,8 +529,9 @@
         var name = window.prompt("Name der Vorlage", blatt.titel || blatt.module.map(function (m) { return istTeil(m) ? teilName(m) : m.t.titel; }).slice(0, 2).join(" + ")); if (!name) return;
         var l = vorlagen().filter(function (v) { return v.name !== name; }); l.unshift({ name: name, a: BLATTDATEI.mitBib(letzter, "") }); speicher(VORLAGEN, JSON.stringify(l)); vorlagenZeigen();
     });
-    $("neu").addEventListener("click", function () { blatt = lesen(""); offen = null; geaendert(); beginn = verlauf.length; blattZeigen(); listeZeigen(); bereich(true); });
-    $("zurueck").addEventListener("click", function () { if (!verlauf.length) return; var a = verlauf.pop(), rest = verlauf.slice(); blatt = lesen(a); letzter = a; offen = null; allesZeigen(); geaendert(); verlauf = rest; beginn = Math.min(beginn, rest.length); $("zurueck").disabled = !verlauf.length; });
+    $("zurueck").addEventListener("click", function () { if (!verlauf.length) return; var a = verlauf.pop(), rest = verlauf.slice(); blatt = lesen(a); if (rest.length < beginn && frueher.length) { var f = frueher.pop(); letzter = a; nr = f.nr; beginn = f.beginn; unveraendert = ""; }   // zurück beim vorigen Blatt
+        else { var vor = letzter; letzter = a; halten(vor); }
+        offen = null; allesZeigen(); geaendert(); verlauf = rest; beginn = Math.min(beginn, rest.length); $("zurueck").disabled = !verlauf.length; });
 
     // ---------- Als Datei sichern und wieder öffnen: Adresse des Blatts und die Bilder dazu ----------
     // (Lesen und Schreiben der Datei: blattdatei.js)
@@ -492,19 +545,19 @@
         var d = this.files[0]; this.value = ""; if (!d) return;
         d.text().then(function (t) {
             return BLATTDATEI.einlesen(JSON.parse(t)).then(function (a) {
-                verlauf.push(letzter); blatt = lesen(a); offen = null; geaendert(); beginn = verlauf.length; allesZeigen(); melden("Geöffnet: " + (blatt.titel || "Arbeitsblatt") + ". Mit «Rückgängig» kommst du zum vorigen Blatt zurück.");
+                wechseln(a); bereich(false); $("blaetter").close(); sagen("Geöffnet: " + BLAETTER.name(letzter) + ". Mit «Rückgängig» kommst du zum vorigen Blatt zurück.");
             });
-        }).catch(function (e) { console.error(e); melden("Das ist keine Datei aus dem Baukasten, oder der Speicher ist voll."); });
+        }).catch(function (e) { console.error(e); sagen("Das ist keine Datei aus dem Baukasten, oder der Speicher ist voll. Gesucht ist die Datei mit der Endung .json.", null, true); });
     });
-    // Ausschnitte und Handschrift, die weder auf diesem Blatt noch in einer Vorlage oder im Verlauf vorkommen
+    // Ausschnitte und Handschrift, die weder auf einem Blatt der Liste noch in einer Vorlage oder im Verlauf vorkommen
     function unbenutzt() {
-        var gebraucht = [letzter, speicher("baukasten-entwurf"), speicher("baukasten-entwurf-mappe")].concat(verlauf, vorlagen().map(function (v) { return v.a; })).reduce(function (l, a) { return l.concat(bildIds(a || "")); }, []);
+        var gebraucht = [letzter, speicher("baukasten-entwurf"), speicher("baukasten-entwurf-mappe")].concat(verlauf, BLAETTER.alle().map(function (x) { return x.a; }), vorlagen().map(function (v) { return v.a; })).reduce(function (l, a) { return l.concat(bildIds(a || "")); }, []);
         return BILDER.ids().then(function (l) { return l.filter(function (x) { return gebraucht.indexOf(x) < 0; }); }).catch(function () { return []; });
     }
     function aufraeumenZeigen() { unbenutzt().then(function (l) { $("aufraeumen").hidden = !l.length; $("aufraeumen").firstElementChild.textContent = "Unbenutztes löschen (" + l.length + ")"; }); }
     $("aufraeumen").firstElementChild.addEventListener("click", function () {
         unbenutzt().then(function (l) {
-            if (!l.length || !window.confirm(l.length + (l.length === 1 ? " Eintrag" : " Einträge") + " löschen (Ausschnitte oder Handschrift), die auf diesem Blatt und in den Vorlagen nicht vorkommen? Blätter, die du nur als Link aufbewahrt hast, verlieren sie. Das lässt sich nicht rückgängig machen.")) return;
+            if (!l.length || !window.confirm(l.length + (l.length === 1 ? " Eintrag" : " Einträge") + " löschen (Ausschnitte oder Handschrift), die auf keinem Blatt dieser Liste und in keiner Vorlage vorkommen? Blätter, die du nur als Link aufbewahrt hast, verlieren sie. Das lässt sich nicht rückgängig machen.")) return;
             return Promise.all(l.map(BILDER.loeschen)).then(aufraeumenZeigen);
         });
     });
@@ -513,7 +566,7 @@
     // Speichern in der Bibliothek, im Journal oder in der Übemappe (blattdatei.js)
     var speichern = BLATTDATEI.knopf(document.querySelector(".leiste"), { mappe: $("in-mappe"), mappeSagt: $("sichern-hinweis"), uebernehmen: function (bib) {
         blatt.bib = bib; for (var i = beginn; i < verlauf.length; i++) verlauf[i] = BLATTDATEI.mitBib(verlauf[i], bib);
-        letzter = schreiben(); geaendert(false, true);
+        var vor = letzter; letzter = schreiben(); halten(vor); geaendert(false, true);
     } });
     function marcZeigen() { $("marc").setAttribute("aria-pressed", BLATTDATEI.istMarc() ? "true" : "false"); marcNav(); }
     $("marc").addEventListener("click", function () { BLATTDATEI.istMarc(!BLATTDATEI.istMarc()); marcZeigen(); speichern.zeichnen(); }); marcZeigen();
@@ -523,15 +576,19 @@
         BLATTDATEI.kopieren(letzter, url, function (kurz) { k.textContent = !kurz && bildIds(letzter).length ? "Kopiert, ohne Bilder und Notizen" : "Link kopiert ✓"; setTimeout(function () { k.textContent = "Link kopieren"; }, 2600); });
     });
     function allesZeigen() { listeZeigen(); blattZeigen(); }
-    window.addEventListener("hashchange", function () { if (location.hash.slice(1) !== letzter) laden(location.hash.slice(1)); });
-    window.addEventListener("pageshow", function (e) { if (e.persisted) laden(speicher(ENTWURF) || letzter); });   // zurück vom Färben
+    window.addEventListener("hashchange", function () { if (location.hash.slice(1) !== letzter) wechseln(location.hash.slice(1), false, "link"); });
+    window.addEventListener("pageshow", function (e) { if (!e.persisted) return; var x = nr && BLAETTER.finden(nr); laden(x ? x.a : speicher(ENTWURF) || letzter); });   // zurück vom Färben oder Schreiben
     function nachtrag(a) {   // mit «Zurück» vom Schreiben: Die Adresse im Verlauf kennt die neue Handschrift noch nicht
         try {
             var n = performance.getEntriesByType("navigation")[0], x = JSON.parse(sessionStorage.getItem("baukasten-nachtrag") || "[]"); sessionStorage.removeItem("baukasten-nachtrag");
             return n && n.type === "back_forward" && x[0] === a && typeof x[1] === "string" ? x[1] : a;
         } catch (e) { return a; }
     }
-    laden(location.hash.length > 1 ? nachtrag(location.hash.slice(1)) : speicher(ENTWURF));
+    (function () {   // Start: beim ersten Mal den bisherigen Entwurf in die Liste, dann das Blatt aus der Adresse
+        var e = speicher(ENTWURF), a = location.hash.length > 1 ? nachtrag(location.hash.slice(1)) : e;
+        if (BLAETTER.neu() && e && !MAPPE && !BLAETTER.leer(e)) { blatt = lesen(e); letzter = schreiben(); BLAETTER.halten("", letzter, ""); }
+        blatt = lesen(a); letzter = schreiben(); zuordnen(true); laden(a);
+    })();
     if (/(^#|&)bau=1/.test(location.hash) && blatt.module.length) bereich(false);
     PRAES.start({ rahmen: function () { return $("rahmen"); }, neuLaden: vorschau, oeffnen: oeffnen, markieren: markieren, zurueck: function () { $("zurueck").click(); } });
 })();

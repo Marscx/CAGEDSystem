@@ -215,5 +215,5 @@ var BLATTDATEI = (function () {
         var los = window.ClipboardItem && navigator.clipboard.write ? navigator.clipboard.write([new ClipboardItem({ "text/plain": text.then(function (t) { return new Blob([t], { type: "text/plain" }); }) })]) : text.then(function (t) { return navigator.clipboard.writeText(t); });
         los.then(function () { sagen(war); }, vonHand);
     }
-    return { gueltig: gueltig, bildIds: bildIds, packen: packen, sichern: sichern, einlesen: einlesen, ausMappe: ausMappe, empfangen: empfangen, knopf: knopf, kurzerLink: kurzerLink, kopieren: kopieren, istMarc: istMarc, mitBib: mitBib };
+    return { gueltig: gueltig, bildIds: bildIds, packen: packen, sichern: sichern, einlesen: einlesen, ausMappe: ausMappe, empfangen: empfangen, knopf: knopf, kurzerLink: kurzerLink, kurz: kurz, BIB: BIB, kopieren: kopieren, istMarc: istMarc, mitBib: mitBib };
 })();

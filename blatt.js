@@ -684,6 +684,7 @@
             if (bau) { var pr = document.getElementById("praesentieren"); pr.hidden = false; pr.addEventListener("click", function () { pr.href = "baukasten.html?praes=1" + location.hash; }); }
             if (bau) bea.addEventListener("click", function () { bea.href = "baukasten.html" + location.hash; });
             if (bau && typeof BLATTDATEI !== "undefined") {
+                BLAETTER.mitlaufen();
                 var erste = BAU.blattSchreiben(BAU.blattLesen(new URLSearchParams(location.hash.slice(1))));
                 BLATTDATEI.knopf(leiste, { uebernehmen: function (bib) {   // in der Bibliothek gespeichert: Adresse und Entwurf des Baukastens nachführen
                     var alt = BAU.blattSchreiben(BAU.blattLesen(new URLSearchParams(location.hash.slice(1)))), neu = BLATTDATEI.mitBib(alt, bib); history.replaceState(null, "", location.pathname + location.search + "#" + neu);
