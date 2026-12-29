@@ -85,6 +85,7 @@ var ZEIGER = (function () {
         s.uhr = setTimeout(function () { s.g.classList.add("weg"); if (spur === s) spur = null; setTimeout(function () { s.g.remove(); }, VERBLASST); }, BLEIBT);
     }
     function rollen(x, y) {   // zuerst die Vorschau, an ihrem Ende die ganze Seite
+        if (api.rollen) { api.rollen(x, y); return; }   // Präsentation: rollt und vergrössert selber
         var b = flaeche.parentNode, vorher = b.scrollTop; b.scrollTop += y; if (b.scrollTop === vorher) window.scrollBy(x, y);
     }
 
@@ -95,5 +96,6 @@ var ZEIGER = (function () {
         });
         melden.push(function (a) { l.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.zeiger === a ? "true" : "false"); }); });
     }
-    return { setzen: setzen, knoepfe: knoepfe, beiWechsel: function (f) { melden.push(f); } };
+    var api = { setzen: setzen, knoepfe: knoepfe, beiWechsel: function (f) { melden.push(f); }, rollen: null };
+    return api;
 })();

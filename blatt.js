@@ -73,7 +73,7 @@
         allePfeile();
         auswahlKnoepfe();
         if (typeof FAERBEN !== "undefined") FAERBEN.start({ blatt: blatt, q: q, farben: punktFarben, knopf: vorschau ? null : document.getElementById("faerben"), fertig: allePfeile });
-        if (bau && typeof HANDSCHRIFT !== "undefined") return HANDSCHRIFT.start({ blatt: blatt, vorschau: !!vorschau, knopf: document.getElementById("schreiben"), faerben: document.getElementById("faerben"), neu: allePfeile });
+        if (bau && typeof HANDSCHRIFT !== "undefined") return HANDSCHRIFT.start({ blatt: blatt, vorschau: !!vorschau, praes: !!vorschau && /[?&]praes=1/.test(location.search), knopf: document.getElementById("schreiben"), faerben: document.getElementById("faerben"), neu: allePfeile });
     }).then(function () {
         document.body.classList.add("fertig");   // Zeichen für das PDF-Werkzeug
     }).catch(function (e) {
@@ -669,11 +669,13 @@
     // ---------- Knöpfe: Drucken / PDF, PDF herunterladen, Link kopieren ----------
     var leiste = document.getElementById("knoepfe");
     if (vorschau) document.body.classList.add("eingebettet");
+    if (vorschau && /[?&]praes=1/.test(location.search)) document.body.classList.add("praes-blatt");
     if (leiste && (name || kadenz || formen || lesenArt || stufe || bau) && !vorschau) {   // vorschau=1: eingebettet im Eingabeblatt, ohne Knöpfe
         leiste.hidden = false;
         ZEIGER.knoepfe(document.getElementById("zeigen"), document.getElementById("blatt"));
         document.getElementById("faerben").addEventListener("click", function () { ZEIGER.setzen(""); });
         if (kadenz || formen || lesenArt || stufe || bau) { var bea = document.getElementById("bearbeiten"); bea.href = bau ? "baukasten.html" + location.hash : (stufe ? "stufen.html" : lesenArt ? "lesen.html" : formen ? "formen.html" : "kadenz.html") + location.search; bea.hidden = false;
+            if (bau) { var pr = document.getElementById("praesentieren"); pr.hidden = false; pr.addEventListener("click", function () { pr.href = "baukasten.html?praes=1" + location.hash; }); }
             if (bau) bea.addEventListener("click", function () { bea.href = "baukasten.html" + location.hash; });
             if (bau && typeof BLATTDATEI !== "undefined") BLATTDATEI.knopf(leiste); }
         var pdf = "blaetter/pdf/" + name + ".pdf";

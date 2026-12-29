@@ -9,6 +9,8 @@
 // Wo sie gespeichert sind: im Browser dieses Geräts (bilderspeicher.js), im Link steht nur die Kennung hand=….
 //   Jedes Öffnen des Schreibens legt neue Einträge an. So behalten Vorlagen und «Rückgängig» im Baukasten ihren alten Stand.
 //
+// In der Präsentation (praesentation.js) steht das Blatt in einem Rahmen, die Knöpfe sind aussen: Sie bedienen HANDSCHRIFT.fern.
+//
 // Ein Strich: { w: "stift" | "marker", f: "#0b1220", d: Dicke, a: Höhe, die über die Zeile entscheidet, p: [x, y, Druck, x, y, Druck, …] }
 //   Masse in Pixeln des Papiers (96 pro Zoll) ab der linken oberen Ecke des Ankers; Druck 0–100, 50 ohne Drucksensor.
 
@@ -19,9 +21,9 @@ var HANDSCHRIFT = (function () {
                    marker: [["#f4cc3d", "Gelb"], ["#5fcf80", "Grün"], ["#f08c3a", "Orange"], ["#5aa9f0", "Blau"]] };
     var DICKEN = { stift: [["1.4", "Fein"], ["2.2", "Mittel"], ["3.8", "Dick"]], marker: [["9", "Fein"], ["14", "Mittel"], ["22", "Dick"]] };
 
-    function start(o) {   // o: blatt, vorschau, knopf, neu (Blatt neu ausrichten), faerben (Knopf «Färben»)
+    function start(o) {   // o: blatt, vorschau, knopf, neu (Blatt neu ausrichten), faerben (Knopf «Färben»), praes (in der Präsentation)
         var blatt = o.blatt, b = BAU.blattLesen(new URLSearchParams(location.hash.slice(1)));
-        var anker = [], stand = {}, leiste = null, flaeche = null, verlauf = [], strich = null, radiert = null, letzterStrich = null;
+        var anker = [], stand = {}, anfang = {}, leiste = null, flaeche = null, aktiv = false, verlauf = [], strich = null, radiert = null, letzterStrich = null;
         var werkzeug = "stift", zuletzt = "stift", wahl = { stift: { f: 0, d: 1 }, marker: { f: 0, d: 1 } }, nurStift = merker() === "1", finger = {}, reihe = Promise.resolve(), spaeter = false;   // spaeter: Fenster änderte sich mitten im Strich
 
         adresse.anfang = BAU.blattSchreiben(b);   // mit dieser Adresse steht das Blatt im Verlauf des Browsers
@@ -33,7 +35,7 @@ var HANDSCHRIFT = (function () {
         function kennung(key) { return key === "blatt" ? b.hand : b.module[key] ? b.module[key].hand : ""; }
         function f() { return +blatt.dataset.faktor || 1; }   // «Auf eine Seite verkleinern»
 
-        if (anker.some(function (a) { return kennung(a.key); })) papier();
+        if (o.praes || anker.some(function (a) { return kennung(a.key); })) papier();
         if (!o.vorschau && o.knopf) {
             o.knopf.hidden = false;
             o.knopf.addEventListener("click", function () { if (offen()) schliessen(); else oeffnen(); });
@@ -41,9 +43,10 @@ var HANDSCHRIFT = (function () {
         }
         var bereit = Promise.all(anker.map(function (a) {
             var id = kennung(a.key); if (!id) return null;
-            return BILDER.holen(id).then(function (x) { if (BILDER.gueltigeStriche(x)) stand[a.key] = { id: id, striche: x.striche, neu: false }; });
+            return BILDER.holen(id).then(function (x) { if (BILDER.gueltigeStriche(x)) { stand[a.key] = { id: id, striche: x.striche, neu: false }; anfang[a.key] = { id: id, striche: x.striche }; } });
         })).catch(function (e) { console.error(e); }).then(function () {
             alles(); window.addEventListener("resize", alles);
+            if (o.praes) fernbedienung();
             if (!o.vorschau && /(^|&)schreiben=1/.test(location.hash)) oeffnen();
         });
         return bereit;
@@ -123,7 +126,7 @@ var HANDSCHRIFT = (function () {
         function alles() { if (strich || radiert) { spaeter = true; return; } spaeter = false; letzterStrich = null; [].forEach.call(blatt.querySelectorAll("svg.hand"), function (s) { s.remove(); }); messen(); anker.forEach(zeigen); }
 
         // ---------- Schreiben ----------
-        function offen() { return !!leiste && !leiste.hidden; }
+        function offen() { return aktiv; }
         function merker(x) { try { if (x === undefined) return localStorage.getItem(STIFT); localStorage.setItem(STIFT, x); } catch (e) { return ""; } }
         function ort(e, a, u) {   // Zeiger → Papiermass im Anker; am Rand des bedruckbaren Bereichs ist Schluss
             var k = flaeche.getBoundingClientRect(), r = u.el.getBoundingClientRect();
@@ -154,6 +157,7 @@ var HANDSCHRIFT = (function () {
             reihe = reihe.then(adresse);
         }
         function adresse() {   // Kennungen in den Link und in den Entwurf des Baukastens schreiben
+            if (o.praes) { HANDSCHRIFT.fern.kennungen = function () { return [b.hand, b.module.map(function (m) { return m.hand; })]; }; HANDSCHRIFT.fern.geschrieben(b.hand, b.module.map(function (m) { return m.hand; })); return; }   // der Baukasten schreibt die Adresse
             var alt = BAU.blattSchreiben(BAU.blattLesen(new URLSearchParams(location.hash.slice(1)))), jetzt = new URLSearchParams(location.hash.slice(1));
             b.gefaerbt = jetzt.get("gefaerbt") || ""; b.schablone = /^[12]$/.test(jetzt.get("schablone") || "") ? jetzt.get("schablone") : "";
             var neu = BAU.blattSchreiben(b); history.replaceState(null, "", location.pathname + location.search + "#" + neu);
@@ -192,11 +196,11 @@ var HANDSCHRIFT = (function () {
         function bewegt(e) {
             if (finger[e.pointerId]) {
                 var k = Object.keys(finger), alt = finger[e.pointerId]; finger[e.pointerId] = { x: e.clientX, y: e.clientY };
-                if (k.length > 1) { window.scrollBy((alt.x - e.clientX) / k.length, (alt.y - e.clientY) / k.length); return; }
+                if (k.length > 1) { if (!o.praes) window.scrollBy((alt.x - e.clientX) / k.length, (alt.y - e.clientY) / k.length); return; }
             }
             if (radiert && radiert.id === e.pointerId) { alleOrte(e).forEach(radieren); return; }
             if (!strich || strich.id !== e.pointerId) return;
-            alleOrte(e).forEach(punkt); malen(strich.el, strich.s);
+            alleOrte(e).forEach(punkt); malen(strich.el, strich.s); gemeldet("strich");
         }
         function alleOrte(e) { var l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; return l.length ? l : [e]; }   // der Stift misst öfter, als der Bildschirm zeichnet
         function oben(e) {
@@ -236,6 +240,11 @@ var HANDSCHRIFT = (function () {
         }
         function zurueck() {
             if (!verlauf.length) return; var v = verlauf.pop(), keys = Object.keys(stand).filter(function (k) { return (v[k] || []) !== stand[k].striche; });
+            if (o.praes && !verlauf.length) {   // alles zurück: wieder die Kennungen vom Anfang, damit «Rückgängig» im Baukasten nahtlos weitergeht
+                stand = {}; Object.keys(anfang).forEach(function (k) { stand[k] = { id: anfang[k].id, striche: anfang[k].striche, neu: false }; });
+                b.hand = anfang.blatt ? anfang.blatt.id : ""; b.module.forEach(function (m, i) { m.hand = anfang[i] ? anfang[i].id : ""; });
+                anker.forEach(zeigen); reihe = reihe.then(adresse); letzterStrich = null; anzeigen(); return;
+            }
             keys.forEach(function (k) { aendern(k, v[k] || []); }); anker.forEach(zeigen); sichern(keys); letzterStrich = null; anzeigen();
         }
         function leeren() {
@@ -251,18 +260,36 @@ var HANDSCHRIFT = (function () {
         function oeffnen() {
             if (o.faerben && o.faerben.getAttribute("aria-pressed") === "true") o.faerben.click();
             if (!leiste) bauen();
-            ZEIGER.setzen("");
+            ZEIGER.setzen(""); aktiv = true;
             leiste.hidden = false; flaeche.hidden = false; document.body.classList.add("schreibt"); o.knopf.setAttribute("aria-pressed", "true");
             papier(); alles(); anzeigen();
         }
         function schliessen() {
-            abbrechen(); ZEIGER.setzen(""); leiste.hidden = true; flaeche.hidden = true; document.body.classList.remove("schreibt"); o.knopf.setAttribute("aria-pressed", "false");
+            abbrechen(); ZEIGER.setzen(""); aktiv = false; leiste.hidden = true; flaeche.hidden = true; document.body.classList.remove("schreibt"); o.knopf.setAttribute("aria-pressed", "false");
         }
-        function bauen() {
+        function flaecheBauen() {
             flaeche = document.createElement("div"); flaeche.className = "hand-flaeche"; blatt.appendChild(flaeche);
             flaeche.addEventListener("pointerdown", unten); flaeche.addEventListener("pointermove", bewegt); flaeche.addEventListener("pointerup", oben); flaeche.addEventListener("pointercancel", oben);
             flaeche.addEventListener("touchstart", beruehrt, { passive: false }); flaeche.addEventListener("touchmove", beruehrt, { passive: false });
             flaeche.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+        }
+        // Präsentation: gleiche Fläche, aber ohne eigene Leiste
+        function fernbedienung() {
+            flaecheBauen(); flaeche.hidden = true;
+            HANDSCHRIFT.fern = {
+                FARBEN: FARBEN, DICKEN: DICKEN, hinweis: "", melden: null, geschrieben: function () { },
+                an: function (w, x) { abbrechen(); werkzeug = w; if (x) wahl[w] = { f: x.f, d: x.d }; aktiv = true; flaeche.hidden = false; anzeigen(); },
+                aus: function () { abbrechen(); aktiv = false; flaeche.hidden = true; },
+                finger: function (x) { if (x !== undefined) { nurStift = !x; merker(nurStift ? "1" : "0"); finger = {}; anzeigen(); } return !nurStift; },
+                zurueck: function () { if (!verlauf.length) return false; zurueck(); return true; },
+                stand: function () { var k = {}; Object.keys(stand).forEach(function (x) { k[x] = stand[x].striche; }); return k; },
+                strich: function () { return strich ? { key: strich.ziel.a.key, s: strich.s } : null; },
+                setzen: function (key, striche) { stand[key] = { id: "", striche: striche, neu: true }; anker.forEach(function (a) { if (a.key === key) zeigen(a); }); }
+            };
+        }
+        function gemeldet(art) { if (o.praes && HANDSCHRIFT.fern && HANDSCHRIFT.fern.melden) HANDSCHRIFT.fern.melden(art); }
+        function bauen() {
+            flaecheBauen();
             leiste = document.createElement("div"); leiste.className = "faerben schreibleiste"; leiste.setAttribute("role", "toolbar"); leiste.setAttribute("aria-label", "Von Hand schreiben");
             leiste.innerHTML = '<div class="f-gruppe"><button type="button" data-w="stift">Stift</button><button type="button" data-w="marker">Marker</button><button type="button" data-w="radierer">Radierer</button></div>' +
                 '<div class="f-gruppe"><button type="button" data-w="punkt" title="Mit einem Punkt zeigen">Zeigepunkt</button><button type="button" data-w="linie" title="Mit einer Linie zeigen, die wieder verschwindet">Zeigelinie</button></div>' +
@@ -287,8 +314,10 @@ var HANDSCHRIFT = (function () {
             });
         }
         function zeigt(w) { return w === "punkt" || w === "linie"; }
-        function melden(x) { if (!leiste) return; var p = leiste.querySelector(".h-hinweis"); p.textContent = x; p.hidden = !x; }
+        function melden(x) { if (o.praes && HANDSCHRIFT.fern.hinweis !== x) { HANDSCHRIFT.fern.hinweis = x; gemeldet("stift"); } if (!leiste) return; var p = leiste.querySelector(".h-hinweis"); p.textContent = x; p.hidden = !x; }
         function anzeigen() {
+            flaeche.classList.toggle("rollen", nurStift);
+            if (o.praes) { gemeldet("stift"); return; }
             var an = function (e, x) { e.setAttribute("aria-pressed", x ? "true" : "false"); }, w = wahl[werkzeug], g = function (n) { return leiste.querySelector("[data-g=" + n + "]"); };
             [].forEach.call(leiste.querySelectorAll("[data-w]"), function (k) { an(k, k.dataset.w === werkzeug); });
             g("f").hidden = g("d").hidden = !w;
@@ -299,9 +328,8 @@ var HANDSCHRIFT = (function () {
             var fi = leiste.querySelector("[data-a=finger]"); fi.hidden = !navigator.maxTouchPoints; an(fi, !nurStift);
             leiste.querySelector("[data-a=zurueck]").disabled = !verlauf.length;
             leiste.querySelector("[data-a=leeren]").disabled = !anker.some(function (a) { return a.da && stand[a.key] && stand[a.key].striche.length; });
-            flaeche.classList.toggle("rollen", nurStift);
             document.body.style.setProperty("--leiste", leiste.offsetHeight + 32 + "px");
         }
     }
-    return { start: start };
+    return { start: start, fern: null };
 })();

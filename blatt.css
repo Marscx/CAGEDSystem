@@ -239,6 +239,9 @@ svg.hand.marker { z-index: 1; }
     .hand-flaeche { position: absolute; inset: 12mm; z-index: 3; touch-action: none; cursor: crosshair; outline: 1px dashed #c5cddd; outline-offset: 3px;
                     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
     .hand-flaeche.rollen { touch-action: pan-x pan-y pinch-zoom; }
+    .praes-blatt { touch-action: pan-x pan-y; }
+    .praes-blatt .hand-flaeche { outline: 0; }
+    .praes-blatt .hand-flaeche.rollen { touch-action: pan-x pan-y; }
     .hand-flaeche[hidden] { display: none; }
     .schreibt { padding-bottom: var(--leiste, 120px); -webkit-user-select: none; user-select: none; }
 }

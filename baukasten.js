@@ -52,8 +52,9 @@
     }
 
     // Nach jeder Änderung: Adresse, Entwurf und Vorschau nachführen. warten = beim Tippen kurz abwarten
-    function geaendert(warten) {
+    function geaendert(warten, still) {   // still: Die Vorschau zeigt die Änderung schon (Handschrift in der Präsentation)
         var a = schreiben();
+        if (a !== letzter && still && verlauf[verlauf.length - 1] === a) { verlauf.pop(); letzter = a; }   // Handschrift ganz zurückgenommen
         if (a !== letzter) { if (!warten || Date.now() - geaendert.zuletzt > 1500) verlauf.push(letzter); if (verlauf.length > 100) verlauf.shift(); letzter = a; geaendert.zuletzt = Date.now(); }
         history.replaceState(null, "", "#" + a); speicher(ENTWURF, a);
         $("zurueck").disabled = !verlauf.length;
@@ -61,6 +62,7 @@
         $("schreiben").href = "blatt.html#" + a + "&schreiben=1"; $("schreiben").setAttribute("aria-disabled", blatt.module.length ? "false" : "true");
         $("faerben").setAttribute("aria-disabled", blatt.module.some(anzahlGriffe) ? "false" : "true");
         var anz = blatt.module.filter(function (m) { return !istTeil(m); }).length; $("r-blatt").textContent = "Mein Blatt" + (anz ? " (" + anz + ")" : "");
+        if (still) return;
         clearTimeout(uhr); uhr = setTimeout(vorschau, warten ? 350 : 0);
     }
     geaendert.zuletzt = 0;
@@ -68,7 +70,7 @@
 
     // ---------- Vorschau: neues Blatt unsichtbar laden, dann austauschen (kein Flackern) ----------
     function vorschau() {
-        var nr = ++lauf, r = document.createElement("iframe"), box = $("vorschau"), huelle = document.createElement("div");
+        var nr = ++lauf, r = document.createElement("iframe"), box = $("vorschau"), huelle = document.createElement("div"), module = blatt.module.slice(), dieses = blatt;
         r.title = "Blatt"; r.style.cssText = "width:794px;height:1123px"; huelle.className = "hoehe"; huelle.style.cssText = "position:absolute;visibility:hidden;width:100%";
         huelle.appendChild(r); box.appendChild(huelle);
         r.addEventListener("load", function () {
@@ -76,27 +78,36 @@
             (function warten() {
                 if (nr !== lauf) { huelle.remove(); return; }   // schon überholt
                 if (!d.body.classList.contains("fertig") && mal++ < 300) { setTimeout(warten, 40); return; }
-                [].slice.call(box.children).forEach(function (x) { if (x !== huelle && !x.matches(".zeiger-flaeche")) x.remove(); });
+                var oben = box.scrollTop, seitlich = box.scrollLeft;
+                [].slice.call(box.children).forEach(function (x) { if (x !== huelle && !x.matches(".zeiger-flaeche, .praes-hand")) x.remove(); });
                 huelle.style.cssText = ""; r.id = "rahmen";
                 var b = d.getElementById("blatt"), n = +b.dataset.seiten || 1;
-                r.dataset.h = Math.max(1123, b.scrollHeight); einpassen();
+                r.dataset.h = Math.max(1123, b.scrollHeight); einpassen(); box.scrollTop = oben; box.scrollLeft = seitlich || box.scrollLeft;
                 $("seiten").textContent = !blatt.module.length ? "" : (n === 1 ? "1 Seite" : n + " Seiten") + (b.dataset.zuviel ? " (zu viel für eine Seite)" : "");
-                d.addEventListener("click", function (e) { var m = e.target.closest("[data-modul]"); if (m) oeffnen(+m.dataset.modul); });
-                markieren();
+                d.addEventListener("click", function (e) { if (PRAES.an()) return; var m = e.target.closest("[data-modul]"); if (m) oeffnen(+m.dataset.modul); });
+                markieren(); if (PRAES.an()) { handschrift(r, dieses, module, nr); PRAES.neuesBlatt(); }
             })();
         });
-        r.src = "blatt.html?vorschau=1&n=" + nr + "#" + letzter;
+        r.src = "blatt.html?vorschau=1" + (PRAES.an() ? "&praes=1" : "") + "&n=" + nr + "#" + letzter;
     }
     function einpassen() {
         var r = $("rahmen"); if (!r) return;
+        if (PRAES.an()) { PRAES.einpassen(); return; }
         var f = $("vorschau").clientWidth / 794; r.style.height = r.dataset.h + "px"; r.style.transform = "scale(" + f + ")";
         r.parentNode.style.height = Math.ceil(r.dataset.h * f) + "px";
     }
     window.addEventListener("resize", einpassen);
     ZEIGER.knoepfe($("zeigen"), $("vorschau"));   // liegt über der Vorschau und bleibt an, wenn sie neu gezeichnet wird
+    function handschrift(r, dieses, module, nr) {   // Präsentation: Kennungen der Handschrift übernehmen. module: die Module, wie sie beim Zeichnen dieser Vorschau standen
+        if (!r.contentWindow.HANDSCHRIFT || !r.contentWindow.HANDSCHRIFT.fern) return;   // leeres Blatt
+        r.contentWindow.HANDSCHRIFT.fern.geschrieben = function (kopf, l) {
+            if (dieses !== blatt) return;   // inzwischen ein anderes Blatt offen
+            blatt.hand = kopf; module.forEach(function (m, i) { m.hand = l[i]; }); geaendert(false, nr === lauf);
+        };
+    }
     function markieren() {
         var r = $("rahmen"); if (!r || !r.contentDocument) return;
-        [].forEach.call(r.contentDocument.querySelectorAll("[data-modul]"), function (e) { e.classList.toggle("offen", !$("blattteil").hidden && blatt.module[e.dataset.modul] === offen); });
+        [].forEach.call(r.contentDocument.querySelectorAll("[data-modul]"), function (e) { e.classList.toggle("offen", !$("blattteil").hidden && (!PRAES.an() || PRAES.fensterOffen()) && blatt.module[e.dataset.modul] === offen); });
     }
 
     // ---------- Links oben: Suchen oder Mein Blatt ----------
@@ -520,4 +531,5 @@
     }
     laden(location.hash.length > 1 ? nachtrag(location.hash.slice(1)) : speicher(ENTWURF));
     if (/(^#|&)bau=1/.test(location.hash) && blatt.module.length) bereich(false);
+    PRAES.start({ rahmen: function () { return $("rahmen"); }, neuLaden: vorschau, oeffnen: oeffnen, markieren: markieren, zurueck: function () { $("zurueck").click(); } });
 })();
