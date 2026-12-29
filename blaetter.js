@@ -32,9 +32,9 @@ var BLAETTER = (function () {
         },
         loeschen: function (nr) { var l = alle(), i = l.findIndex(function (x) { return x.nr === nr; }); if (i < 0) return null; var x = l.splice(i, 1)[0]; schreiben(l); return { x: x, i: i }; },
         zurueck: function (w) { var l = alle().filter(function (x) { return x.nr !== w.x.nr; }); l.splice(w.i, 0, w.x); return schreiben(l); },
-        // Über 20 hinaus: Blätter weglassen, die genau so in der Bibliothek liegen. kurz(a) → Versprechen auf ihren Link oder ""
-        aufraeumen: function (kurz) {
-            return Promise.all(alle().slice(ZAHL).map(function (x) { return kurz(x.a).then(function (k) { return k ? x : null; }); })).then(function (weg) {
+        // Über 20 hinaus: Blätter weglassen, die genau so in der Bibliothek liegen. gesichert(a) → Versprechen auf true oder false
+        aufraeumen: function (gesichert) {
+            return Promise.all(alle().slice(ZAHL).map(function (x) { return gesichert(x.a).then(function (k) { return k ? x : null; }); })).then(function (weg) {
                 weg = weg.filter(Boolean); if (weg.length) schreiben(alle().filter(function (x) { return !weg.some(function (w) { return w.nr === x.nr && w.a === x.a; }); }));
             });
         },

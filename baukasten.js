@@ -69,7 +69,7 @@
     function laden(a) { blatt = lesen(a); letzter = schreiben(); offen = null; allesZeigen(); geaendert(); }
 
     // ---------- Blätter auf diesem Gerät (blaetter.js) ----------
-    var MAPPE = BLATTDATEI.ausMappe(), gehalten = true;
+    var MAPPE = BLATTDATEI.ausMappe(), INTERN = BLATTDATEI.INTERN, gehalten = true;
     function halten(vorher) {   // Blätter aus einer Mappe oder einem Journal nicht: Sie gehören dorthin zurück
         if (MAPPE && !MAPPE.zentral || letzter === unveraendert || BLAETTER.leer(letzter)) return;
         unveraendert = ""; var x = BLAETTER.halten(nr, letzter, vorher); nr = x.nr; gehalten = x.ok;
@@ -101,22 +101,43 @@
         var war = x.nr === nr, w = BLAETTER.loeschen(x.nr); if (!w) { blaetterZeigen(); return; }
         if (war) { nr = ""; wechseln("bau=1"); }
         blaetterZeigen();
-        sagen("«" + BLAETTER.name(x.a) + "» ist auf diesem Gerät gelöscht." + (/(^|&)bib=/.test(x.a) ? " In der Bibliothek bleibt es." : ""), ["Rückgängig", function () {
+        sagen("«" + BLAETTER.name(x.a) + "» ist auf diesem Gerät gelöscht." + (INTERN && /(^|&)bib=/.test(x.a) ? " In der Bibliothek bleibt die gespeicherte Fassung." : ""), ["Rückgängig", function () {
             BLAETTER.zurueck(w); if (war && BLAETTER.leer(letzter)) { wechseln(x.a); nr = x.nr; } blaetterZeigen(); sagen("Wieder da.", null, true);
         }], true);
     }
-    function blaetterZeigen() {
-        var l = BLAETTER.alle(); $("aus-bibliothek").hidden = !BLATTDATEI.istMarc(); $("aus-bibliothek").href = BLATTDATEI.BIB + "/";
+    var zeigt = 0;
+    async function blaetterZeigen() {
+        var l = BLAETTER.alle(), jetzt = ++zeigt; aufraeumenZeigen();
+        if (INTERN) {   // Was genau so in der Bibliothek liegt, steht dort und nicht doppelt hier
+            var da = await Promise.all(l.map(function (x) { return x.nr === nr ? false : BLATTDATEI.gesichert(x.a); })); if (jetzt !== zeigt) return;
+            l = l.filter(function (x, i) { return !da[i]; });
+        }
         $("blaetter-liste").replaceChildren.apply($("blaetter-liste"), l.map(function (x) {
             var li = document.createElement("li"), auf = knopf("", null, function () { blattOeffnen(x); }), n = document.createElement("b"), s = document.createElement("small"), d = new Date(x.zeit), wann = d.toLocaleDateString("de-CH") + ", " + d.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" }), mitBib = /(^|&)bib=/.test(x.a);
-            n.textContent = BLAETTER.name(x.a); s.textContent = wann + (x.nr === nr ? " · jetzt offen" : "") + (mitBib ? " · in der Bibliothek" : " · nur auf diesem Gerät"); auf.append(n, s);
-            if (mitBib) BLATTDATEI.kurz(x.a).then(function (k) { if (!k) s.textContent += ", hier seither geändert"; });
+            n.textContent = BLAETTER.name(x.a); s.textContent = wann + (x.nr === nr ? " · jetzt offen" : "") + (INTERN ? mitBib ? " · geändert, noch nicht gespeichert" : " · nur auf diesem Gerät" : ""); auf.append(n, s);
+            if (INTERN && mitBib && x.nr === nr) BLATTDATEI.gesichert(x.a).then(function (k) { if (k) s.textContent = s.textContent.replace("geändert, noch nicht gespeichert", "gespeichert"); });
             li.append(auf, knopf("×", null, function () { blattLoeschen(x); }, "«" + n.textContent + "» auf diesem Gerät löschen")); return li;
         }));
-        if (!l.length) { var li = document.createElement("li"); li.className = "hinweis"; li.textContent = "Noch keine Blätter. Sobald du etwas auf ein Blatt legst, steht es hier."; $("blaetter-liste").append(li); }
-        aufraeumenZeigen();
+        if (!l.length) { var li = document.createElement("li"); li.className = "hinweis"; li.textContent = INTERN ? "Auf diesem Gerät liegt nichts Ungespeichertes." : "Noch keine Blätter. Sobald du etwas auf ein Blatt legst, steht es hier."; $("blaetter-liste").append(li); }
     }
-    $("blaetter-auf").addEventListener("click", function () { sagen("", null, true); blaetterZeigen(); $("blaetter").showModal(); BLAETTER.aufraeumen(BLATTDATEI.kurz).then(blaetterZeigen); });
+    // ---------- Nur in der Bibliothek: gespeicherte Blätter, auf allen Geräten dieselben ----------
+    var zentral = [];
+    function zentralHolen() {
+        return BLATTDATEI.api().then(function (a) { zentral = a.blaetter; zentralZeigen(); }).catch(function (f) {
+            if (f.anmelden) { BLATTDATEI.anmelden(); return; } $("blaetter-zentral").replaceChildren(f.message);
+        });
+    }
+    function zentralZeigen() {
+        var eben = function (t) { return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }, worte = eben($("bl-suche").value).split(/\s+/).filter(Boolean);
+        var l = zentral.filter(function (x) { return worte.every(function (w) { return eben(x.titel).indexOf(w) >= 0; }); });
+        $("blaetter-zentral").replaceChildren.apply($("blaetter-zentral"), l.slice(0, 40).map(function (x) {
+            var li = document.createElement("li"), a = document.createElement("a"), n = document.createElement("b"), s = document.createElement("small");
+            a.href = "b.html#" + x.kennung + ".bauen"; if (MAPPE) { a.target = "_blank"; a.rel = "noopener"; }
+            n.textContent = x.titel; s.textContent = x.zeit.slice(0, 10).split("-").reverse().join("."); a.append(n, s); li.append(a); return li;
+        }));
+        if (l.length > 40 || !l.length) { var li = document.createElement("li"); li.className = "hinweis"; li.textContent = l.length ? "und " + (l.length - 40) + " weitere. Suche nach dem Titel." : zentral.length ? "Nichts gefunden." : "Noch nichts gespeichert."; $("blaetter-zentral").append(li); }
+    }
+    $("blaetter-auf").addEventListener("click", function () { sagen("", null, true); blaetterZeigen(); $("blaetter").showModal(); if (INTERN) { zentralHolen(); BLAETTER.aufraeumen(BLATTDATEI.gesichert).then(blaetterZeigen); } });
     $("blaetter-zu").addEventListener("click", function () { $("blaetter").close(); });
     $("blaetter").addEventListener("click", function (e) { if (e.target === this) this.close(); });
 
@@ -568,13 +589,17 @@
         blatt.bib = bib; for (var i = beginn; i < verlauf.length; i++) verlauf[i] = BLATTDATEI.mitBib(verlauf[i], bib);
         var vor = letzter; letzter = schreiben(); halten(vor); geaendert(false, true);
     } });
-    function marcZeigen() { $("marc").setAttribute("aria-pressed", BLATTDATEI.istMarc() ? "true" : "false"); marcNav(); }
-    $("marc").addEventListener("click", function () { BLATTDATEI.istMarc(!BLATTDATEI.istMarc()); marcZeigen(); speichern.zeichnen(); }); marcZeigen();
+    if (INTERN) {
+        $("als-neu").addEventListener("click", function () { speichern.alsNeu($("als-neu-sagt")); });
+        $("bl-suche").addEventListener("input", zentralZeigen);
+        UMZUG.start({ knopf: $("umzug"), sagt: $("umzug-sagt"), fertig: function () { blaetterZeigen(); vorlagenZeigen(); listeZeigen(); }, hinweis: sagen });
+        zentralHolen();   // prüft gleich die Anmeldung
+    }
     $("drucken").addEventListener("click", function () { var r = $("rahmen"); if (r) { r.contentWindow.focus(); r.contentWindow.print(); } });
-    $("link").addEventListener("click", function () {
-        var url = new URL("baukasten.html#" + letzter, location.href).href, k = this;
-        BLATTDATEI.kopieren(letzter, url, function (kurz) { k.textContent = !kurz && bildIds(letzter).length ? "Kopiert, ohne Bilder und Notizen" : "Link kopiert ✓"; setTimeout(function () { k.textContent = "Link kopieren"; }, 2600); });
+    if ($("link")) $("link").addEventListener("click", function () {
+        var k = this; BLATTDATEI.kopieren(new URL("baukasten.html#" + letzter, location.href).href, function () { k.textContent = bildIds(letzter).length ? "Kopiert, ohne Bilder und Notizen" : "Link kopiert ✓"; setTimeout(function () { k.textContent = "Link kopieren"; }, 2600); });
     });
+    if (!INTERN) try { if (localStorage.getItem("baukasten-bibliothek") === "1") { sagen("Dein Baukasten ist jetzt in der Bibliothek.", ["Öffnen", function () { location.href = BLATTDATEI.BIB + "/baukasten/baukasten.html"; }]); clearTimeout(sagen.uhr); } } catch (e) { }   // Geräte, die Marc früher eingerichtet hat
     function allesZeigen() { listeZeigen(); blattZeigen(); }
     window.addEventListener("hashchange", function () { if (location.hash.slice(1) !== letzter) wechseln(location.hash.slice(1), false, "link"); });
     window.addEventListener("pageshow", function (e) { if (!e.persisted) return; var x = nr && BLAETTER.finden(nr); laden(x ? x.a : speicher(ENTWURF) || letzter); });   // zurück vom Färben oder Schreiben

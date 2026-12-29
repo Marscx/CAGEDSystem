@@ -700,7 +700,7 @@
             if (k.dataset.a === "drucken") window.print();
             if (k.dataset.a === "link") {
                 var ok = function () { var alt = k.textContent; k.textContent = "Link kopiert ✓"; setTimeout(function () { k.textContent = alt; }, 1800); };
-                if (bau && typeof BLATTDATEI !== "undefined") BLATTDATEI.kopieren(location.hash.slice(1), location.href, ok);
+                if (bau && typeof BLATTDATEI !== "undefined") BLATTDATEI.kopieren(location.href, ok);
                 else if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(ok, function () { window.prompt("Link", location.href); });
                 else window.prompt("Link", location.href);
             }

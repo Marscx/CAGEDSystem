@@ -102,17 +102,18 @@
 					<div class="knoepfe-wahl"><button type="button" id="sichern">Als Datei sichern</button></div>
 					<p class="hinweis" id="sichern-hinweis" aria-live="polite">Die Datei enthält auch die Ausschnitte aus PDFs und deine Handschrift. So kommt das Blatt auf ein anderes Gerät, und du hast eine Sicherung. Öffnen kannst du sie unter «Blätter».</p>
 				</fieldset>
-				<fieldset><legend>Übemappe</legend>
+<!--extern-->				<fieldset><legend>Übemappe</legend>
 					<div class="knoepfe-wahl"><button type="button" id="in-mappe">In eine Übemappe legen</button></div>
 					<p class="hinweis">Für Lehrpersonen und SuS, die ihre Unterlagen in einer eigenen Datei führen.</p>
 				</fieldset>
-				<fieldset><legend>Vorlagen auf diesem Gerät</legend>
+<!--/extern--><!--intern
+				<fieldset><legend>Bibliothek</legend>
+					<div class="knoepfe-wahl"><button type="button" id="als-neu">Als neues Blatt speichern</button></div>
+					<p class="hinweis" id="als-neu-sagt" role="status">«Speichern» ersetzt die bisherige Fassung. Hier entsteht ein eigener Eintrag.</p>
+				</fieldset>
+intern-->				<fieldset><legend>Vorlagen auf diesem Gerät</legend>
 					<ul id="vorlagen" class="vorlagen"></ul>
 					<div class="knoepfe-wahl"><button type="button" id="merken">Blatt als Vorlage speichern</button></div>
-				</fieldset>
-				<fieldset><legend>Bibliothek von Marc</legend>
-					<div class="knoepfe-wahl"><button type="button" id="marc" aria-pressed="false">Auf diesem Gerät verwenden</button></div>
-					<p class="hinweis">Braucht das Passwort von Marc.</p>
 				</fieldset>
 				</details>
 			</section>
@@ -127,8 +128,8 @@
 				<a id="faerben" href="#" title="Blatt öffnen und die Griffbilder selber färben">Färben</a>
 				<a id="schreiben" href="#" title="Blatt öffnen und von Hand darauf schreiben">Schreiben</a>
 				<a id="oeffnen" href="#" title="Blatt öffnen, einzelne Bilder auswählen und kopieren">Blatt öffnen</a>
-				<button type="button" id="link">Link kopieren</button>
-				<button type="button" id="zurueck" disabled>Rückgängig</button>
+<!--extern-->				<button type="button" id="link">Link kopieren</button>
+<!--/extern-->				<button type="button" id="zurueck" disabled>Rückgängig</button>
 				<span id="zeigen" class="zeiger-wahl" role="group" aria-label="Auf dem Blatt zeigen"><span class="hinweis">Zeigen:</span></span>
 				<span id="seiten" class="hinweis" aria-live="polite"></span>
 			</div>
@@ -139,12 +140,18 @@
 		<!-- Die letzten Blätter auf diesem Gerät (blaetter.js) -->
 		<dialog id="blaetter" class="blaetter" aria-labelledby="blaetter-titel">
 			<div class="bl-kopf"><h2 id="blaetter-titel">Blätter</h2><button type="button" id="blaetter-zu">Schliessen</button></div>
-			<div class="knoepfe-wahl"><a class="knopf" id="aus-bibliothek" href="#" hidden>Aus der Bibliothek</a><button type="button" id="holen">Datei öffnen</button></div>
+			<div class="knoepfe-wahl"><button type="button" id="holen">Datei öffnen</button></div>
 			<input type="file" id="holen-datei" accept=".json,application/json" hidden>
 			<p class="hinweis" id="blaetter-meldung" role="status"></p>
 			<ul id="blaetter-liste" class="blaetter-liste"></ul>
-			<p class="hinweis">Diese Liste gilt nur auf diesem Gerät. Was du sicher behalten willst, speichere zusätzlich, zum Beispiel als Datei.</p>
-			<div class="knoepfe-wahl" id="aufraeumen" hidden><button type="button">Unbenutztes löschen</button></div>
+<!--extern-->			<p class="hinweis">Diese Liste gilt nur auf diesem Gerät. Was du sicher behalten willst, speichere zusätzlich als Datei.</p>
+<!--/extern--><!--intern
+			<h3>In der Bibliothek</h3>
+			<input type="search" id="bl-suche" placeholder="Titel suchen" aria-label="In der Bibliothek suchen" autocomplete="off">
+			<ul id="blaetter-zentral" class="blaetter-liste"></ul>
+			<div class="knoepfe-wahl"><button type="button" id="umzug">Vom alten Baukasten holen</button></div>
+			<p class="hinweis" id="umzug-sagt" role="status"></p>
+intern-->			<div class="knoepfe-wahl" id="aufraeumen" hidden><button type="button">Unbenutztes löschen</button></div>
 		</dialog>
 
 		<!-- PDF öffnen und Zeilen einrahmen (ausschnitt.js) -->
@@ -182,7 +189,7 @@
 			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
 		</ul>
 	</footer>
-	<script src="bilderspeicher.js?v=4"></script>
+	<script src="bilderspeicher.js?v=5"></script>
 	<script src="ausschnitt.js?v=2"></script>
 	<script src="kadenz-vorlagen.js?v=1"></script>
 	<script src="kadenz.js?v=19"></script>
@@ -190,17 +197,17 @@
 	<script src="lesen.js?v=3"></script>
 	<script src="stufen.js?v=5"></script>
 	<script src="bausteine.js?v=3"></script>
-	<script src="module.js?v=11"></script>
+	<script src="module.js?v=12"></script>
 	<script src="lernziele.js?v=3"></script>
-	<script src="blattdatei.js?v=5"></script>
+	<script src="blattdatei.js?v=6"></script>
 	<script src="blaetter.js?v=1"></script>
-	<script src="tabeingabe.js?v=2"></script>
+<!--intern
+	<script src="umzug.js?v=1"></script>
+intern-->	<script src="tabeingabe.js?v=2"></script>
 	<script src="mustereingabe.js?v=5"></script>
 	<script src="zeiger.js?v=3"></script>
-	<script src="praesentation.js?v=1"></script>
-	<script src="marc-nav.js?v=1"></script>
+	<script src="praesentation.js?v=2"></script>
 	<script src="baukasten.js?v=15"></script>
-	<script src="live-senden.js?v=2"></script>
 </body>
 
 </html>

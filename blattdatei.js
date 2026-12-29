@@ -14,23 +14,24 @@
 //   Übemappe → Baukasten        { art: "blatt-bereit" }
 //   Baukasten → Übemappe        { art: "blatt-neu", datei }
 //   Übemappe → Baukasten        { art: "blatt-da" }        das Blatt wartet dort, bis jemand die Mappe wählt
-// Dieselbe Übergabe benützt das Dashboard der SuS-Seite (bibliothek.marcscheidegger.ch, sus-dashboard.js).
+// Dieselbe Übergabe benützt das Dashboard der SuS-Seite in der Bibliothek (sus-dashboard.js).
 //
-// Bibliothek: Marc speichert Blätter dort zentral, mit Handschrift, aber ohne Ausschnitte aus Noten (Urheberrecht). «In der Bibliothek speichern» öffnet
-// bibliothek.marcscheidegger.ch/#blatt (bibliothek.js, braucht seinen Login). Nachrichten wie oben, die letzte heisst anders:
-//   Bibliothek → Baukasten      { art: "blatt-gespeichert", bib, text }
+// Der Baukasten steht an zwei Orten, mit demselben Programm:
+//   caged.marcscheidegger.ch                      für alle. Nichts geht auf einen Server, von der Bibliothek ist nichts zu sehen.
+//   bibliothek.marcscheidegger.ch/baukasten/      für Marc, mit seinem Login (INTERN). Kopiert mit werkzeug/baukasten_holen.py im Projekt Bibliothek.
+// INTERN speichert der Knopf «Speichern» das ganze Blatt mit Ausschnitten und Handschrift über api.php. Lesen (blatt.php) geht auch nur mit Login.
 // bib = Kennung und Fassung, «20 Zeichen . 8 Zeichen». Sie steht danach in der Adresse des Blatts (BAU.blattSchreiben), damit
-// der Baukasten weiss, welchen Eintrag er beim nächsten Speichern ersetzt. SuS bekommen den kurzen Link b.html#Kennung.
-// Die Knöpfe der Bibliothek erscheinen nur auf Geräten, die Marc dafür eingerichtet hat (MARC im localStorage).
+// der Baukasten weiss, welchen Eintrag er beim nächsten Speichern ersetzt. b.html#Kennung öffnet das Blatt, b.html#Kennung.bauen den Baukasten.
 // Nachrichten gelten nur, wenn sie von einer Adresse in ERLAUBT kommen.
 // Braucht bilderspeicher.js und bausteine.js.
 
 var BLATTDATEI = (function () {
     "use strict";
-    var MARC = "baukasten-bibliothek", BIB = location.hostname === "localhost" ? "http://localhost:8802" : "https://bibliothek.marcscheidegger.ch";
+    var INTERN = /\/baukasten\//.test(location.pathname), LOKAL = location.hostname === "localhost";
+    var BIB = INTERN ? location.origin : LOKAL ? "http://localhost:8802" : "https://bibliothek.marcscheidegger.ch";
     var MERKER = "baukasten-mappe";   // sessionStorage: gilt nur in diesem Tab, { kennung, herkunft }
-    var ERLAUBT = ["https://marcscheidegger.ch", "https://www.marcscheidegger.ch", "https://bibliothek.marcscheidegger.ch"].concat(location.hostname === "localhost" ? ["http://localhost:8090", "http://localhost:8802"] : []);
-    var SEITE = location.hostname === "localhost" ? "http://localhost:8090" : ERLAUBT[0];
+    var ERLAUBT = INTERN ? [location.origin] : ["https://marcscheidegger.ch", "https://www.marcscheidegger.ch"].concat(LOKAL ? ["http://localhost:8090", "http://localhost:8803"] : []);
+    var SEITE = LOKAL ? "http://localhost:8090" : "https://marcscheidegger.ch";
 
     // ---------- Datei ----------
     function gueltig(x) { return BILDER.gueltig(x) || BILDER.gueltigeStriche(x); }
@@ -43,21 +44,6 @@ var BLATTDATEI = (function () {
     function schlank(b) {
         var zeit = +b.zeit || Date.now();
         return b.striche ? { id: b.id, striche: b.striche.map(function (s) { return { w: s.w, f: s.f, d: s.d, a: s.a, p: s.p }; }), zeit: zeit } : { id: b.id, daten: b.daten, b: +b.b, zeit: zeit };
-    }
-    // Für die Bibliothek: ohne die Ausschnitte, denn fremde Noten gehören nicht auf den Server. An ihrer Stelle stehen dort Stelle und Link,
-    // dazu das Mass, damit die Handschrift am richtigen Ort bleibt. → { datei, fehlen, ausschnitte: wie viele nicht mitkommen }
-    function packenZentral(a) {
-        var b = BAU.blattLesen(new URLSearchParams(a)), l = b.module.filter(function (m) { return m.t.id === "ausschnitt"; }), hand = b.module.map(function (m) { return m.hand; }).concat(b.hand).filter(function (x, i, y) { return x && y.indexOf(x) === i; });
-        b.bib = "";
-        return Promise.all(l.map(function (m) {
-            return BILDER.holen(m.w.bild).then(function (x) {
-                if (!BILDER.gueltig(x)) return;
-                return new Promise(function (ja) { var i = new Image(); i.onload = function () { m.w.mass = Math.round(x.b) + "x" + Math.max(1, Math.round(x.b * i.naturalHeight / i.naturalWidth)); ja(); }; i.onerror = ja; i.src = x.daten; });
-            }).catch(function () { });
-        })).then(function () { return Promise.all(hand.map(BILDER.holen)); }).then(function (h) {
-            var da = h.filter(BILDER.gueltigeStriche).map(schlank);
-            return { datei: { art: "baukasten-blatt", fassung: 1, blatt: BAU.blattSchreiben(b), bilder: da }, fehlen: hand.length - da.length, ausschnitte: l.length };
-        });
     }
     // Vollständige Datei herunterladen, mit Ausschnitten. Sie weiss, zu welchem Eintrag der Bibliothek sie gehört. → Text für die Anzeige
     function sichern(a) {
@@ -82,21 +68,33 @@ var BLATTDATEI = (function () {
         return Promise.all((Array.isArray(x.bilder) ? x.bilder : []).filter(gueltig).map(function (b) { return BILDER.speichern(schlank(b)); })).then(function () { return x.blatt; });
     }
 
-    // ---------- Bibliothek ----------
-    function istMarc(an) {   // Gerät für die Bibliothek eingerichtet? an = true oder false stellt um
-        try { if (an === true) localStorage.setItem(MARC, "1"); if (an === false) localStorage.removeItem(MARC); return localStorage.getItem(MARC) === "1"; } catch (e) { return false; }
+    // ---------- Bibliothek (nur INTERN) ----------
+    function vergessen() { try { sessionStorage.removeItem(MERKER); } catch (e) { } }   // Dieser Tab gehört nicht mehr zu einer Person oder Mappe
+    if (/[?&]frei(&|$)/.test(location.search)) { vergessen(); history.replaceState(null, "", location.pathname + location.hash); }   // Menü der Bibliothek
+    function api(d) {   // d fehlt: Liste der gespeicherten Blätter. Ein Fehler trägt den Text für Marc und «anmelden»
+        return fetch("../api.php" + (d ? "" : "?blaetter=1"), d ? { method: "POST", headers: { "Content-Type": "application/json", "X-Bibliothek": "1" }, body: JSON.stringify(d) } : { cache: "no-store" })
+            .catch(function () { throw new Error("Der Server antwortet nicht. Bist du mit dem Internet verbunden?"); })
+            .then(function (r) { return r.json().catch(function () { throw new Error(r.status === 413 ? "Das Blatt ist zu gross für den Server." : "Der Server hat einen Fehler gemeldet."); }); })
+            .then(function (a) { if (a.anmelden || a.fehler) { var f = new Error(a.fehler); f.anmelden = !!a.anmelden; f.anders = !!a.anders; f.weg = !!a.weg; throw f; } return a; });
     }
-    if (/[?&]ort=bibliothek(&|$)/.test(location.search)) {   // Links aus der Bibliothek richten das Gerät ein
-        istMarc(true); history.replaceState(null, "", location.pathname + location.search.replace(/([?&])ort=bibliothek(&|$)/, function (x, a, b) { return b ? a : ""; }) + location.hash);
+    function anmelden() { try { sessionStorage.setItem("nach-login", location.href); } catch (e) { } location.replace("../"); }   // bibliothek.js kommt nach dem Anmelden hierher zurück
+    // Speichert das Blatt → { bib, id, titel }. neu: als neuer Eintrag; vorher "" ersetzt ohne Rückfrage
+    function speichern(x, bib, vorher) {
+        return api({ a: "blatt", kennung: bib ? bib.slice(0, 20) : "", vorher: vorher, titel: x.titel, datei: JSON.stringify(x.datei) }).then(function (a) {
+            if (window.BroadcastChannel) { var k = new BroadcastChannel("sus-bibliothek"); k.postMessage({ art: "neu" }); k.close(); }   // offene Seiten der Bibliothek kennen den Eintrag gleich
+            return a;
+        });
     }
     function pruefsumme(text) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (h) { return [].map.call(new Uint8Array(h), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }); }
-    // → kurzer Link, wenn das Blatt genau so in der Bibliothek liegt, sonst ""
-    function kurz(a) {
-        var bib = BAU.blattLesen(new URLSearchParams(a)).bib; if (!bib || !window.crypto || !crypto.subtle) return Promise.resolve("");
-        return packenZentral(a).then(function (x) { return x.fehlen ? "" : pruefsumme(JSON.stringify(x.datei)); }).then(function (s) { return s && s.slice(0, 8) === bib.slice(21) ? new URL("b.html#" + bib.slice(0, 20), location.href).href : ""; }).catch(function () { return ""; });
+    // → Liegt das Blatt genau so in der Bibliothek?
+    function gesichert(a) {
+        var bib = BAU.blattLesen(new URLSearchParams(a)).bib; if (!bib || !window.crypto || !crypto.subtle) return Promise.resolve(false);
+        return packen(a).then(function (x) { return x.fehlen ? "" : pruefsumme(JSON.stringify(x.datei)); }).then(function (s) { return !!s && s.slice(0, 8) === bib.slice(21); }).catch(function () { return false; });
     }
     // Auf b.html: Blatt holen, Bilder in den Speicher des Browsers legen und auf die richtige Seite wechseln
     function kurzerLink(melden) {
+        if (!INTERN) { location.replace(BIB + "/baukasten/b.html" + location.hash); return; }   // Links von früher
+        vergessen();
         var k = /^#([0-9a-f]{20})(\.bauen)?$/.exec(location.hash); if (!k) { melden("Dieser Link ist nicht vollständig."); return; }
         BILDER.ausBibliothek(k[1]).then(function (x) {
             var d = x.datei, a = d.blatt;
@@ -109,7 +107,7 @@ var BLATTDATEI = (function () {
             })).then(function () { return einlesen({ art: d.art, blatt: a, bilder: d.bilder }); }).then(function (a) {
                 location.replace((k[2] ? "baukasten.html#" : "blatt.html#") + mitBib(a, k[1] + "." + x.stand.slice(0, 8)));
             });
-        }).catch(function (f) { console.error(f); melden(f instanceof DOMException ? "Der Browser kann das Blatt nicht speichern. Ist das Fenster privat oder der Speicher voll?" : f.message); });
+        }).catch(function (f) { if (f.anmelden) { anmelden(); return; } console.error(f); melden(f instanceof DOMException ? "Der Browser kann das Blatt nicht speichern. Ist das Fenster privat oder der Speicher voll?" : f.message); });
     }
 
     // ---------- Übemappe ----------
@@ -126,7 +124,7 @@ var BLATTDATEI = (function () {
         }
         window.addEventListener("message", function (e) {
             var x = e.data; if (fertig || e.source !== window.opener || ERLAUBT.indexOf(e.origin) < 0 || !x || x.art !== "mappe-blatt") return;
-            fertig = true; clearInterval(uhr); if (e.origin === BIB) istMarc(true);
+            fertig = true; clearInterval(uhr);
             einlesen(x.datei).then(function (a) {
                 sessionStorage.setItem(MERKER, JSON.stringify({ kennung: String(x.kennung), herkunft: e.origin, zentral: !!x.zentral }));
                 location.replace((x.seite === "blatt" ? "blatt.html#" : "baukasten.html#") + (a || "bau=1"));
@@ -135,19 +133,19 @@ var BLATTDATEI = (function () {
         rufen();
     }
     // Das Blatt, wie es jetzt ist → { titel, datei, fehlen }. Kurz warten: Der letzte Strich wird gerade noch gespeichert.
-    function jetzt(zentral) {
+    function jetzt() {
         return new Promise(function (r) { setTimeout(r, 400); }).then(function () {
             var b = BAU.blattLesen(new URLSearchParams(location.hash.slice(1)));
-            return (zentral ? packenZentral : packen)(BAU.blattSchreiben(b)).then(function (x) { return { titel: b.titel || b.module.map(function (m) { return m.h && m.h !== "-" ? m.h : m.t.titel; }).filter(function (x, i, l) { return l.indexOf(x) === i; }).slice(0, 2).join(" + "), datei: x.datei, fehlen: x.fehlen, ausschnitte: x.ausschnitte || 0 }; });
+            return packen(BAU.blattSchreiben(b)).then(function (x) { return { titel: b.titel || b.module.map(function (m) { return m.h && m.h !== "-" ? m.h : m.t.titel; }).filter(function (x, i, l) { return l.indexOf(x) === i; }).slice(0, 2).join(" + "), datei: x.datei, fehlen: x.fehlen }; });
         });
     }
     // Knöpfe zum Speichern vorn in die Leiste setzen. o.uebernehmen(bib): Die Seite merkt sich, welcher Eintrag der Bibliothek das ist.
     //   Blatt aus der Übemappe oder der SuS-Seite: Es geht dorthin zurück.
-    //   Gerät von Marc: «In der Bibliothek speichern».
+    //   INTERN: «Speichern» in der Bibliothek.
     //   Sonst steht vorne nichts. «In die Übemappe» liegt im Baukasten unter «Datei und Vorlagen» (o.mappe).
     function knopf(leiste, o) {
         if (!leiste) return;
-        var m = ausMappe(), ausSus = !!m && m.herkunft === BIB, h = document.createElement("span"), warten = 0, fehlen = 0, ohne = 0, melden = null;
+        var m = ausMappe(), ausSus = !!m && INTERN, h = document.createElement("span"), warten = 0, fehlen = 0, melden = null;
         var neu = null;   // laufende Übergabe an ein anderes Fenster: { fenster, ort, blatt }
         o = o || {};
         h.className = "mappe-antwort"; h.setAttribute("aria-live", "polite"); leiste.prepend(h);
@@ -158,15 +156,30 @@ var BLATTDATEI = (function () {
             [].forEach.call(leiste.querySelectorAll(".in-mappe"), function (x) { x.remove(); });
             var l = [];
             if (m) l.push(neuerKnopf(ausSus ? m.zentral ? "Speichern und einplanen" : "Im Journal speichern" : "In die Mappe", zurueck));
-            if (istMarc() && !(m && m.zentral)) l.push(neuerKnopf("In der Bibliothek speichern", function () { hin(BIB, "/#blatt", "Die Bibliothek"); }));
+            if (INTERN && !(m && m.zentral)) l.push(neuerKnopf(m ? "In der Bibliothek speichern" : "Speichern", function () { ablegen(false); }));
             leiste.prepend.apply(leiste, l);
         }
         function sagen(t) { (melden || h).textContent = t; }
-        function gespeichert(text) {   // in der Bibliothek; Ausschnitte liegen nur hier, darum gleich die ganze Datei anbieten
-            sagen(text + warnung()); if (!ohne) return;
-            var k = document.createElement("button"); k.type = "button"; k.textContent = "Vollständige Datei sichern";
-            k.addEventListener("click", function () { sichern(location.hash.slice(1)).then(function (t) { sagen(t + " Leg sie ins kDrive."); }); });
-            h.append(" Ohne " + (ohne === 1 ? "den Ausschnitt, er bleibt" : "die " + ohne + " Ausschnitte, sie bleiben") + " auf diesem Gerät. ", k);
+        function mitLink(text, wort, ziel, neuerTab) { var a = document.createElement("a"); sagen(text + " "); a.textContent = wort; a.href = ziel; if (neuerTab) { a.target = "_blank"; a.rel = "noopener"; } (melden || h).append(a); }
+        function ablegen(neu) {   // INTERN: ganzes Blatt in die Bibliothek. neu: nicht ersetzen, sondern als eigenen Eintrag
+            var bib = neu ? "" : BAU.blattLesen(new URLSearchParams(location.hash.slice(1))).bib;
+            if (ablegen.laeuft) return; ablegen.laeuft = true; sagen("Wird gespeichert …");
+            jetzt().then(function (x) {
+                fehlen = x.fehlen;
+                if (fehlen && bib && !window.confirm("Auf diesem Gerät fehlen " + fehlen + " Bilder oder Notizen dieses Blatts. Wenn du speicherst, fehlen sie danach auch in der Bibliothek. Trotzdem speichern?")) { sagen("Nicht gespeichert."); return; }
+                return speichern(x, bib, bib.slice(21)).catch(function (f) {
+                    if (f.anders) return window.confirm("Dieses Blatt wurde inzwischen anderswo geändert, zum Beispiel auf einem anderen Gerät. Trotzdem ersetzen? In der Bibliothek holst du die andere Fassung mit «Rückgängig» zurück.") ? speichern(x, bib, "") : null;
+                    if (f.weg) return window.confirm("Dieses Blatt gibt es in der Bibliothek nicht mehr. Als neues Blatt speichern?") ? speichern(x, "", "") : null;
+                    throw f;
+                }).then(function (a) {
+                    if (!a) { sagen("Nicht gespeichert."); return; }
+                    if (o.uebernehmen) o.uebernehmen(String(a.bib));
+                    mitLink("Gespeichert: «" + a.titel + "»." + warnung(), "An SuS geben", "../#" + a.id);
+                });
+            }).catch(function (f) {
+                console.error(f); if (f.anmelden) mitLink("Nicht gespeichert, die Anmeldung ist abgelaufen. Melde dich im neuen Tab an und speichere hier nochmals.", "Anmelden", "../", true);
+                else sagen("Nicht gespeichert. " + (f.message || "") + " Dein Blatt bleibt auf diesem Gerät.");
+            }).then(function () { ablegen.laeuft = false; });
         }
         function warnung() { return fehlen ? " Achtung: " + fehlen + " Bilder oder Notizen fehlen auf diesem Gerät." : ""; }
         function fehler(e) { console.error(e); clearTimeout(warten); sagen("Das hat nicht geklappt. Sichere das Blatt im Baukasten als Datei."); }
@@ -176,10 +189,10 @@ var BLATTDATEI = (function () {
             if (!b.module.length && !b.hand && !b.titel) sagen("Das Blatt ist noch leer."); else tun();
         }
         function zurueck() {
-            if (!window.opener || window.opener.closed) { sagen(ausSus ? "Die SuS-Seite ist nicht mehr offen. Speichere das Blatt in der Bibliothek und plane es von dort ein." : "Die Übemappe ist nicht mehr offen. Sichere das Blatt im Baukasten als Datei."); if (ausSus) { istMarc(true); m = null; zeichnen(); } return; }
+            if (!window.opener || window.opener.closed) { sagen(ausSus ? "Die SuS-Seite ist nicht mehr offen. Speichere das Blatt in der Bibliothek und plane es von dort ein." : "Die Übemappe ist nicht mehr offen. Sichere das Blatt im Baukasten als Datei."); if (ausSus) { vergessen(); m = null; zeichnen(); } return; }
             sagen("Wird übergeben …");
-            jetzt(m.zentral).then(function (x) {
-                ohne = x.ausschnitte; warten = setTimeout(function () { sagen("Keine Antwort. Schau in der anderen Seite nach, ob das Blatt dort ist. Sonst sichere es im Baukasten als Datei."); }, 15000);
+            jetzt().then(function (x) {
+                warten = setTimeout(function () { sagen("Keine Antwort. Schau in der anderen Seite nach, ob das Blatt dort ist. Sonst sichere es im Baukasten als Datei."); }, 15000);
                 fehlen = x.fehlen;
                 window.opener.postMessage({ art: "mappe-zurueck", kennung: m.kennung, titel: x.titel, datei: x.datei }, m.herkunft);
             }).catch(fehler);
@@ -192,28 +205,25 @@ var BLATTDATEI = (function () {
             var f = window.open(ort + seite, "ablage-" + fensterNr());   // gleich beim Klick, sonst blockiert der Browser den Tab
             if (!f) { sagen("Der Browser hat den neuen Tab blockiert. Erlaube Pop-ups für diese Seite und versuche es noch einmal."); return; }
             sagen(name + " wird geöffnet …"); f.focus();
-            neu = { fenster: f, ort: ort, blatt: jetzt(ort === BIB) };
-            neu.blatt.then(function (x) { fehlen = x.fehlen; ohne = x.ausschnitte; }).catch(fehler);
+            neu = { fenster: f, ort: ort, blatt: jetzt() };
+            neu.blatt.then(function (x) { fehlen = x.fehlen; }).catch(fehler);
             warten = setTimeout(function () { sagen(name + " hat sich nicht gemeldet. Versuche es noch einmal oder sichere das Blatt im Baukasten als Datei."); }, 20000);
         }
         window.addEventListener("message", function (e) {
             var x = e.data; if (!x || ERLAUBT.indexOf(e.origin) < 0) return;
-            if (m && e.origin === m.herkunft && x.art === "mappe-antwort" && x.kennung === m.kennung) { clearTimeout(warten); if (x.ok && x.bib) { if (o.uebernehmen) o.uebernehmen(String(x.bib)); gespeichert(String(x.text)); return; } sagen(String(x.text) + (x.ok ? warnung() : "")); return; }
+            if (m && e.origin === m.herkunft && x.art === "mappe-antwort" && x.kennung === m.kennung) { clearTimeout(warten); if (x.ok && x.bib && o.uebernehmen) o.uebernehmen(String(x.bib)); sagen(String(x.text) + (x.ok ? warnung() : "")); return; }
             if (!neu || e.source !== neu.fenster || e.origin !== neu.ort) return;
-            if (x.art === "blatt-bereit") { var zu = BAU.blattLesen(new URLSearchParams(location.hash.slice(1))).bib; neu.blatt.then(function (b) { e.source.postMessage({ art: "blatt-neu", datei: b.datei, titel: b.titel, bib: zu, fehlen: b.fehlen, ausschnitte: b.ausschnitte }, e.origin); }, function () {}); }
-            if (x.art === "blatt-da") { clearTimeout(warten); sagen((neu.ort === BIB ? "Das Blatt liegt in der Bibliothek bereit. Bestätige dort das Speichern." : "Das Blatt liegt auf der Seite Übemappe bereit. Wähle dort die Mappe.") + warnung()); }
-            if (x.art === "blatt-gespeichert" && neu.ort === BIB) { clearTimeout(warten); if (o.uebernehmen) o.uebernehmen(String(x.bib)); gespeichert(String(x.text)); }
+            if (x.art === "blatt-bereit") { neu.blatt.then(function (b) { e.source.postMessage({ art: "blatt-neu", datei: b.datei, titel: b.titel, fehlen: b.fehlen }, e.origin); }, function () {}); }
+            if (x.art === "blatt-da") { clearTimeout(warten); sagen("Das Blatt liegt auf der Seite Übemappe bereit. Wähle dort die Mappe." + warnung()); }
         });
-        return { zeichnen: zeichnen };
+        return { alsNeu: function (wo) { start(function () { ablegen(true); }, wo); } };
     }
-    // Link in die Zwischenablage: der kurze, wenn das Blatt so in der Bibliothek liegt. sagen(kurz, geklappt)
-    function kopieren(a, lang, sagen) {
-        var war = false, text = kurz(a).then(function (k) { war = !!k; return k || lang; });
-        function vonHand() { text.then(function (t) { window.prompt("Link", t); }); }
+    function kopieren(text, sagen) {
+        function vonHand() { window.prompt("Link", text); }
         if (!navigator.clipboard) return vonHand();
-        // Safari erlaubt das Kopieren nur gleich beim Klick. Darum bekommt es den Text als Versprechen.
-        var los = window.ClipboardItem && navigator.clipboard.write ? navigator.clipboard.write([new ClipboardItem({ "text/plain": text.then(function (t) { return new Blob([t], { type: "text/plain" }); }) })]) : text.then(function (t) { return navigator.clipboard.writeText(t); });
-        los.then(function () { sagen(war); }, vonHand);
+        navigator.clipboard.writeText(text).then(sagen, vonHand);
     }
-    return { gueltig: gueltig, bildIds: bildIds, packen: packen, sichern: sichern, einlesen: einlesen, ausMappe: ausMappe, empfangen: empfangen, knopf: knopf, kurzerLink: kurzerLink, kurz: kurz, BIB: BIB, kopieren: kopieren, istMarc: istMarc, mitBib: mitBib };
+    return { gueltig: gueltig, bildIds: bildIds, packen: packen, sichern: sichern, einlesen: einlesen, ausMappe: ausMappe, empfangen: empfangen, knopf: knopf, kurzerLink: kurzerLink, gesichert: gesichert, INTERN: INTERN, BIB: BIB, api: api, anmelden: anmelden, kopieren: kopieren, mitBib: mitBib };
 })();
+// b.html und uebergabe.html sind nur Durchgänge: <p id="meldung" data-start="kurzerLink">
+(function () { var p = document.querySelector("[data-start]"); if (p) BLATTDATEI[p.dataset.start](function (t) { p.textContent = t; }); })();

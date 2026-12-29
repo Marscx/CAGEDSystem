@@ -204,3 +204,6 @@ summary { padding: 12px 0; font-size: .95rem; font-weight: 600; cursor: pointer;
 .blaetter-liste b, .blaetter-liste small { display: block; }
 .blaetter-liste small { color: #5a6785; font-size: .85rem; }
 .blaetter-liste button:last-child { min-width: 44px; }
+.blaetter h3 { margin: 18px 0 8px; font-size: 1.05rem; }
+.blaetter #bl-suche { width: 100%; box-sizing: border-box; min-height: 44px; margin-bottom: 8px; padding: 8px 14px; border: 1px solid #c5cddd; border-radius: 8px; font: inherit; }
+.blaetter-liste a { flex: 1; min-width: 0; padding: 8px 14px; border: 1px solid #c5cddd; border-radius: 8px; color: #0b1220; font-size: .95rem; text-decoration: none; overflow-wrap: anywhere; }

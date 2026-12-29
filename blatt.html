@@ -5,10 +5,7 @@
 	<meta charset="utf-8">
 	<title>Arbeitsblatt – Marc Scheidegger</title>
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<script>
-		// beschriebene Blätter auf schmalen Geräten: gleich das ganze Blatt zeigen (handschrift.js)
-		if (/bau=1/.test(location.hash) && /schreiben=1|hand(=|%3D)/.test(location.hash) && innerWidth < 830) document.querySelector("meta[name=viewport]").content = "width=830";
-	</script>
+	<script src="breite.js?v=1"></script>
 	<meta name="robots" content="noindex">
 	<link rel="icon" href="favicon.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="blatt.css?v=25">
@@ -23,27 +20,28 @@
 		<button type="button" id="schreiben" aria-pressed="false" hidden>Schreiben</button>
 		<a class="knopf" id="praesentieren" href="baukasten.html" title="Nur das Blatt, gross, mit schwebenden Werkzeugen" hidden>Präsentieren</a>
 		<span id="zeigen" class="zeiger-wahl" role="group" aria-label="Auf dem Blatt zeigen"><span>Zeigen:</span></span>
-		<button type="button" data-a="link">Link kopieren</button>
-		<a class="knopf" id="bearbeiten" href="kadenz.html" hidden>Bearbeiten</a>
-		<a class="knopf" href="blatt.html">Alle Blätter</a>
-	</nav>
+<!--extern-->		<button type="button" data-a="link">Link kopieren</button>
+<!--/extern-->		<a class="knopf" id="bearbeiten" href="kadenz.html" hidden>Bearbeiten</a>
+<!--extern-->		<a class="knopf" href="blatt.html">Alle Blätter</a>
+<!--/extern-->	</nav>
 	<main id="blatt" class="blatt"></main>
 	<script src="bibliothek/abcjs-basic-min.js?v=6.7.3"></script>
 	<script src="noten.js?v=18"></script>
-	<script src="bilderspeicher.js?v=4"></script>
+	<script src="bilderspeicher.js?v=5"></script>
 	<script src="kadenz-vorlagen.js?v=1"></script>
 	<script src="kadenz.js?v=19"></script>
 	<script src="formen.js?v=11"></script>
 	<script src="lesen.js?v=3"></script>
 	<script src="stufen.js?v=5"></script>
 	<script src="bausteine.js?v=3"></script>
-	<script src="module.js?v=11"></script>
-	<script src="blattdatei.js?v=5"></script>
+	<script src="module.js?v=12"></script>
+	<script src="blattdatei.js?v=6"></script>
 	<script src="blaetter.js?v=1"></script>
 	<script src="faerben.js?v=3"></script>
 	<script src="zeiger.js?v=3"></script>
 	<script src="handschrift.js?v=6"></script>
 	<script src="blatt.js?v=39"></script>
-</body>
+<!--extern-->	<script src="marc-nav.js?v=2"></script>
+<!--/extern--></body>
 
 </html>

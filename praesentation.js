@@ -175,7 +175,7 @@ var PRAES = (function () {
             k("hand", "Hand: rollen und Modul antippen", "w") + k("punkt", "Mit einem Punkt zeigen", "w") + k("linie", "Mit einer Linie zeigen", "w") + "<i></i>" +
             k("stift", "Stift", "w") + k("marker", "Marker", "w") + k("radierer", "Radierer", "w") + k("zurueck", "Rückgängig") + "<i></i>" +
             k("kleiner", "Kleiner") + k("groesser", "Grösser") + k("breite", "Volle Breite") + k("seite", "Ganze Seite") + k("vor", "Zurückblättern") + k("nach", "Weiterblättern") + "<i></i>" +
-            k("module", "Module zum Bauen") + k("live", "Live auf anderen Geräten zeigen") + k("voll", "Vollbild") + k("klein", "Werkzeuge verstecken") + k("ende", "Präsentation beenden") + "</div>" +
+            k("module", "Module zum Bauen") + (window.LIVE ? k("live", "Live auf anderen Geräten zeigen") : "") + k("voll", "Vollbild") + k("klein", "Werkzeuge verstecken") + k("ende", "Präsentation beenden") + "</div>" +
             '<div class="praes-zeile praes-farben" hidden></div><p class="praes-hinweis" aria-live="polite" hidden></p>';
         document.body.appendChild(leiste);
         if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) leiste.querySelector("[data-a=voll]").hidden = true;

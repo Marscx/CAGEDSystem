@@ -4,6 +4,9 @@
 // Zuschauer öffnen live.html und geben den Code ein. Sie sehen nur das Blatt, nie die Werkzeuge.
 // Es wird immer nur geschickt, was sich geändert hat, höchstens eine Anfrage aufs Mal.
 // Code und Schlüssel stehen in sessionStorage: Nach dem Neuladen dieses Tabs geht es weiter.
+// ZURZEIT AUS (Entscheid Marc, 30.12.2026). Einschalten: README, «Live teilen».
+
+window.LIVE = true;   // praesentation.js zeigt dann den Knopf
 
 (function () {
     "use strict";

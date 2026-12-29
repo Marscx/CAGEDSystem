@@ -12,6 +12,7 @@
 // Die Ordner liegen im Zwischenspeicher des Servers, ausserhalb der Website.
 
 declare(strict_types=1);
+const AN = false;   // zurzeit ausgeschaltet, siehe README «Live teilen»
 const DAUER = 3 * 3600, RAEUME = 40, WERT_MAX = 6000000, RAUM_MAX = 40000000, WARTEN = 8.0, WARTENDE = 5;
 const ZEICHEN = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // ohne 0 O 1 I L
 const NAME = '/^(blatt|sicht|zeiger|strich|hand:(blatt|\d{1,3})|bild:[a-z0-9]{10})$/';
@@ -19,6 +20,7 @@ const NAME = '/^(blatt|sicht|zeiger|strich|hand:(blatt|\d{1,3})|bild:[a-z0-9]{10
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
+if (!AN) { http_response_code(410); echo '{"fehler":"aus"}'; exit; }
 
 function antwort(array $x, int $code = 200): never { http_response_code($code); echo json_encode($x, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit; }
 function basis(): string {
