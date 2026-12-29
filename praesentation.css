@@ -13,10 +13,10 @@ body.praes { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: n
 	background: #0b1220; color: #fff; box-shadow: 0 4px 18px rgba(0, 0, 0, .35); font: .88rem/1.2 var(--ms-font); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 .praes-zeile { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; }
 .praes-zeile i { width: 1px; height: 26px; margin: 0 4px; background: #44506c; }
-.praes-leiste button { display: grid; place-items: center; min-width: 40px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 9px; background: none; color: #fff; font: inherit; cursor: pointer; }
+.praes-leiste button { display: grid; place-items: center; min-width: 36px; min-height: 44px; padding: 0 6px; border: 0; border-radius: 9px; background: none; color: #fff; font: inherit; cursor: pointer; }
 .praes-leiste button[aria-pressed="true"] { background: #fff; color: #0b1220; }
 .praes-leiste button:focus-visible { outline: 3px solid #8fb4ff; outline-offset: -3px; }
-.praes-leiste .f-farbe { padding: 0; }
+.praes-leiste .f-farbe { padding: 0; min-width: 40px; }
 .praes-griff { display: grid; place-items: center; width: 32px; height: 44px; color: #8a94ab; cursor: grab; touch-action: none; }
 .praes-hinweis { margin: 0 8px 4px; }
 .praes-knopf { touch-action: none; }
@@ -31,3 +31,14 @@ body.praes { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: n
 .praes .praes-kopf b { flex: 1; font-weight: 600; }
 .seite .praes-kopf button, .seite .praes-kopf button:hover { min-width: 44px; padding: 0; border: 0; background: none; color: #fff; }
 @media print { .praes-leiste, .praes .links { display: none !important; } }
+
+/* Live teilen (live-senden.js) */
+.praes-live { width: min(360px, calc(100vw - 40px)); padding: 10px 12px 6px; text-align: center; line-height: 1.4; }
+.praes-live p { margin: 0 0 8px; }
+.praes-leiste .praes-live button { display: inline-grid; border: 1px solid #5a6785; padding: 0 14px; }
+.praes-leiste .praes-live .hell { background: #fff; border-color: #fff; color: #0b1220; font-weight: 600; }
+.pl-code { font-size: 2.2rem; font-weight: 600; letter-spacing: .12em; -webkit-user-select: text; user-select: text; }
+.pl-meldung:empty { display: none; }
+.pl-meldung { padding-top: 8px; }
+.praes-leiste .sendet, .praes-leiste .sendet[aria-pressed="true"] { color: #ff6b57; }
+.praes-farben button { padding: 0 10px; }

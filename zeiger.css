@@ -10,3 +10,5 @@
 .zeiger-spur.weg, .zeiger-punkt.weg { opacity: 0; }
 .zeiger-wahl { display: inline-flex; align-items: center; gap: 6px; }
 @media print { .zeiger-flaeche { display: none; } }
+/* beim Zuschauer (live.js): Der Punkt gleitet zwischen zwei Meldungen */
+.fern .zeiger-punkt { transition: opacity .2s, transform .1s linear; }

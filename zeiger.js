@@ -13,7 +13,7 @@
 var ZEIGER = (function () {
     "use strict";
     var NS = "http://www.w3.org/2000/svg", BLEIBT = 1500, VERBLASST = 700;   // Millisekunden
-    var art = "", flaeche = null, svg = null, punkt = null, spur = null, strich = null, finger = {}, stiftZeit = 0, uhrPunkt, melden = [];
+    var art = "", flaeche = null, svg = null, punkt = null, spur = null, strich = null, finger = {}, stiftZeit = 0, uhrPunkt, melden = [], gezeichnet = [], punktLage = null;
 
     function neu(name, klasse, in_) { var e = document.createElementNS(NS, name); e.setAttribute("class", klasse); in_.appendChild(e); return e; }
 
@@ -31,13 +31,14 @@ var ZEIGER = (function () {
             flaeche.addEventListener("contextmenu", function (e) { e.preventDefault(); });
             ort.appendChild(flaeche); document.addEventListener("keydown", taste);
         }
-        melden.forEach(function (f) { f(art); });
+        punktLage = null; melden.forEach(function (f) { f(art); }); neues();
     }
+    function neues() { gezeichnet.forEach(function (f) { f(); }); }
     function taste(e) { if (e.key === "Escape") setzen(""); }
 
     function lage(e) { var r = flaeche.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10]; }
-    function punktZeigen(e) { var p = lage(e); clearTimeout(uhrPunkt); punkt.setAttribute("transform", "translate(" + p[0] + " " + p[1] + ")"); punkt.classList.remove("weg"); }
-    function punktWeg(ms) { var p = punkt; clearTimeout(uhrPunkt); uhrPunkt = setTimeout(function () { p.classList.add("weg"); }, ms); }
+    function punktZeigen(e) { var p = lage(e); clearTimeout(uhrPunkt); punkt.setAttribute("transform", "translate(" + p[0] + " " + p[1] + ")"); punkt.classList.remove("weg"); punktLage = p; neues(); }
+    function punktWeg(ms) { var p = punkt; clearTimeout(uhrPunkt); uhrPunkt = setTimeout(function () { p.classList.add("weg"); if (punktLage) { punktLage = null; neues(); } }, ms); }
 
     function unten(e) {
         if (e.pointerType === "pen") { stiftZeit = Date.now(); finger = {}; if (strich && strich.touch) verwerfen(); }
@@ -51,15 +52,17 @@ var ZEIGER = (function () {
         strich = { id: e.pointerId, touch: e.pointerType === "touch", p: [], linien: [] };
         if (art === "punkt") { punktZeigen(e); return; }
         punktWeg(0);
-        if (spur) clearTimeout(spur.uhr); else spur = { g: neu("g", "zeiger-spur", svg), uhr: 0 };
+        if (spur) clearTimeout(spur.uhr); else spur = { g: neu("g", "zeiger-spur", svg), uhr: 0, l: [] };
+        spur.l.push(strich.p);
         strich.linien = [neu("path", "hof", spur.g), neu("path", "kern", spur.g)]; dazu(e); zeichnen();
     }
     function dazu(e) { var p = lage(e), l = strich.p, v = l[l.length - 1]; if (!v || Math.hypot(p[0] - v[0], p[1] - v[1]) >= 1) l.push(p); }
-    function zeichnen() {   // Kurve durch die Mitten, damit schnelle Kreise rund bleiben
-        var l = strich.p, n = l.length, d = "M" + l[0].join(" ");
+    function zeichnen() { var d = kurve(strich.p); strich.linien.forEach(function (x) { x.setAttribute("d", d); }); neues(); }
+    function kurve(l) {   // durch die Mitten, damit schnelle Kreise rund bleiben
+        var n = l.length, d = "M" + l[0].join(" ");
         for (var i = 1; i < n - 1; i++) d += "Q" + l[i].join(" ") + " " + (l[i][0] + l[i + 1][0]) / 2 + " " + (l[i][1] + l[i + 1][1]) / 2;
         d += n > 1 ? "L" + l[n - 1].join(" ") : "l.01 0";
-        strich.linien.forEach(function (x) { x.setAttribute("d", d); });
+        return d;
     }
     function bewegt(e) {
         if (e.pointerType === "pen") stiftZeit = Date.now();
@@ -79,10 +82,10 @@ var ZEIGER = (function () {
         if (art === "punkt") { if (e.pointerType !== "mouse") punktWeg(900); return; }
         verblassen();
     }
-    function verwerfen() { if (!strich) return; strich.linien.forEach(function (x) { x.remove(); }); strich = null; if (spur) verblassen(); }
+    function verwerfen() { if (!strich) return; strich.linien.forEach(function (x) { x.remove(); }); if (spur) spur.l = spur.l.filter(function (l) { return l !== strich.p; }); strich = null; if (spur) verblassen(); }
     function verblassen() {
         var s = spur; clearTimeout(s.uhr);
-        s.uhr = setTimeout(function () { s.g.classList.add("weg"); if (spur === s) spur = null; setTimeout(function () { s.g.remove(); }, VERBLASST); }, BLEIBT);
+        s.uhr = setTimeout(function () { s.g.classList.add("weg"); if (spur === s) { spur = null; neues(); } setTimeout(function () { s.g.remove(); }, VERBLASST); }, BLEIBT);
     }
     function rollen(x, y) {   // zuerst die Vorschau, an ihrem Ende die ganze Seite
         if (api.rollen) { api.rollen(x, y); return; }   // Präsentation: rollt und vergrössert selber
@@ -96,6 +99,17 @@ var ZEIGER = (function () {
         });
         melden.push(function (a) { l.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.zeiger === a ? "true" : "false"); }); });
     }
-    var api = { setzen: setzen, knoepfe: knoepfe, beiWechsel: function (f) { melden.push(f); }, rollen: null };
+    // Für Zuschauer (live.js): zeichnet, was ZEIGER.stand() auf dem anderen Gerät meldet
+    function bild(ort) {
+        var s = neu("svg", "", ort), p = neu("g", "zeiger-punkt weg", s), g = null; neu("circle", "hof", p).setAttribute("r", 24); neu("circle", "kern", p).setAttribute("r", 7);
+        return function (x) {
+            if (x.punkt) { if (p.classList.contains("weg")) { p.style.transition = "none"; p.style.transform = "translate(" + x.punkt[0] + "px," + x.punkt[1] + "px)"; p.getBoundingClientRect(); p.style.transition = ""; } p.style.transform = "translate(" + x.punkt[0] + "px," + x.punkt[1] + "px)"; }
+            p.classList.toggle("weg", !x.punkt);
+            if (!x.linien.length) { if (g) { var alt = g; g = null; alt.classList.add("weg"); setTimeout(function () { alt.remove(); }, VERBLASST); } return; }
+            if (!g) g = neu("g", "zeiger-spur", s); g.textContent = "";
+            x.linien.forEach(function (l) { if (!l.length) return; var d = kurve(l); neu("path", "hof", g).setAttribute("d", d); neu("path", "kern", g).setAttribute("d", d); });
+        };
+    }
+    var api = { bild: bild, beiZeichnen: function (f) { gezeichnet.push(f); }, stand: function () { return { punkt: punktLage, linien: spur ? spur.l : [] }; }, setzen: setzen, knoepfe: knoepfe, beiWechsel: function (f) { melden.push(f); }, rollen: null };
     return api;
 })();

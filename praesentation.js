@@ -32,6 +32,7 @@ var PRAES = (function () {
         breite: "M3 4v16M21 4v16M7 12h10M9.5 9L6.5 12l3 3M14.5 9l3 3-3 3",
         vor: "M15 5l-7 7 7 7", nach: "M9 5l7 7-7 7",
         module: "M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4zM16.5 4v7M13 7.5h7",
+        live: "M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8",
         voll: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
         klein: "M6 12h12", ende: "M6 6l12 12M18 6L6 18"
     };
@@ -174,7 +175,7 @@ var PRAES = (function () {
             k("hand", "Hand: rollen und Modul antippen", "w") + k("punkt", "Mit einem Punkt zeigen", "w") + k("linie", "Mit einer Linie zeigen", "w") + "<i></i>" +
             k("stift", "Stift", "w") + k("marker", "Marker", "w") + k("radierer", "Radierer", "w") + k("zurueck", "Rückgängig") + "<i></i>" +
             k("kleiner", "Kleiner") + k("groesser", "Grösser") + k("breite", "Volle Breite") + k("seite", "Ganze Seite") + k("vor", "Zurückblättern") + k("nach", "Weiterblättern") + "<i></i>" +
-            k("module", "Module zum Bauen") + k("voll", "Vollbild") + k("klein", "Werkzeuge verstecken") + k("ende", "Präsentation beenden") + "</div>" +
+            k("module", "Module zum Bauen") + k("live", "Live auf anderen Geräten zeigen") + k("voll", "Vollbild") + k("klein", "Werkzeuge verstecken") + k("ende", "Präsentation beenden") + "</div>" +
             '<div class="praes-zeile praes-farben" hidden></div><p class="praes-hinweis" aria-live="polite" hidden></p>';
         document.body.appendChild(leiste);
         if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) leiste.querySelector("[data-a=voll]").hidden = true;
@@ -237,7 +238,7 @@ var PRAES = (function () {
     return {
         start: start, an: function () { return laeuft; }, neuesBlatt: neuesBlatt, einpassen: einpassen, anzeigen: anzeigen, beiWechsel: function (h) { hoerer.push(h); },
         fensterOffen: function () { return document.body.classList.contains("praes-module"); },
-        ausschnitt: function () { return { x: (box.scrollLeft - links0()) / f, y: box.scrollTop / f, w: box.clientWidth / f, h: box.clientHeight / f }; },   // sichtbarer Teil in Massen des Papiers
+        ausschnitt: function () { return { x: (box.scrollLeft - links0()) / f, y: box.scrollTop / f, w: box.clientWidth / f, h: box.clientHeight / f, rand: -links0() / f }; },   // sichtbarer Teil in Massen des Papiers
         leiste: function () { return leiste; }, icon: icon, fern: fern
     };
 })();

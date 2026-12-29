@@ -33,7 +33,10 @@ var BILDER = (function () {
                 return !!s && (s.w === "stift" || s.w === "marker") && /^#[0-9a-f]{6}$/.test(s.f) && s.d > 0 && s.d < 100 && isFinite(s.a) && Array.isArray(s.p) && s.p.length >= 3 && s.p.length % 3 === 0 && s.p.every(function (z) { return typeof z === "number" && isFinite(z); });
             });
         },
-        holen: function (id) { return tun("readonly", function (s) { return s.get(id); }); },
+        holen: function (id) {   // live=1: Blatt bei einem Zuschauer (live.js), die Bilder kommen aus der Präsentation
+            if (/[?&]live=1/.test(location.search) && window.parent !== window) return Promise.resolve(window.parent.LIVEBILDER[id]);
+            return tun("readonly", function (s) { return s.get(id); });
+        },
         speichern: function (x) {
             if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { });   // bittet den Browser, nichts von selbst zu löschen
             return tun("readwrite", function (s) { return s.put(x); });
