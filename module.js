@@ -775,7 +775,8 @@ var BAU = (function () {
     function blattLesen(q) {
         return { titel: q.get("titel") || "", name: q.get("name") === "1", eine: q.get("eine") === "1", schablone: /^[12]$/.test(q.get("schablone") || "") ? q.get("schablone") : "",
                  urheber: q.get("urheber") || "", ablauf: q.get("ablauf") || "", sicht: /^(alles|geruest)$/.test(q.get("sicht") || "") ? q.get("sicht") : "", kasten: /^(kurz|name)$/.test(q.get("kasten") || "") ? q.get("kasten") : "",
-                 module: q.getAll("m").map(lesen).filter(Boolean), gefaerbt: q.get("gefaerbt") || "", hand: handId(q) };
+                 module: q.getAll("m").map(lesen).filter(Boolean), gefaerbt: q.get("gefaerbt") || "", hand: handId(q),
+                 bib: /^[0-9a-f]{20}\.[0-9a-f]{8}$/.test(q.get("bib") || "") ? q.get("bib") : "" };   // Blatt aus der Bibliothek: Kennung und Fassung (blattdatei.js)
     }
     function blattSchreiben(b) {
         var p = new URLSearchParams({ bau: 1 });
@@ -787,6 +788,7 @@ var BAU = (function () {
         if (b.schablone) p.set("schablone", b.schablone);
         if (b.gefaerbt) p.set("gefaerbt", b.gefaerbt);
         if (b.hand) p.set("hand", b.hand);
+        if (b.bib) p.set("bib", b.bib);
         return p.toString().replace(/%2C/g, ",").replace(/%252C/g, ",");
     }
     function quelle(q, holen) {

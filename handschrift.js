@@ -159,7 +159,7 @@ var HANDSCHRIFT = (function () {
         function adresse() {   // Kennungen in den Link und in den Entwurf des Baukastens schreiben
             if (o.praes) { HANDSCHRIFT.fern.kennungen = function () { return [b.hand, b.module.map(function (m) { return m.hand; })]; }; HANDSCHRIFT.fern.geschrieben(b.hand, b.module.map(function (m) { return m.hand; })); return; }   // der Baukasten schreibt die Adresse
             var alt = BAU.blattSchreiben(BAU.blattLesen(new URLSearchParams(location.hash.slice(1)))), jetzt = new URLSearchParams(location.hash.slice(1));
-            b.gefaerbt = jetzt.get("gefaerbt") || ""; b.schablone = /^[12]$/.test(jetzt.get("schablone") || "") ? jetzt.get("schablone") : "";
+            b.gefaerbt = jetzt.get("gefaerbt") || ""; b.schablone = /^[12]$/.test(jetzt.get("schablone") || "") ? jetzt.get("schablone") : ""; b.bib = /^[0-9a-f.]{29}$/.test(jetzt.get("bib") || "") ? jetzt.get("bib") : "";   // in der Zwischenzeit in der Bibliothek gespeichert
             var neu = BAU.blattSchreiben(b); history.replaceState(null, "", location.pathname + location.search + "#" + neu);
             try {
                 ["baukasten-entwurf", "baukasten-entwurf-mappe"].forEach(function (k) { if (localStorage.getItem(k) === alt) localStorage.setItem(k, neu); });

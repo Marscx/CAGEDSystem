@@ -677,7 +677,13 @@
         if (kadenz || formen || lesenArt || stufe || bau) { var bea = document.getElementById("bearbeiten"); bea.href = bau ? "baukasten.html" + location.hash : (stufe ? "stufen.html" : lesenArt ? "lesen.html" : formen ? "formen.html" : "kadenz.html") + location.search; bea.hidden = false;
             if (bau) { var pr = document.getElementById("praesentieren"); pr.hidden = false; pr.addEventListener("click", function () { pr.href = "baukasten.html?praes=1" + location.hash; }); }
             if (bau) bea.addEventListener("click", function () { bea.href = "baukasten.html" + location.hash; });
-            if (bau && typeof BLATTDATEI !== "undefined") BLATTDATEI.knopf(leiste); }
+            if (bau && typeof BLATTDATEI !== "undefined") {
+                var erste = BAU.blattSchreiben(BAU.blattLesen(new URLSearchParams(location.hash.slice(1))));
+                BLATTDATEI.knopf(leiste, { uebernehmen: function (bib) {   // in der Bibliothek gespeichert: Adresse und Entwurf des Baukastens nachführen
+                    var alt = BAU.blattSchreiben(BAU.blattLesen(new URLSearchParams(location.hash.slice(1)))), neu = BLATTDATEI.mitBib(alt, bib); history.replaceState(null, "", location.pathname + location.search + "#" + neu);
+                    try { if (localStorage.getItem("baukasten-entwurf") === alt) localStorage.setItem("baukasten-entwurf", neu); sessionStorage.setItem("baukasten-nachtrag", JSON.stringify([erste, neu])); } catch (e) { }
+                } });
+            } }
         var pdf = "blaetter/pdf/" + name + ".pdf";
         if (name) fetch(pdf, { method: "HEAD" }).then(function (r) {
             if (r.ok) document.getElementById("pdf").href = pdf, document.getElementById("pdf").hidden = false;
@@ -687,7 +693,8 @@
             if (k.dataset.a === "drucken") window.print();
             if (k.dataset.a === "link") {
                 var ok = function () { var alt = k.textContent; k.textContent = "Link kopiert ✓"; setTimeout(function () { k.textContent = alt; }, 1800); };
-                if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(ok, function () { window.prompt("Link", location.href); });
+                if (bau && typeof BLATTDATEI !== "undefined") BLATTDATEI.kopieren(location.hash.slice(1), location.href, ok);
+                else if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(ok, function () { window.prompt("Link", location.href); });
                 else window.prompt("Link", location.href);
             }
         });

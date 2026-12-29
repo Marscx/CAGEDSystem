@@ -25,7 +25,6 @@
 					<li><a href="landkarte.html">Lehrplan</a></li>
 					<li><a href="baukasten.html" aria-current="page">Arbeitsblätter</a></li>
 					<li><a href="https://uebetimer.marcscheidegger.ch/">Übe-Timer</a></li>
-					<li><a href="https://marcscheidegger.ch/mappe.html">Übemappe</a></li>
 					<li><a href="https://marcscheidegger.ch/anleitung.html">Anleitung</a></li>
 				</ul>
 			</nav>
@@ -105,9 +104,17 @@
 					<p class="hinweis" id="sichern-hinweis" aria-live="polite">Die Datei enthält auch die Ausschnitte aus PDFs und deine Handschrift. So kommt das Blatt auf ein anderes Gerät, und du hast eine Sicherung.</p>
 					<div class="knoepfe-wahl" id="aufraeumen" hidden><button type="button">Unbenutztes löschen</button></div>
 				</fieldset>
+				<fieldset><legend>Übemappe</legend>
+					<div class="knoepfe-wahl"><button type="button" id="in-mappe">In eine Übemappe legen</button></div>
+					<p class="hinweis">Für Lehrpersonen und SuS, die ihre Unterlagen in einer eigenen Datei führen.</p>
+				</fieldset>
 				<fieldset><legend>Vorlagen auf diesem Gerät</legend>
 					<ul id="vorlagen" class="vorlagen"></ul>
 					<div class="knoepfe-wahl"><button type="button" id="merken">Blatt als Vorlage speichern</button></div>
+				</fieldset>
+				<fieldset><legend>Bibliothek von Marc</legend>
+					<div class="knoepfe-wahl"><button type="button" id="marc" aria-pressed="false">Auf diesem Gerät verwenden</button></div>
+					<p class="hinweis">Braucht das Passwort von Marc.</p>
 				</fieldset>
 				</details>
 				<div class="knoepfe-wahl oben-abstand"><button type="button" id="neu">Neues Blatt</button></div>
@@ -164,7 +171,7 @@
 			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
 		</ul>
 	</footer>
-	<script src="bilderspeicher.js?v=3"></script>
+	<script src="bilderspeicher.js?v=4"></script>
 	<script src="ausschnitt.js?v=1"></script>
 	<script src="kadenz-vorlagen.js?v=1"></script>
 	<script src="kadenz.js?v=19"></script>
@@ -172,15 +179,16 @@
 	<script src="lesen.js?v=3"></script>
 	<script src="stufen.js?v=5"></script>
 	<script src="bausteine.js?v=3"></script>
-	<script src="module.js?v=10"></script>
+	<script src="module.js?v=11"></script>
 	<script src="lernziele.js?v=3"></script>
-	<script src="blattdatei.js?v=3"></script>
+	<script src="blattdatei.js?v=4"></script>
 	<script src="tabeingabe.js?v=2"></script>
 	<script src="mustereingabe.js?v=5"></script>
 	<script src="zeiger.js?v=3"></script>
 	<script src="praesentation.js?v=1"></script>
-	<script src="baukasten.js?v=13"></script>
-	<script src="live-senden.js?v=1"></script>
+	<script src="marc-nav.js?v=1"></script>
+	<script src="baukasten.js?v=14"></script>
+	<script src="live-senden.js?v=2"></script>
 </body>
 
 </html>

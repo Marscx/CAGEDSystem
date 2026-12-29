@@ -10,7 +10,7 @@
     "use strict";
     var $ = function (id) { return document.getElementById(id); };
     var ENTWURF = "baukasten-entwurf" + (BLATTDATEI.ausMappe() ? "-mappe" : ""), VORLAGEN = "baukasten-vorlagen", FAVORITEN = "baukasten-favoriten";
-    var filter = {}, offen = null, verlauf = [], blatt, letzter = "", uhr = 0, lauf = 0;
+    var filter = {}, offen = null, verlauf = [], blatt, letzter = "", uhr = 0, lauf = 0, beginn = 0;   // beginn: ab hier im Verlauf ist es dieses Blatt und nicht ein früheres
 
     function speicher(k, wert) {   // Safari im privaten Modus kann hier Fehler werfen: dann einfach ohne
         try { if (wert === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, wert); } catch (e) { return ""; }
@@ -55,7 +55,7 @@
     function geaendert(warten, still) {   // still: Die Vorschau zeigt die Änderung schon (Handschrift in der Präsentation)
         var a = schreiben();
         if (a !== letzter && still && verlauf[verlauf.length - 1] === a) { verlauf.pop(); letzter = a; }   // Handschrift ganz zurückgenommen
-        if (a !== letzter) { if (!warten || Date.now() - geaendert.zuletzt > 1500) verlauf.push(letzter); if (verlauf.length > 100) verlauf.shift(); letzter = a; geaendert.zuletzt = Date.now(); }
+        if (a !== letzter) { if (!warten || Date.now() - geaendert.zuletzt > 1500) verlauf.push(letzter); if (verlauf.length > 100) { verlauf.shift(); beginn = Math.max(0, beginn - 1); } letzter = a; geaendert.zuletzt = Date.now(); }
         history.replaceState(null, "", "#" + a); speicher(ENTWURF, a);
         $("zurueck").disabled = !verlauf.length;
         $("oeffnen").href = "blatt.html#" + a; $("faerben").href = "blatt.html#" + a + "&malen=1";
@@ -474,10 +474,10 @@
     }
     $("merken").addEventListener("click", function () {
         var name = window.prompt("Name der Vorlage", blatt.titel || blatt.module.map(function (m) { return istTeil(m) ? teilName(m) : m.t.titel; }).slice(0, 2).join(" + ")); if (!name) return;
-        var l = vorlagen().filter(function (v) { return v.name !== name; }); l.unshift({ name: name, a: letzter }); speicher(VORLAGEN, JSON.stringify(l)); vorlagenZeigen();
+        var l = vorlagen().filter(function (v) { return v.name !== name; }); l.unshift({ name: name, a: BLATTDATEI.mitBib(letzter, "") }); speicher(VORLAGEN, JSON.stringify(l)); vorlagenZeigen();
     });
-    $("neu").addEventListener("click", function () { blatt = lesen(""); offen = null; geaendert(); blattZeigen(); listeZeigen(); bereich(true); });
-    $("zurueck").addEventListener("click", function () { if (!verlauf.length) return; var a = verlauf.pop(), rest = verlauf.slice(); blatt = lesen(a); letzter = a; offen = null; allesZeigen(); geaendert(); verlauf = rest; $("zurueck").disabled = !verlauf.length; });
+    $("neu").addEventListener("click", function () { blatt = lesen(""); offen = null; geaendert(); beginn = verlauf.length; blattZeigen(); listeZeigen(); bereich(true); });
+    $("zurueck").addEventListener("click", function () { if (!verlauf.length) return; var a = verlauf.pop(), rest = verlauf.slice(); blatt = lesen(a); letzter = a; offen = null; allesZeigen(); geaendert(); verlauf = rest; beginn = Math.min(beginn, rest.length); $("zurueck").disabled = !verlauf.length; });
 
     // ---------- Als Datei sichern und wieder öffnen: Adresse des Blatts und die Bilder dazu ----------
     // (Lesen und Schreiben der Datei: blattdatei.js)
@@ -495,7 +495,7 @@
         var d = this.files[0]; this.value = ""; if (!d) return;
         d.text().then(function (t) {
             return BLATTDATEI.einlesen(JSON.parse(t)).then(function (a) {
-                verlauf.push(letzter); blatt = lesen(a); offen = null; geaendert(); allesZeigen(); melden("Geöffnet: " + (blatt.titel || "Arbeitsblatt") + ". Mit «Rückgängig» kommst du zum vorigen Blatt zurück.");
+                verlauf.push(letzter); blatt = lesen(a); offen = null; geaendert(); beginn = verlauf.length; allesZeigen(); melden("Geöffnet: " + (blatt.titel || "Arbeitsblatt") + ". Mit «Rückgängig» kommst du zum vorigen Blatt zurück.");
             });
         }).catch(function (e) { console.error(e); melden("Das ist keine Datei aus dem Baukasten, oder der Speicher ist voll."); });
     });
@@ -513,12 +513,17 @@
     });
 
     // ---------- Aktionen ----------
-    BLATTDATEI.knopf(document.querySelector(".leiste"));   // «In die Mappe»
+    // Speichern in der Bibliothek, im Journal oder in der Übemappe (blattdatei.js)
+    var speichern = BLATTDATEI.knopf(document.querySelector(".leiste"), { mappe: $("in-mappe"), mappeSagt: $("sichern-hinweis"), uebernehmen: function (bib) {
+        blatt.bib = bib; for (var i = beginn; i < verlauf.length; i++) verlauf[i] = BLATTDATEI.mitBib(verlauf[i], bib);
+        letzter = schreiben(); geaendert(false, true);
+    } });
+    function marcZeigen() { $("marc").setAttribute("aria-pressed", BLATTDATEI.istMarc() ? "true" : "false"); marcNav(); }
+    $("marc").addEventListener("click", function () { BLATTDATEI.istMarc(!BLATTDATEI.istMarc()); marcZeigen(); speichern.zeichnen(); }); marcZeigen();
     $("drucken").addEventListener("click", function () { var r = $("rahmen"); if (r) { r.contentWindow.focus(); r.contentWindow.print(); } });
     $("link").addEventListener("click", function () {
         var url = new URL("baukasten.html#" + letzter, location.href).href, k = this;
-        var ok = function () { k.textContent = bildIds(letzter).length ? "Kopiert, ohne Bilder und Notizen" : "Link kopiert ✓"; setTimeout(function () { k.textContent = "Link kopieren"; }, 2600); };
-        if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, function () { window.prompt("Link", url); }); else window.prompt("Link", url);
+        BLATTDATEI.kopieren(letzter, url, function (kurz) { k.textContent = !kurz && bildIds(letzter).length ? "Kopiert, ohne Bilder und Notizen" : "Link kopiert ✓"; setTimeout(function () { k.textContent = "Link kopieren"; }, 2600); });
     });
     function allesZeigen() { listeZeigen(); blattZeigen(); }
     window.addEventListener("hashchange", function () { if (location.hash.slice(1) !== letzter) laden(location.hash.slice(1)); });

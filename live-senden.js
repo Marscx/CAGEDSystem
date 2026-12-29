@@ -20,7 +20,7 @@
     // ---------- Was soll gerade zu sehen sein? ----------
     function blatt() {   // Adresse des gezeigten Blatts ohne Handschrift; die geht einzeln, damit das Blatt nicht neu geladen werden muss
         var r = document.getElementById("rahmen"), a = r ? r.src.split("#")[1] || "" : ""; if (blattVon.a === a) return blattVon.x;
-        var b = BAU.blattLesen(new URLSearchParams(a)); b.hand = ""; b.module.forEach(function (m) { m.hand = ""; });
+        var b = BAU.blattLesen(new URLSearchParams(a)); b.hand = b.bib = ""; b.module.forEach(function (m) { m.hand = ""; });
         var x = BAU.blattSchreiben(b); blattVon = { a: a, x: x }; return x;
     }
     function stand() {

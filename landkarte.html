@@ -23,7 +23,6 @@
 					<li><a href="landkarte.html" aria-current="page">Lehrplan</a></li>
 					<li><a href="baukasten.html">Arbeitsblätter</a></li>
 					<li><a href="https://uebetimer.marcscheidegger.ch/">Übe-Timer</a></li>
-					<li><a href="https://marcscheidegger.ch/mappe.html">Übemappe</a></li>
 					<li><a href="https://marcscheidegger.ch/anleitung.html">Anleitung</a></li>
 				</ul>
 			</nav>
@@ -37,10 +36,11 @@
 		<p class="ziel">Was du alles lernen kannst. Die Karte ist kein fester Weg: Such dir aus, was dich interessiert oder was dein Stück braucht.</p>
 		<!-- Übemappe: Lernstand als Datei (mappe.js, gleiches Format wie im Übe-Timer) -->
 		<section class="mappe" aria-label="Übemappe">
-			<div id="ohne-mappe">
-				<p><b>Dein Lernstand:</b> Mit einer Übemappe hältst du fest, was dran ist und was schon sitzt. Sie ist eine Datei, die dir gehört. Nichts davon kommt auf einen Server.</p>
+			<details id="ohne-mappe" class="klapp">
+				<summary>Lernstand in einer eigenen Datei führen</summary>
+				<p>Mit einer Übemappe hältst du fest, was dran ist und was schon sitzt. Sie ist eine Datei, die dir gehört. Nichts davon kommt auf einen Server.</p>
 				<div class="knoepfe-wahl"><button type="button" class="m-oeffnen">Mappe öffnen</button><button type="button" id="m-neu">Neue Mappe</button></div>
-			</div>
+			</details>
 			<div id="mit-mappe" hidden>
 				<div class="mappe-kopf">
 					<h2 id="m-titel"></h2>
@@ -80,6 +80,7 @@
 		</ul>
 	</footer>
 	<script src="lernziele.js?v=3"></script>
+	<script src="marc-nav.js?v=1"></script>
 	<script src="mappe.js?v=2"></script>
 	<script src="landkarte.js?v=4"></script>
 </body>
