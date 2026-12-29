@@ -671,6 +671,8 @@
     if (vorschau) document.body.classList.add("eingebettet");
     if (leiste && (name || kadenz || formen || lesenArt || stufe || bau) && !vorschau) {   // vorschau=1: eingebettet im Eingabeblatt, ohne Knöpfe
         leiste.hidden = false;
+        ZEIGER.knoepfe(document.getElementById("zeigen"), document.getElementById("blatt"));
+        document.getElementById("faerben").addEventListener("click", function () { ZEIGER.setzen(""); });
         if (kadenz || formen || lesenArt || stufe || bau) { var bea = document.getElementById("bearbeiten"); bea.href = bau ? "baukasten.html" + location.hash : (stufe ? "stufen.html" : lesenArt ? "lesen.html" : formen ? "formen.html" : "kadenz.html") + location.search; bea.hidden = false;
             if (bau) bea.addEventListener("click", function () { bea.href = "baukasten.html" + location.hash; });
             if (bau && typeof BLATTDATEI !== "undefined") BLATTDATEI.knopf(leiste); }

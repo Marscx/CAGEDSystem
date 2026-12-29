@@ -1,0 +1,12 @@
+/* Zeigen auf dem Blatt (zeiger.js): Punkt oder Linie, die wieder verschwindet */
+.zeiger-flaeche { z-index: 4; touch-action: none; cursor: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.zeiger-flaeche svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; margin: 0; overflow: visible; pointer-events: none; }
+.zeiger-flaeche .hof { fill: #ff2d20; fill-opacity: .22; stroke: none; }
+.zeiger-flaeche .kern { fill: #ff2d20; stroke: #fff; stroke-width: 2; }
+.zeiger-spur path.hof { fill: none; stroke: #ff2d20; stroke-opacity: .22; stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; }
+.zeiger-spur path.kern { fill: none; stroke: #ff2d20; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.zeiger-spur { transition: opacity .7s; }
+.zeiger-punkt { transition: opacity .2s; }
+.zeiger-spur.weg, .zeiger-punkt.weg { opacity: 0; }
+.zeiger-wahl { display: inline-flex; align-items: center; gap: 6px; }
+@media print { .zeiger-flaeche { display: none; } }

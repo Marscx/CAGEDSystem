@@ -10,7 +10,8 @@
 	<link rel="icon" href="favicon.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="marke.css?v=8">
 	<link rel="stylesheet" href="stufen.css?v=1">
-	<link rel="stylesheet" href="baukasten.css?v=10">
+	<link rel="stylesheet" href="baukasten.css?v=11">
+	<link rel="stylesheet" href="zeiger.css?v=1">
 </head>
 
 <body>
@@ -120,6 +121,7 @@
 				<a id="oeffnen" href="#" title="Blatt öffnen, einzelne Bilder auswählen und kopieren">Blatt öffnen</a>
 				<button type="button" id="link">Link kopieren</button>
 				<button type="button" id="zurueck" disabled>Rückgängig</button>
+				<span id="zeigen" class="zeiger-wahl" role="group" aria-label="Auf dem Blatt zeigen"><span class="hinweis">Zeigen:</span></span>
 				<span id="seiten" class="hinweis" aria-live="polite"></span>
 			</div>
 			<div class="vorschau" id="vorschau"></div>
@@ -173,7 +175,8 @@
 	<script src="blattdatei.js?v=3"></script>
 	<script src="tabeingabe.js?v=2"></script>
 	<script src="mustereingabe.js?v=5"></script>
-	<script src="baukasten.js?v=11"></script>
+	<script src="zeiger.js?v=1"></script>
+	<script src="baukasten.js?v=12"></script>
 </body>
 
 </html>

@@ -49,6 +49,11 @@ summary { padding: 12px 0; font-size: .95rem; font-weight: 600; cursor: pointer;
 .baukasten .vorschau { max-height: calc(100vh - 80px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .baukasten .vorschau .hoehe { position: relative; overflow: hidden; }
 
+/* Zeigen (zeiger.js): Fläche und Blatt liegen im gleichen Rasterfeld, so ist sie immer so hoch wie das Blatt */
+.baukasten .vorschau { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; position: relative; }
+.baukasten .vorschau > * { grid-area: 1 / 1; }
+.baukasten .vorschau > .zeiger-flaeche { position: relative; align-self: stretch; }
+
 /* TAB-Eingabe */
 .tab-raster { display: flex; overflow-x: auto; padding: 4px 0 8px; font-family: Arial, Helvetica, sans-serif; }
 .tab-namen, .tab-spalte { flex: none; display: grid; grid-template-rows: 18px repeat(6, 32px) 18px; }

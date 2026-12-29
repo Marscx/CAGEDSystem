@@ -76,7 +76,7 @@
             (function warten() {
                 if (nr !== lauf) { huelle.remove(); return; }   // schon überholt
                 if (!d.body.classList.contains("fertig") && mal++ < 300) { setTimeout(warten, 40); return; }
-                [].slice.call(box.children).forEach(function (x) { if (x !== huelle) x.remove(); });
+                [].slice.call(box.children).forEach(function (x) { if (x !== huelle && !x.matches(".zeiger-flaeche")) x.remove(); });
                 huelle.style.cssText = ""; r.id = "rahmen";
                 var b = d.getElementById("blatt"), n = +b.dataset.seiten || 1;
                 r.dataset.h = Math.max(1123, b.scrollHeight); einpassen();
@@ -93,6 +93,7 @@
         r.parentNode.style.height = Math.ceil(r.dataset.h * f) + "px";
     }
     window.addEventListener("resize", einpassen);
+    ZEIGER.knoepfe($("zeigen"), $("vorschau"));   // liegt über der Vorschau und bleibt an, wenn sie neu gezeichnet wird
     function markieren() {
         var r = $("rahmen"); if (!r || !r.contentDocument) return;
         [].forEach.call(r.contentDocument.querySelectorAll("[data-modul]"), function (e) { e.classList.toggle("offen", !$("blattteil").hidden && blatt.module[e.dataset.modul] === offen); });

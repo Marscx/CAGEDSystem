@@ -22,7 +22,7 @@ var HANDSCHRIFT = (function () {
     function start(o) {   // o: blatt, vorschau, knopf, neu (Blatt neu ausrichten), faerben (Knopf «Färben»)
         var blatt = o.blatt, b = BAU.blattLesen(new URLSearchParams(location.hash.slice(1)));
         var anker = [], stand = {}, leiste = null, flaeche = null, verlauf = [], strich = null, radiert = null, letzterStrich = null;
-        var werkzeug = "stift", wahl = { stift: { f: 0, d: 1 }, marker: { f: 0, d: 1 } }, nurStift = merker() === "1", finger = {}, reihe = Promise.resolve(), spaeter = false;   // spaeter: Fenster änderte sich mitten im Strich
+        var werkzeug = "stift", zuletzt = "stift", wahl = { stift: { f: 0, d: 1 }, marker: { f: 0, d: 1 } }, nurStift = merker() === "1", finger = {}, reihe = Promise.resolve(), spaeter = false;   // spaeter: Fenster änderte sich mitten im Strich
 
         adresse.anfang = BAU.blattSchreiben(b);   // mit dieser Adresse steht das Blatt im Verlauf des Browsers
 
@@ -251,11 +251,12 @@ var HANDSCHRIFT = (function () {
         function oeffnen() {
             if (o.faerben && o.faerben.getAttribute("aria-pressed") === "true") o.faerben.click();
             if (!leiste) bauen();
+            ZEIGER.setzen("");
             leiste.hidden = false; flaeche.hidden = false; document.body.classList.add("schreibt"); o.knopf.setAttribute("aria-pressed", "true");
             papier(); alles(); anzeigen();
         }
         function schliessen() {
-            abbrechen(); leiste.hidden = true; flaeche.hidden = true; document.body.classList.remove("schreibt"); o.knopf.setAttribute("aria-pressed", "false");
+            abbrechen(); ZEIGER.setzen(""); leiste.hidden = true; flaeche.hidden = true; document.body.classList.remove("schreibt"); o.knopf.setAttribute("aria-pressed", "false");
         }
         function bauen() {
             flaeche = document.createElement("div"); flaeche.className = "hand-flaeche"; blatt.appendChild(flaeche);
@@ -264,13 +265,18 @@ var HANDSCHRIFT = (function () {
             flaeche.addEventListener("contextmenu", function (e) { e.preventDefault(); });
             leiste = document.createElement("div"); leiste.className = "faerben schreibleiste"; leiste.setAttribute("role", "toolbar"); leiste.setAttribute("aria-label", "Von Hand schreiben");
             leiste.innerHTML = '<div class="f-gruppe"><button type="button" data-w="stift">Stift</button><button type="button" data-w="marker">Marker</button><button type="button" data-w="radierer">Radierer</button></div>' +
+                '<div class="f-gruppe"><button type="button" data-w="punkt" title="Mit einem Punkt zeigen">Zeigepunkt</button><button type="button" data-w="linie" title="Mit einer Linie zeigen, die wieder verschwindet">Zeigelinie</button></div>' +
                 '<div class="f-gruppe" data-g="f"></div><div class="f-gruppe" data-g="d"></div>' +
                 '<div class="f-gruppe"><button type="button" data-a="finger">Finger schreibt</button><button type="button" data-a="zurueck">Rückgängig</button><button type="button" data-a="leeren">Alles löschen</button><button type="button" data-a="fertig" class="haupt">Fertig</button></div>' +
                 '<p class="h-hinweis" aria-live="polite" hidden></p>';
             document.body.appendChild(leiste);
+            ZEIGER.beiWechsel(function (art) {   // auch mit den Knöpfen oben oder mit Escape: danach gilt wieder das letzte Schreibwerkzeug
+                if (art) { if (!zeigt(werkzeug)) zuletzt = werkzeug; werkzeug = art; } else if (zeigt(werkzeug)) werkzeug = zuletzt;
+                if (offen()) anzeigen();
+            });
             leiste.addEventListener("click", function (e) {
                 var k = e.target.closest("button"); if (!k) return; var d = k.dataset;
-                if (d.w) werkzeug = d.w;
+                if (d.w) { if (!zeigt(d.w)) werkzeug = d.w; ZEIGER.setzen(zeigt(d.w) ? d.w : "", blatt); }
                 if (d.f) wahl[werkzeug].f = +d.f;
                 if (d.d) wahl[werkzeug].d = +d.d;
                 if (d.a === "finger") { nurStift = !nurStift; merker(nurStift ? "1" : "0"); finger = {}; }
@@ -280,6 +286,7 @@ var HANDSCHRIFT = (function () {
                 anzeigen();
             });
         }
+        function zeigt(w) { return w === "punkt" || w === "linie"; }
         function melden(x) { if (!leiste) return; var p = leiste.querySelector(".h-hinweis"); p.textContent = x; p.hidden = !x; }
         function anzeigen() {
             var an = function (e, x) { e.setAttribute("aria-pressed", x ? "true" : "false"); }, w = wahl[werkzeug], g = function (n) { return leiste.querySelector("[data-g=" + n + "]"); };

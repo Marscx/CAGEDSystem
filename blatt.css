@@ -243,6 +243,7 @@ svg.hand.marker { z-index: 1; }
     .schreibt { padding-bottom: var(--leiste, 120px); -webkit-user-select: none; user-select: none; }
 }
 @media print { .hand-flaeche { display: none; } }
+@media screen { .blatt:has(> .zeiger-flaeche) { position: relative; } .blatt > .zeiger-flaeche { position: absolute; inset: 0; } }
 .schreibleiste { gap: 8px 14px; }
 .schreibleiste [hidden] { display: none; }
 .h-hinweis { flex-basis: 100%; margin: 0; text-align: center; }
