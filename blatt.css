@@ -210,6 +210,9 @@ body { margin: 0; background: #e9ecf2; color: #000; font-family: "Times New Roma
 .ausschnitt { break-inside: avoid; }
 .ausschnitt img { display: block; width: calc(var(--b) * var(--eine, 1)); max-width: calc(100% * var(--eine, 1)); max-height: 250mm; object-fit: contain; object-position: left top; }
 .ausschnitt.fehlt { padding: 4mm; border: 1px dashed #5a6785; color: #5a6785; font: 13px/1.4 "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+.ausschnitt.fehlt span, .ausschnitt.fehlt a { display: block; }
+.ausschnitt.fehlt a { margin-top: 2mm; color: #1f4fb8; }
+.ausschnitt.mit-mass { box-sizing: border-box; width: calc(var(--b) * var(--eine, 1)); max-width: 100%; }
 .paar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7mm; break-inside: avoid; }
 .bau.druckmass .blatt { min-height: 0; display: block; }
 @media print { .neue-seite { break-before: page; } .bau.hoch .blatt { min-height: 268mm; } }

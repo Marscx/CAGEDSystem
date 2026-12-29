@@ -221,8 +221,9 @@
         AUSSCHNITT.oeffnen({
             teile: (erster || !teile.length ? [["-1", "vor den Formteilen"]] : []).concat(teile.map(function (m, i) { return [String(i), teilName(m) + (teile.filter(function (x) { return teilName(x) === teilName(m); }).length > 1 ? " (" + (i + 1) + ". Teil)" : "")]; })),
             teil: String(teile.indexOf(ziel)), namen: namen(),
-            dazu: function (id, name, wahl) {
-                var m = BAU.lesen("thema=ausschnitt&bild=" + id); m.h = name;
+            dazu: function (id, name, wahl, stelle) {
+                var m = BAU.lesen("thema=ausschnitt&bild=" + id), vorige = blatt.module.filter(function (x) { return x.t.id === "ausschnitt" && x.w.link; }).pop();
+                m.h = name; m.w.wo = stelle; if (vorige) m.w.link = vorige.w.link;   // meistens aus denselben Noten
                 einfuegen(m, endeVon(teile[+wahl] ? blatt.module.indexOf(teile[+wahl]) : -1)); blattZeigen(); bereich(false);
             }
         });
@@ -484,11 +485,7 @@
     var bildIds = BLATTDATEI.bildIds;
     function melden(x) { $("sichern-hinweis").textContent = x; }
     $("sichern").addEventListener("click", function () {
-        BLATTDATEI.packen(letzter).then(function (x) {
-            var url = URL.createObjectURL(new Blob([JSON.stringify(x.datei)], { type: "application/json" }));
-            var a = document.createElement("a"); a.href = url; a.download = (blatt.titel || "Arbeitsblatt").replace(/[^A-Za-z0-9äöüÄÖÜ]+/g, "-").replace(/^-|-$/g, "") + ".json"; document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(function () { URL.revokeObjectURL(url); }, 10000); melden(x.fehlen ? "Gesichert, aber " + x.fehlen + " Ausschnitte oder Notizen fehlen auf diesem Gerät." : "Gesichert als " + a.download + ".");
-        }).catch(function (e) { console.error(e); melden("Sichern hat nicht geklappt."); });
+        BLATTDATEI.sichern(letzter).then(melden);
     });
     $("holen").addEventListener("click", function () { $("holen-datei").click(); });
     $("holen-datei").addEventListener("change", function () {

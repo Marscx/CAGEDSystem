@@ -14,7 +14,8 @@
 //   urheber=…        Zeile unter dem Titel ablauf=I V C V C  Reihenfolge der Formteile als kleine Kästchen unter dem Titel
 //   m=thema=teil…    Formteil eines Stücks (art=verse, kurz=V2, name=…, info=…, auswendig=1): Kästchen links, alle Module danach stehen rechts davon,
 //                    bis zum nächsten Formteil. art=ende: ab hier wieder über die ganze Breite
-//   m=thema=ausschnitt&bild=…  Ausschnitt aus einem PDF; das Bild selbst liegt nur im Browser (bilderspeicher.js)
+//   m=thema=ausschnitt&bild=…&wo=…&link=…  Ausschnitt aus einem PDF; das Bild selbst liegt nur im Browser (bilderspeicher.js). Fehlt es, stehen dort Stelle und Link.
+//                              mass=Breite x Höhe hält den Platz frei; blattdatei.js setzt es beim Speichern in der Bibliothek
 //   m=thema=verweis&auf=Riff 2 16x, Lauf  verweist auf Bausteine mit eigener Überschrift (h=…), mit Anzahl Wiederholungen
 //   sicht=…          leer = Module auswendiger Teile weglassen (Kästchen, Notiz und Namen der Bausteine bleiben), alles = alles zeigen, geruest = nur Kästchen
 //   kasten=kurz|name Kästchen nur mit Abkürzung oder nur mit Namen (sonst beides)
@@ -245,8 +246,11 @@ var BAU = (function () {
                    { id: "auswendig", name: "Stand", werte: [["0", "am Üben"], ["1", "auswendig"]], wenn: function () { return false; } }],   // Knopf steht in baukasten.js direkt beim Teil
           quelle: function () { return ""; } },
         { id: "ausschnitt", name: "Ausschnitt aus PDF oder Bild", kann: "Zeilen aus Noten oder TAB einrahmen und übernehmen", darstellung: false, ohneTitel: true,
-          felder: [{ id: "bild", name: "Bild", eingabe: "zeile", start: "", wenn: function () { return false; } }],
-          quelle: function (w) { return "bild: " + (/^[a-z0-9]{10}$/.test(w.bild) ? w.bild : "-"); } },
+          felder: [{ id: "bild", name: "Bild", eingabe: "zeile", start: "", wenn: function () { return false; } },
+                   { id: "mass", name: "Mass", eingabe: "zeile", start: "", wenn: function () { return false; } },
+                   { id: "wo", name: "Stelle in den Noten", eingabe: "zeile", start: "", hilfe: "Zum Beispiel Takt 9 bis 12, Seite 2" },
+                   { id: "link", name: "Link zu den Noten", eingabe: "zeile", start: "", hilfe: "Zum Kaufen oder Anschauen, beginnt mit https://. Stelle und Link stehen für SuS dort, wo du den Ausschnitt siehst. Das Bild bleibt auf deinem Gerät." }],
+          quelle: function (w) { return "bild: " + [/^[a-z0-9]{10}$/.test(w.bild) ? w.bild : "-", /^\d{1,4}x\d{1,4}$/.test(w.mass) ? w.mass : "", /^https?:\/\/\S+$/i.test(w.link.trim()) ? w.link.trim().replace(/\|/g, "%7C") : "", w.wo.replace(/\s+/g, " ").trim()].join(" | "); } },
         { id: "verweis", name: "Riff-Verweis", kann: "Nur der Name und wie oft: Riff 2, 16×", darstellung: false, ohneTitel: true,
           felder: [{ id: "auf", name: "Was wird gespielt?", eingabe: "zeile", start: "", namen: true, hilfe: "Mehreres mit Komma trennen, zum Beispiel: Riff 2 16x, Lauf" }],
           quelle: function (w) { return w.auf.trim() ? "riffe: " + w.auf.trim() : "text: Noch nichts gewählt."; } }

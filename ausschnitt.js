@@ -1,7 +1,7 @@
 // =============================================================================
 // PDF oder Bild öffnen und Zeilen daraus aufs Blatt legen (baukasten.html)
 // =============================================================================
-// AUSSCHNITT.oeffnen({ teile: [[Wert, Name], …], teil: Wert, namen: [vorhandene Namen], dazu: function (id, name, teil) })
+// AUSSCHNITT.oeffnen({ teile: [[Wert, Name], …], teil: Wert, namen: [vorhandene Namen], dazu: function (id, name, teil, stelle) })
 // Die Datei bleibt auf dem Gerät: PDF.js (bibliothek/pdf.min.js, von der eigenen Seite) zeichnet sie hier im Browser.
 // Rahmen ziehen: neu = irgendwo auf der Seite, ändern = am Rand, verschieben = in der Mitte. Zwei Finger rollen die Seite.
 
@@ -111,7 +111,7 @@ var AUSSCHNITT = (function () {
             var n = ohneRand(c); if (!n) { sagen("In diesem Rahmen ist nichts zu sehen."); knopf.disabled = false; return; }
             var x = { id: BILDER.neueId(), daten: bild ? n.toDataURL("image/jpeg", 0.88) : n.toDataURL("image/png"), b: Math.round(n.width / c.width * r.b * mass.b * 96 / 72), zeit: Date.now() };
             return BILDER.speichern(x).then(function () {
-                w.dazu(x.id, name, teil); if (name) w.namen.push(name);
+                w.dazu(x.id, name, teil, seiten > 1 ? "Seite " + nr : ""); if (name) w.namen.push(name);
                 rahmenWeg(); $("as-name").value = ""; vorschlag();
                 sagen((name ? "«" + name + "»" : "Der Ausschnitt") + " liegt auf dem Blatt. Du kannst gleich den nächsten Rahmen ziehen.");
             });

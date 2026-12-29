@@ -221,9 +221,15 @@
     function riffe(text) {
         return '<p class="riffe">' + BAU.verweise(text).map(function (x) { return "<span><b>" + esc(x.name) + "</b>" + (x.mal ? " " + esc(x.mal) + "×" : "") + "</span>"; }).join("") + "</p>";
     }
-    function ausschnitt(wohin, id, faktor) {
+    function ausschnitt(wohin, wert, faktor) {   // wert: Kennung | Mass | Link | Stelle (module.js)
+        var t = wert.split("|").map(function (x) { return x.trim(); }), id = t[0], mass = /^(\d+)x(\d+)$/.exec(t[1] || ""), link = t[2] || "", wo = t.slice(3).join(" | ");
         var d = document.createElement("div"); d.className = "ausschnitt"; wohin.appendChild(d);
-        var fehlt = function () { d.className = "ausschnitt fehlt"; d.textContent = "Dieser Ausschnitt liegt nur auf dem Gerät, auf dem er gemacht wurde."; };
+        var fehlt = function () { d.className = "ausschnitt fehlt"; 
+            if (mass) { d.style.setProperty("--b", mass[1] * faktor + "px"); d.style.aspectRatio = mass[1] + " / " + mass[2]; d.classList.add("mit-mass"); }   // gleich viel Platz wie das Bild, damit Notizen am richtigen Ort stehen
+            if (!wo && !link && !mass) { d.textContent = "Dieser Ausschnitt liegt nur auf dem Gerät, auf dem er gemacht wurde."; return; }
+            var s = document.createElement("span"); s.textContent = wo ? "In den Noten: " + wo : "Diese Stelle steht in den Noten."; d.appendChild(s);
+            if (/^https?:/i.test(link)) { var a = document.createElement("a"); a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Noten öffnen"; try { a.textContent += " (" + new URL(link).hostname.replace(/^www\./, "") + ")"; } catch (e) { } d.appendChild(a); }
+        };
         return BILDER.holen(id).then(function (x) {
             if (!BILDER.gueltig(x)) { fehlt(); return; }
             var i = new Image(); i.alt = "Ausschnitt aus einem Notenblatt"; d.style.setProperty("--b", Math.round(x.b * faktor) + "px"); d.appendChild(i);
