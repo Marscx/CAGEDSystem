@@ -619,7 +619,6 @@
     if ($("link")) $("link").addEventListener("click", function () {
         var k = this; BLATTDATEI.kopieren(new URL("baukasten.html#" + letzter, location.href).href, function () { k.textContent = bildIds(letzter).length ? "Kopiert, ohne Bilder und Notizen" : "Link kopiert ✓"; setTimeout(function () { k.textContent = "Link kopieren"; }, 2600); });
     });
-    if (!INTERN) try { if (localStorage.getItem("baukasten-bibliothek") === "1") { sagen("Dein Baukasten ist jetzt in der Bibliothek.", ["Öffnen", function () { location.href = BLATTDATEI.BIB + "/baukasten/baukasten.html"; }]); clearTimeout(sagen.uhr); } } catch (e) { }   // Geräte, die Marc früher eingerichtet hat
     function allesZeigen() { listeZeigen(); blattZeigen(); }
     window.addEventListener("hashchange", function () { if (location.hash.slice(1) !== letzter) wechseln(location.hash.slice(1), false, "link"); });
     window.addEventListener("pageshow", function (e) { if (!e.persisted) return; var x = nr && BLAETTER.finden(nr); laden(x ? x.a : speicher(ENTWURF) || letzter); });   // zurück vom Färben oder Schreiben
