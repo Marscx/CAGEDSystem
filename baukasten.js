@@ -10,7 +10,7 @@
     "use strict";
     var $ = function (id) { return document.getElementById(id); };
     var ENTWURF = "baukasten-entwurf" + (BLATTDATEI.ausMappe() ? "-mappe" : ""), VORLAGEN = "baukasten-vorlagen", FAVORITEN = "baukasten-favoriten";
-    var filter = {}, offen = null, verlauf = [], blatt, letzter = "", uhr = 0, lauf = 0, beginn = 0, frueher = [], nr = "", unveraendert = "";   // beginn: ab hier im Verlauf ist es dieses Blatt und nicht ein früheres. nr: Eintrag dieses Blatts unter «Blätter»; unveraendert: geöffnet und noch nichts geändert; frueher: [{ beginn, nr }] der Blätter davor
+    var filter = {}, offen = null, verlauf = [], blatt, letzter = "", uhr = 0, lauf = 0, beginn = 0, frueher = [], nr = "", unveraendert = "";   // beginn: ab hier im Verlauf ist es dieses Blatt und nicht ein früheres. nr: Eintrag dieses Blatts unter «Datei», «Öffnen»; unveraendert: geöffnet und noch nichts geändert; frueher: [{ beginn, nr }] der Blätter davor
 
     function speicher(k, wert) {   // Safari im privaten Modus kann hier Fehler werfen: dann einfach ohne
         try { if (wert === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, wert); } catch (e) { return ""; }
@@ -58,24 +58,23 @@
         if (a !== letzter) { if (!warten || Date.now() - geaendert.zuletzt > 1500) verlauf.push(letzter); if (verlauf.length > 100) { verlauf.shift(); beginn = Math.max(0, beginn - 1); frueher.forEach(function (f) { f.beginn = Math.max(0, f.beginn - 1); }); } letzter = a; geaendert.zuletzt = Date.now(); }
         history.replaceState(null, "", "#" + a); speicher(ENTWURF, a); halten(vorher);
         $("zurueck").disabled = !verlauf.length;
-        $("oeffnen").href = "blatt.html#" + a; $("faerben").href = "blatt.html#" + a + "&malen=1";
+        $("oeffnen").href = "blatt.html#" + a;
         $("schreiben").href = "blatt.html#" + a + "&schreiben=1"; $("schreiben").setAttribute("aria-disabled", blatt.module.length ? "false" : "true");
-        $("faerben").setAttribute("aria-disabled", blatt.module.some(anzahlGriffe) ? "false" : "true");
         var anz = blatt.module.filter(function (m) { return !istTeil(m); }).length; $("r-blatt").textContent = "Mein Blatt" + (anz ? " (" + anz + ")" : "");
-        if (still) return;
+        standZeigen(); if (still) return;
         clearTimeout(uhr); uhr = setTimeout(vorschau, warten ? 350 : 0);
     }
     geaendert.zuletzt = 0;
     function laden(a) { blatt = lesen(a); letzter = schreiben(); offen = null; allesZeigen(); geaendert(); }
 
     // ---------- Blätter auf diesem Gerät (blaetter.js) ----------
-    var MAPPE = BLATTDATEI.ausMappe(), INTERN = BLATTDATEI.INTERN, gehalten = true;
+    var MAPPE = BLATTDATEI.ausMappe(), INTERN = BLATTDATEI.INTERN, PERSON = !!MAPPE && !!MAPPE.person, gehalten = true;
     function halten(vorher) {   // Blätter aus einer Mappe oder einem Journal nicht: Sie gehören dorthin zurück
-        if (MAPPE && !MAPPE.zentral || letzter === unveraendert || BLAETTER.leer(letzter)) return;
+        if (MAPPE || letzter === unveraendert || BLAETTER.leer(letzter)) return;
         unveraendert = ""; var x = BLAETTER.halten(nr, letzter, vorher); nr = x.nr; gehalten = x.ok;
     }
     function zuordnen(neu) { var x = BLAETTER.gleich(letzter); nr = x ? x.nr : ""; unveraendert = x || !neu ? "" : letzter; }   // neu: ein blosser Link kommt erst mit der ersten Änderung in die Liste
-    // Zu einem anderen Blatt. Das bisherige steht unter «Blätter», mit «Rückgängig» kommt man auch zurück. eigen: immer ein eigener Eintrag (Vorlage)
+    // Zu einem anderen Blatt. Das bisherige steht unter «Datei», «Öffnen», mit «Rückgängig» kommt man auch zurück. eigen: immer ein eigener Eintrag (Vorlage)
     function wechseln(a, eigen, wie) {
         var alt = letzter; blatt = lesen(a); letzter = schreiben(); offen = null;
         if (alt !== letzter) { frueher.push({ beginn: beginn, nr: nr }); verlauf.push(alt); beginn = verlauf.length; geaendert.zuletzt = 0; }
@@ -90,7 +89,7 @@
     $("neu").addEventListener("click", function () {
         if (MAPPE) { neuesFenster("bau=1"); return; }
         var war = !BLAETTER.leer(letzter); wechseln("bau=1"); bereich(true); $("suche").value = ""; listeZeigen();
-        sagen("Neues Blatt." + (!war ? "" : gehalten ? " Das vorige liegt unter «Blätter»." : " Der Speicher des Browsers ist voll oder gesperrt. Zum vorigen Blatt kommst du nur mit «Rückgängig»."));
+        sagen("Neues Blatt." + (!war ? "" : gehalten ? " Das vorige findest du unter «Datei», «Öffnen»." : " Der Speicher des Browsers ist voll oder gesperrt. Zum vorigen Blatt kommst du nur mit «Rückgängig»."));
     });
     function blattOeffnen(x) {
         if (MAPPE) { neuesFenster(x.a); return; }
@@ -132,7 +131,7 @@
         var l = zentral.filter(function (x) { return worte.every(function (w) { return eben(x.titel).indexOf(w) >= 0; }); });
         $("blaetter-zentral").replaceChildren.apply($("blaetter-zentral"), l.slice(0, 40).map(function (x) {
             var li = document.createElement("li"), a = document.createElement("a"), n = document.createElement("b"), s = document.createElement("small");
-            a.href = "b.html#" + x.kennung + ".bauen"; if (MAPPE) { a.target = "_blank"; a.rel = "noopener"; }
+            a.href = "b.html#" + x.kennung + ".bauen";
             n.textContent = x.titel; s.textContent = x.zeit.slice(0, 10).split("-").reverse().join("."); a.append(n, s); li.append(a); return li;
         }));
         if (l.length > 40 || !l.length) { var li = document.createElement("li"); li.className = "hinweis"; li.textContent = l.length ? "und " + (l.length - 40) + " weitere. Suche nach dem Titel." : zentral.length ? "Nichts gefunden." : "Noch nichts gespeichert."; $("blaetter-zentral").append(li); }
@@ -170,7 +169,6 @@
         r.parentNode.style.height = Math.ceil(r.dataset.h * f) + "px";
     }
     window.addEventListener("resize", einpassen);
-    ZEIGER.knoepfe($("zeigen"), $("vorschau"));   // liegt über der Vorschau und bleibt an, wenn sie neu gezeichnet wird
     function handschrift(r, dieses, module, nr) {   // Präsentation: Kennungen der Handschrift übernehmen. module: die Module, wie sie beim Zeichnen dieser Vorschau standen
         if (!r.contentWindow.HANDSCHRIFT || !r.contentWindow.HANDSCHRIFT.fern) return;   // leeres Blatt
         r.contentWindow.HANDSCHRIFT.fern.geschrieben = function (kopf, l) {
@@ -540,35 +538,35 @@
     function vorlagen() { try { var l = JSON.parse(speicher(VORLAGEN) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
     function vorlagenZeigen() {
         var l = vorlagen();
+        $("vorlagen-teil").hidden = !l.length;
         $("vorlagen").replaceChildren.apply($("vorlagen"), l.map(function (v, i) {
             var li = document.createElement("li");
-            li.append(knopf(v.name, null, function () { wechseln(v.a, true); }), knopf("×", null, function () { if (!window.confirm("Vorlage «" + v.name + "» löschen?")) return; l.splice(i, 1); speicher(VORLAGEN, JSON.stringify(l)); vorlagenZeigen(); }, "Vorlage " + v.name + " löschen"));
+            li.append(knopf(v.name, null, function () { $("blaetter").close(); if (MAPPE) { neuesFenster(v.a); return; } wechseln(v.a, true); bereich(false); }), knopf("×", null, function () { if (!window.confirm("Vorlage «" + v.name + "» löschen?")) return; l.splice(i, 1); speicher(VORLAGEN, JSON.stringify(l)); vorlagenZeigen(); }, "Vorlage " + v.name + " löschen"));
             return li;
         }));
     }
-    $("merken").addEventListener("click", function () {
+    if ($("merken")) $("merken").addEventListener("click", function () {
         var name = window.prompt("Name der Vorlage", blatt.titel || blatt.module.map(function (m) { return istTeil(m) ? teilName(m) : m.t.titel; }).slice(0, 2).join(" + ")); if (!name) return;
-        var l = vorlagen().filter(function (v) { return v.name !== name; }); l.unshift({ name: name, a: BLATTDATEI.mitBib(letzter, "") }); speicher(VORLAGEN, JSON.stringify(l)); vorlagenZeigen();
+        var l = vorlagen().filter(function (v) { return v.name !== name; }); l.unshift({ name: name, a: BLATTDATEI.mitBib(letzter, "") }); speicher(VORLAGEN, JSON.stringify(l)); vorlagenZeigen(); sagen("«" + name + "» steht unter «Datei», «Öffnen» bei den Vorlagen.");
     });
     $("zurueck").addEventListener("click", function () { if (!verlauf.length) return; var a = verlauf.pop(), rest = verlauf.slice(); blatt = lesen(a); if (rest.length < beginn && frueher.length) { var f = frueher.pop(); letzter = a; nr = f.nr; beginn = f.beginn; unveraendert = ""; }   // zurück beim vorigen Blatt
         else { var vor = letzter; letzter = a; halten(vor); }
         offen = null; allesZeigen(); geaendert(); verlauf = rest; beginn = Math.min(beginn, rest.length); $("zurueck").disabled = !verlauf.length; });
 
-    // ---------- Als Datei sichern und wieder öffnen: Adresse des Blatts und die Bilder dazu ----------
+    // ---------- Exportieren und Importieren: Adresse des Blatts und die Bilder dazu ----------
     // (Lesen und Schreiben der Datei: blattdatei.js)
     var bildIds = BLATTDATEI.bildIds;
-    function melden(x) { $("sichern-hinweis").textContent = x; }
     $("sichern").addEventListener("click", function () {
-        BLATTDATEI.sichern(letzter).then(melden);
+        BLATTDATEI.sichern(letzter).then(function (x) { sagen(x + " Öffnen kannst du die Datei mit «Importieren»."); });
     });
     $("holen").addEventListener("click", function () { $("holen-datei").click(); });
     $("holen-datei").addEventListener("change", function () {
         var d = this.files[0]; this.value = ""; if (!d) return;
         d.text().then(function (t) {
             return BLATTDATEI.einlesen(JSON.parse(t)).then(function (a) {
-                wechseln(a); bereich(false); $("blaetter").close(); sagen("Geöffnet: " + BLAETTER.name(letzter) + ". Mit «Rückgängig» kommst du zum vorigen Blatt zurück.");
+                wechseln(a); bereich(false); sagen("Geöffnet: " + BLAETTER.name(letzter) + ". Mit «Rückgängig» kommst du zum vorigen Blatt zurück.");
             });
-        }).catch(function (e) { console.error(e); sagen("Das ist keine Datei aus dem Baukasten, oder der Speicher ist voll. Gesucht ist die Datei mit der Endung .json.", null, true); });
+        }).catch(function (e) { console.error(e); sagen("Das ist keine Datei aus dem Baukasten, oder der Speicher ist voll. Gesucht ist die Datei mit der Endung .json."); });
     });
     // Ausschnitte und Handschrift, die weder auf einem Blatt der Liste noch in einer Vorlage oder im Verlauf vorkommen
     function unbenutzt() {
@@ -584,16 +582,38 @@
     });
 
     // ---------- Aktionen ----------
-    // Speichern in der Bibliothek, im Journal oder in der Übemappe (blattdatei.js)
-    var speichern = BLATTDATEI.knopf(document.querySelector(".leiste"), { mappe: $("in-mappe"), mappeSagt: $("sichern-hinweis"), uebernehmen: function (bib) {
+    // Menü «Datei»: schliesst sich nach jeder Wahl und beim Tippen daneben
+    document.querySelectorAll(PERSON ? "[data-ohne=person]" : "[data-nur=person]").forEach(function (x) { x.hidden = true; });
+    $("datei").addEventListener("click", function (e) { if (e.target.closest(".menue-liste button, .menue-liste a")) this.open = false; });
+    document.addEventListener("pointerdown", function (e) { if ($("datei").open && !e.target.closest("#datei")) $("datei").open = false; });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("datei").open) { $("datei").open = false; $("datei").querySelector("summary").focus(); } });
+    // Speichern in der Bibliothek, beim Blatt der Person oder in der Übemappe (blattdatei.js)
+    var speichern = BLATTDATEI.knopf(document.querySelector(".leiste"), { mappe: $("in-mappe"), mappeSagt: null, speichern: $("speichern"), alsNeu: $("als-neu"), uebernehmen: function (bib) {
         blatt.bib = bib; for (var i = beginn; i < verlauf.length; i++) verlauf[i] = BLATTDATEI.mitBib(verlauf[i], bib);
-        var vor = letzter; letzter = schreiben(); halten(vor); geaendert(false, true);
+        var vor = letzter; letzter = schreiben(); halten(vor); gesichert = letzter + "|" + BILDER.aenderungen(); geaendert(false, true);
     } });
-    if (INTERN) {
-        $("als-neu").addEventListener("click", function () { speichern.alsNeu($("als-neu-sagt")); });
+    if (INTERN && !PERSON) {
         $("bl-suche").addEventListener("input", zentralZeigen);
         UMZUG.start({ knopf: $("umzug"), sagt: $("umzug-sagt"), fertig: function () { blaetterZeigen(); vorlagenZeigen(); listeZeigen(); }, hinweis: sagen });
         zentralHolen();   // prüft gleich die Anmeldung
+    }
+    if (PERSON) {   // ein gutes Blatt bewusst in die Bibliothek geben
+        $("als-vorlage").addEventListener("click", function () { $("vorlage-name").value = blatt.titel; $("vorlage-hand").checked = false; $("vorlage-sagt").textContent = ""; $("vorlage-los").disabled = !blatt.module.length; $("vorlage").showModal(); });
+        $("vorlage-zu").addEventListener("click", function () { $("vorlage").close(); });
+        $("vorlage-form").addEventListener("submit", function (e) {
+            e.preventDefault(); $("vorlage-los").disabled = true; $("vorlage-sagt").textContent = "Wird abgelegt …";
+            BLATTDATEI.alsVorlage($("vorlage-name").value.trim(), $("vorlage-hand").checked).then(function (x) { $("vorlage").close(); sagen(x); }, function (f) { $("vorlage-sagt").textContent = f.message; $("vorlage-los").disabled = false; });
+        });
+    }
+    // Vorlagen speichert man bewusst. Vorn steht, ob es noch etwas zu speichern gibt.
+    var gesichert = "";
+    function standZeigen() {
+        if (!INTERN || PERSON || !speichern) return;
+        function jetzt() { return letzter + "|" + BILDER.aenderungen(); }   // Weitere Striche ändern die Adresse nicht
+        var a = jetzt(); if (a === gesichert) return; clearTimeout(standZeigen.uhr);
+        if (BLAETTER.leer(letzter)) { speichern.stand(""); return; }
+        speichern.stand("Nicht in der Bibliothek.", true);
+        if (blatt.bib) standZeigen.uhr = setTimeout(function () { BLATTDATEI.gesichert(letzter).then(function (ja) { if (ja && a === jetzt()) { gesichert = a; speichern.stand("In der Bibliothek."); } }); }, 600);
     }
     $("drucken").addEventListener("click", function () { var r = $("rahmen"); if (r) { r.contentWindow.focus(); r.contentWindow.print(); } });
     if ($("link")) $("link").addEventListener("click", function () {

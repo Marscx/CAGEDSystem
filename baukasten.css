@@ -207,3 +207,24 @@ summary { padding: 12px 0; font-size: .95rem; font-weight: 600; cursor: pointer;
 .blaetter h3 { margin: 18px 0 8px; font-size: 1.05rem; }
 .blaetter #bl-suche { width: 100%; box-sizing: border-box; min-height: 44px; margin-bottom: 8px; padding: 8px 14px; border: 1px solid #c5cddd; border-radius: 8px; font: inherit; }
 .blaetter-liste a { flex: 1; min-width: 0; padding: 8px 14px; border: 1px solid #c5cddd; border-radius: 8px; color: #0b1220; font-size: .95rem; text-decoration: none; overflow-wrap: anywhere; }
+
+/* Menü «Datei» */
+.menue { position: relative; }
+.menue > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid #0b1220; border-radius: 8px; background: #0b1220; color: #fff; font-size: .95rem; font-weight: 600; list-style: none; cursor: pointer; }
+.menue > summary::-webkit-details-marker { display: none; }
+.menue > summary::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.menue-liste { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; display: grid; width: 270px; max-width: calc(100vw - 32px); padding: 6px; border: 1px solid #c5cddd; border-radius: 10px; background: #fff; box-shadow: 0 10px 30px rgb(11 18 32 / .2); }
+.seite .menue-liste :is(button, a) { display: flex; align-items: center; justify-content: flex-start; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: #0b1220; font-size: .98rem; text-align: left; text-decoration: none; }
+.seite .menue-liste :is(button, a):is(:hover, :focus-visible) { background: #e8ecf4; }
+.seite .menue-liste [hidden] { display: none; }
+.menue-liste hr { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid #dbe1ec; }
+.leiste .mappe-antwort button { min-height: 36px; padding: 4px 12px; }
+.blaetter label { display: block; margin-top: 12px; font-size: .95rem; }
+.blaetter #vorlage-name { width: 100%; box-sizing: border-box; min-height: 44px; margin-top: 4px; padding: 8px 14px; border: 1px solid #c5cddd; border-radius: 8px; font: inherit; }
+.blaetter #vorlage-sagt { min-height: 1.4em; margin: 8px 0 12px; }
+.blaetter .haken { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+.blaetter .haken input { width: 22px; height: 22px; margin: 0; }
+
+/* Im Rahmen der SuS-Seite: Menü und Fusszeile gehören zu jener Seite */
+.person :is(.ms-bar, .tool-head, .fuss, .ms-foot) { display: none; }
+.person .seite.baukasten { padding-top: 12px; }

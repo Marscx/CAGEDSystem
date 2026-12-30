@@ -10,7 +10,7 @@
 	<link rel="icon" href="favicon.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="marke.css?v=8">
 	<link rel="stylesheet" href="stufen.css?v=1">
-	<link rel="stylesheet" href="baukasten.css?v=12">
+	<link rel="stylesheet" href="baukasten.css?v=13">
 	<link rel="stylesheet" href="zeiger.css?v=2">
 	<link rel="stylesheet" href="praesentation.css?v=1">
 </head>
@@ -97,40 +97,36 @@
 						<p class="hinweis">Mit Leerschlag trennen. So schreibst du jeden Teil nur einmal auf, auch wenn er mehrmals kommt.</p></fieldset>
 				</div>
 				</details>
-				<details class="klapp" id="ablage"><summary>Datei und Vorlagen</summary>
-				<fieldset><legend>Sichern und weitergeben</legend>
-					<div class="knoepfe-wahl"><button type="button" id="sichern">Als Datei sichern</button></div>
-					<p class="hinweis" id="sichern-hinweis" aria-live="polite">Die Datei enthält auch die Ausschnitte aus PDFs und deine Handschrift. So kommt das Blatt auf ein anderes Gerät, und du hast eine Sicherung. Öffnen kannst du sie unter «Blätter».</p>
-				</fieldset>
-<!--extern-->				<fieldset><legend>Übemappe</legend>
-					<div class="knoepfe-wahl"><button type="button" id="in-mappe">In eine Übemappe legen</button></div>
-					<p class="hinweis">Für Lehrpersonen und SuS, die ihre Unterlagen in einer eigenen Datei führen.</p>
-				</fieldset>
-<!--/extern--><!--intern
-				<fieldset><legend>Bibliothek</legend>
-					<div class="knoepfe-wahl"><button type="button" id="als-neu">Als neues Blatt speichern</button></div>
-					<p class="hinweis" id="als-neu-sagt" role="status">«Speichern» ersetzt die bisherige Fassung. Hier entsteht ein eigener Eintrag.</p>
-				</fieldset>
-intern-->				<fieldset><legend>Vorlagen auf diesem Gerät</legend>
-					<ul id="vorlagen" class="vorlagen"></ul>
-					<div class="knoepfe-wahl"><button type="button" id="merken">Blatt als Vorlage speichern</button></div>
-				</fieldset>
-				</details>
 			</section>
 		</div>
 
 		<div class="ansicht">
 			<div class="leiste">
-				<button type="button" id="neu">Neues Blatt</button>
-				<button type="button" id="blaetter-auf">Blätter</button>
-				<button type="button" id="drucken" class="haupt">Drucken / PDF</button>
+				<!-- Alles, was mit dem ganzen Blatt geschieht, an einem Ort. data-nur="person": im Rahmen der SuS-Seite, data-ohne="person": überall sonst -->
+				<details class="menue" id="datei"><summary>Datei</summary>
+					<div class="menue-liste">
+						<button type="button" id="neu" data-ohne="person">Neues Blatt</button>
+						<button type="button" id="blaetter-auf" data-ohne="person">Öffnen …</button>
+<!--intern
+						<hr data-ohne="person">
+						<button type="button" id="speichern" data-ohne="person">In der Bibliothek speichern</button>
+						<button type="button" id="als-neu" data-ohne="person">Als neue Vorlage speichern</button>
+						<button type="button" id="als-vorlage" data-nur="person">Als Vorlage ablegen …</button>
+intern-->						<hr>
+						<button type="button" id="holen">Importieren …</button>
+						<button type="button" id="sichern">Exportieren</button>
+<!--extern-->						<button type="button" id="link">Link kopieren</button>
+						<button type="button" id="merken">Als Vorlage merken …</button>
+						<button type="button" id="in-mappe">In eine Übemappe legen</button>
+<!--/extern-->						<hr>
+						<button type="button" id="drucken">Drucken / PDF</button>
+						<a id="oeffnen" href="#">Einzelne Bilder kopieren</a>
+					</div>
+				</details>
+				<input type="file" id="holen-datei" accept=".json,application/json" hidden>
+				<a id="schreiben" href="#" title="Von Hand auf das Blatt schreiben, Griffbilder färben, zeigen">Schreiben</a>
 				<button type="button" id="praesentieren" title="Nur das Blatt, gross, mit schwebenden Werkzeugen">Präsentieren</button>
-				<a id="faerben" href="#" title="Blatt öffnen und die Griffbilder selber färben">Färben</a>
-				<a id="schreiben" href="#" title="Blatt öffnen und von Hand darauf schreiben">Schreiben</a>
-				<a id="oeffnen" href="#" title="Blatt öffnen, einzelne Bilder auswählen und kopieren">Blatt öffnen</a>
-<!--extern-->				<button type="button" id="link">Link kopieren</button>
-<!--/extern-->				<button type="button" id="zurueck" disabled>Rückgängig</button>
-				<span id="zeigen" class="zeiger-wahl" role="group" aria-label="Auf dem Blatt zeigen"><span class="hinweis">Zeigen:</span></span>
+				<button type="button" id="zurueck" disabled>Rückgängig</button>
 				<span id="seiten" class="hinweis" aria-live="polite"></span>
 			</div>
 			<p class="hinweis blatt-meldung" id="blatt-meldung" role="status" hidden></p>
@@ -139,22 +135,34 @@ intern-->				<fieldset><legend>Vorlagen auf diesem Gerät</legend>
 
 		<!-- Die letzten Blätter auf diesem Gerät (blaetter.js) -->
 		<dialog id="blaetter" class="blaetter" aria-labelledby="blaetter-titel">
-			<div class="bl-kopf"><h2 id="blaetter-titel">Blätter</h2><button type="button" id="blaetter-zu">Schliessen</button></div>
-			<div class="knoepfe-wahl"><button type="button" id="holen">Datei öffnen</button></div>
-			<input type="file" id="holen-datei" accept=".json,application/json" hidden>
+			<div class="bl-kopf"><h2 id="blaetter-titel">Blatt öffnen</h2><button type="button" id="blaetter-zu">Schliessen</button></div>
 			<p class="hinweis" id="blaetter-meldung" role="status"></p>
 			<ul id="blaetter-liste" class="blaetter-liste"></ul>
-<!--extern-->			<p class="hinweis">Diese Liste gilt nur auf diesem Gerät. Was du sicher behalten willst, speichere zusätzlich als Datei.</p>
+<!--extern-->			<p class="hinweis">Diese Liste gilt nur auf diesem Gerät. Was du sicher behalten willst, exportiere zusätzlich unter «Datei».</p>
 <!--/extern--><!--intern
-			<h3>In der Bibliothek</h3>
+			<h3>Vorlagen in der Bibliothek</h3>
 			<input type="search" id="bl-suche" placeholder="Titel suchen" aria-label="In der Bibliothek suchen" autocomplete="off">
 			<ul id="blaetter-zentral" class="blaetter-liste"></ul>
 			<div class="knoepfe-wahl"><button type="button" id="umzug">Vom alten Baukasten holen</button></div>
 			<p class="hinweis" id="umzug-sagt" role="status"></p>
-intern-->			<div class="knoepfe-wahl" id="aufraeumen" hidden><button type="button">Unbenutztes löschen</button></div>
+intern-->			<div id="vorlagen-teil" hidden><h3>Vorlagen auf diesem Gerät</h3><ul id="vorlagen" class="vorlagen"></ul></div>
+			<div class="knoepfe-wahl" id="aufraeumen" hidden><button type="button">Unbenutztes löschen</button></div>
 		</dialog>
 
-		<!-- PDF öffnen und Zeilen einrahmen (ausschnitt.js) -->
+<!--intern
+		<dialog id="vorlage" class="blaetter" aria-labelledby="vorlage-titel">
+			<form id="vorlage-form">
+				<h2 id="vorlage-titel">Als Vorlage ablegen</h2>
+				<p class="hinweis">Eine Kopie kommt in die Bibliothek. Das Blatt der Person bleibt, wie es ist.</p>
+				<label for="vorlage-name">Titel, ohne Namen von SuS</label>
+				<input type="text" id="vorlage-name" maxlength="200" autocomplete="off" required>
+				<label class="haken"><input type="checkbox" id="vorlage-hand"> Handschrift mitnehmen</label>
+				<p class="hinweis" id="vorlage-sagt" role="status"></p>
+				<div class="knoepfe-wahl"><button type="submit" class="haupt" id="vorlage-los">Ablegen</button> <button type="button" id="vorlage-zu">Schliessen</button></div>
+			</form>
+		</dialog>
+
+intern-->		<!-- PDF öffnen und Zeilen einrahmen (ausschnitt.js) -->
 		<dialog id="ausschneiden" class="ausschneiden" aria-label="Ausschnitt aus PDF oder Bild">
 			<div class="as-kopf">
 				<button type="button" id="as-waehlen">PDF oder Bild wählen</button>
@@ -189,7 +197,7 @@ intern-->			<div class="knoepfe-wahl" id="aufraeumen" hidden><button type="butto
 			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
 		</ul>
 	</footer>
-	<script src="bilderspeicher.js?v=5"></script>
+	<script src="bilderspeicher.js?v=6"></script>
 	<script src="ausschnitt.js?v=2"></script>
 	<script src="kadenz-vorlagen.js?v=1"></script>
 	<script src="kadenz.js?v=19"></script>
@@ -199,15 +207,15 @@ intern-->			<div class="knoepfe-wahl" id="aufraeumen" hidden><button type="butto
 	<script src="bausteine.js?v=3"></script>
 	<script src="module.js?v=12"></script>
 	<script src="lernziele.js?v=3"></script>
-	<script src="blattdatei.js?v=6"></script>
+	<script src="blattdatei.js?v=7"></script>
 	<script src="blaetter.js?v=1"></script>
 <!--intern
-	<script src="umzug.js?v=1"></script>
+	<script src="umzug.js?v=2"></script>
 intern-->	<script src="tabeingabe.js?v=2"></script>
 	<script src="mustereingabe.js?v=5"></script>
 	<script src="zeiger.js?v=3"></script>
 	<script src="praesentation.js?v=2"></script>
-	<script src="baukasten.js?v=15"></script>
+	<script src="baukasten.js?v=16"></script>
 </body>
 
 </html>

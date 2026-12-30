@@ -69,7 +69,7 @@ var UMZUG = (function () {
             }
         });
         var mal = lies(MERKER); if (mal !== "1") { try { localStorage.setItem(MERKER, mal === "gesagt" ? "1" : "gesagt"); } catch (e) { } }   // zweimal erinnern reicht, der Knopf bleibt
-        if (mal !== "1") o.hinweis("Deine bisherigen Blätter und Vorlagen auf diesem Gerät liegen noch im alten Baukasten. Du findest «Vom alten Baukasten holen» unter «Blätter».");
+        if (mal !== "1") o.hinweis("Deine bisherigen Blätter und Vorlagen auf diesem Gerät liegen noch im alten Baukasten. Du findest «Vom alten Baukasten holen» unter «Datei», «Öffnen».");
     }
     var p = document.getElementById("umzug-geben"); if (p) geben(p);
     return { start: start };

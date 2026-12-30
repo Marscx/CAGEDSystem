@@ -8,7 +8,7 @@
 
 var BILDER = (function () {
     "use strict";
-    var offen = null;
+    var offen = null, zaehler = 0;   // zaehler: So oft wurde hier etwas geändert (mitspeichern in blattdatei.js). Handschrift ändert sich, ohne dass sich die Adresse ändert.
     function db() {
         return offen || (offen = new Promise(function (ja, nein) {
             var r = indexedDB.open("baukasten", 1);
@@ -48,11 +48,13 @@ var BILDER = (function () {
             if (/[?&]live=1/.test(location.search) && window.parent !== window) return Promise.resolve(window.parent.LIVEBILDER[id]);
             return tun("readonly", function (s) { return s.get(id); }).then(function (x) { return x || nachholen(id); }, function (e) { return nachholen(id).then(function (x) { if (x) return x; throw e; }); });
         },
+        aenderungen: function () { return zaehler; },
         speichern: function (x) {
+            zaehler++;
             if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { });   // bittet den Browser, nichts von selbst zu löschen
             return tun("readwrite", function (s) { return s.put(x); });
         },
-        loeschen: function (id) { return tun("readwrite", function (s) { return s.delete(id); }); },
+        loeschen: function (id) { zaehler++; return tun("readwrite", function (s) { return s.delete(id); }); },
         ids: function () { return tun("readonly", function (s) { return s.getAllKeys(); }); }
     };
 })();
