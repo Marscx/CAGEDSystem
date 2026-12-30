@@ -130,7 +130,7 @@ var BLATTDATEI = (function () {
             var x = e.data; if (fertig || e.source !== drueben || ERLAUBT.indexOf(e.origin) < 0 || !x || x.art !== "mappe-blatt") return;
             fertig = true; clearInterval(uhr);
             einlesen(x.datei).then(function (a) {
-                sessionStorage.setItem(MERKER, JSON.stringify({ kennung: String(x.kennung), herkunft: e.origin, person: !!x.person })); if (x.neu) sessionStorage.setItem(OFFEN, "1"); else sessionStorage.removeItem(OFFEN);   // neu: gleich speichern, auch ohne Änderung
+                sessionStorage.setItem(MERKER, JSON.stringify({ kennung: String(x.kennung), herkunft: e.origin, person: !!x.person, ansehen: !!x.ansehen })); if (x.neu) sessionStorage.setItem(OFFEN, "1"); else sessionStorage.removeItem(OFFEN);   // neu: gleich speichern, auch ohne Änderung
                 location.replace((x.seite === "blatt" ? "blatt.html#" : "baukasten.html#") + (a || "bau=1"));
             }).catch(function (f) { console.error(f); melden("Das Blatt lässt sich nicht öffnen. Ist der Speicher des Browsers voll oder das Fenster privat?"); });
         });
@@ -144,11 +144,14 @@ var BLATTDATEI = (function () {
         });
     }
     // Blatt einer Person: jede Änderung nach kurzer Pause an die SuS-Seite rund um diesen Rahmen geben. Verschlüsselt und gespeichert wird dort.
-    function mitspeichern() {
+    // ansehen: ein früherer Stand. Er wird nur gezeigt, von hier geht nichts zurück.
+    function mitspeichern(ansehen) {
         var drueben = window.parent, nr = Date.now(), unterwegs = false, seit = 0, zuletzt = 0, aktiv = 0;
         function zeichen() { return BAU.blattSchreiben(BAU.blattLesen(new URLSearchParams(location.hash.slice(1)))) + "|" + BILDER.aenderungen(); }
         function merker(an) { try { if (an) sessionStorage.setItem(OFFEN, "1"); else sessionStorage.removeItem(OFFEN); } catch (e) { } }
         function hin(x) { drueben.postMessage(x, location.origin); }
+        ["pointerdown", "keydown"].forEach(function (k) { document.addEventListener(k, function () { if (Date.now() - aktiv > 20000) { aktiv = Date.now(); hin({ art: "person-aktiv" }); } }, true); });
+        if (ansehen) return;
         var gesehen = zeichen(), offen = false; try { offen = sessionStorage.getItem(OFFEN) === "1"; } catch (e) { }
         if (offen) { seit = zuletzt = Date.now(); hin({ art: "person-offen" }); }   // vor dem Seitenwechsel noch nicht gespeichert
         function schauen() { var z = zeichen(); if (z === gesehen) return; gesehen = z; zuletzt = Date.now(); if (!offen) { offen = true; seit = zuletzt; merker(true); hin({ art: "person-offen" }); } }
@@ -163,7 +166,6 @@ var BLATTDATEI = (function () {
             if (x.art === "person-abgeben") { schauen(); if (!offen && !unterwegs) hin({ art: "person-nichts" }); else { unterwegs = false; geben(); } }
         });
         window.addEventListener("pagehide", schauen);
-        ["pointerdown", "keydown"].forEach(function (k) { document.addEventListener(k, function () { if (Date.now() - aktiv > 20000) { aktiv = Date.now(); hin({ art: "person-aktiv" }); } }, true); });
         var praes = null; function praesentiert() { var an = document.body.classList.contains("praes"); if (an !== praes) { praes = an; hin({ art: "person-praes", an: an }); } }
         new MutationObserver(praesentiert).observe(document.body, { attributes: true, attributeFilter: ["class"] }); praesentiert();
     }
@@ -190,7 +192,7 @@ var BLATTDATEI = (function () {
         var neu = null;   // laufende Übergabe an ein anderes Fenster: { fenster, ort, blatt }
         o = o || {};
         h.className = "mappe-antwort"; h.setAttribute("aria-live", "polite"); leiste[leiste.querySelector(".menue") ? "append" : "prepend"](h);
-        if (person) { mitspeichern(); return { stand: function () { } }; }
+        if (person) { mitspeichern(m.ansehen); return { stand: function () { } }; }
         if (o.speichern) { o.speichern.addEventListener("click", function () { start(function () { ablegen(false); }); }); o.alsNeu.addEventListener("click", function () { start(function () { ablegen(true); }); }); }
         if (o.mappe) o.mappe.addEventListener("click", function () { start(function () { hin(SEITE, "/mappe.html#blatt", "Die Übemappe"); }, o.mappeSagt); });
         zeichnen();
@@ -268,6 +270,6 @@ var BLATTDATEI = (function () {
     }
     return { gueltig: gueltig, bildIds: bildIds, packen: packen, sichern: sichern, einlesen: einlesen, ausMappe: ausMappe, empfangen: empfangen, knopf: knopf, kurzerLink: kurzerLink, gesichert: gesichert, INTERN: INTERN, BIB: BIB, api: api, anmelden: anmelden, kopieren: kopieren, mitBib: mitBib, alsVorlage: alsVorlage };
 })();
-(function () { var m = BLATTDATEI.ausMappe(); if (m && m.person) document.documentElement.classList.add("person"); })();   // im Rahmen der SuS-Seite: ohne Menü und Fusszeile
+(function () { var m = BLATTDATEI.ausMappe(); if (m && m.person) { document.documentElement.classList.add("person"); if (m.ansehen) document.documentElement.classList.add("ansehen"); } })();   // im Rahmen der SuS-Seite: ohne Menü und Fusszeile
 // b.html und uebergabe.html sind nur Durchgänge: <p id="meldung" data-start="kurzerLink">
 (function () { var p = document.querySelector("[data-start]"); if (p) BLATTDATEI[p.dataset.start](function (t) { p.textContent = t; }); })();

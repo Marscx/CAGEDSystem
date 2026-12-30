@@ -253,3 +253,5 @@ svg.hand.marker { z-index: 1; }
 .schreibleiste { gap: 8px 14px; }
 .schreibleiste [hidden] { display: none; }
 .h-hinweis { flex-basis: 100%; margin: 0; text-align: center; }
+/* Früherer Stand eines Blatts auf der SuS-Seite: nur ansehen */
+.ansehen :is(#bearbeiten, #schreiben, #faerben, #praesentieren) { display: none !important; }
