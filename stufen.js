@@ -6,9 +6,9 @@
 // Zupfmuster, kleiner Barré, Tonleitern und Pentatonik, Blues-Schema, Arpeggios, Dreiklänge auf drei Saiten, Oktaven). Alles andere kommt aus formen.js, kadenz.js, lesen.js und blaetter/schlagmuster.txt.
 //
 // Adresse (stufen.html und blatt.html verstehen dieselben Angaben):
-//   stufe=1&thema=akkorde|power|kadenz|toene|schlag|zupf|rhythmus
-//   stufe=2&thema=sept|klein|barre|power3|folge|toene2|leiter|penta|blues|schlag2|zupf2|rhythmus2
-//   stufe=3&thema=caged|mollbarre|vier|drei|zwischen|penta3|leiter3|hals|arp3|improv|mixo|lage2|oktave|zupf3|stil|rhythmus3
+//   stufe=1&thema=akkorde|power|kadenz|toene|schlag|rhythmus
+//   stufe=2&thema=sept|power3|folge|toene2|leiter|penta|blues|schlag2|zupf|rhythmus2
+//   stufe=3&thema=klein|barre|caged|mollbarre|vier|drei|zwischen|penta3|leiter3|hals|arp3|improv|mixo|lage2|oktave|zupf2|zupf3|stil|rhythmus3
 //   wahl=…       gewählte Akkorde, Töne oder Muster, durch Komma getrennt
 //   ton=C        Tonart (Kadenz)         muster=dzmr|dzmrmz   Zupfmuster
 //   text=…       Beschriftung            z=7                  Nummer der Rhythmusfolge
@@ -430,13 +430,6 @@ var STUFEN = (function () {
           felder: [{ id: "wahl", name: "Muster aus der Schlagmustertabelle", viele: true, werte: [["1", "Sm 1 (4/4)"], ["2", "Sm 2 (4/4)"], ["3", "Sm 3 (3/4)"], ["4", "Sm 4 (4/4)"], ["11", "Sm 11 (2/4)"]] }],
           datei: "blaetter/schlagmuster.txt",
           ausDatei: schlagAusDatei, karten: schlagKarten },
-        { id: "zupf", stufe: 1, name: "Zupfmuster", kann: "Einfache Zupfmuster spielen", darstellung: true,
-          felder: [{ id: "wahl", name: "Akkorde", viele: true, werte: paare(AKKORDE), start: ["C", "Am", "G", "Em"] },
-                   { id: "muster", name: "Muster", werte: Object.keys(MUSTER).map(function (k) { return [k, MUSTER[k].name + " (" + MUSTER[k].takt + ")"]; }) }],
-          hinweis: "D = Daumen auf der Bass-Saite mit dem Grundton, Z = Zeigefinger (g), M = Mittelfinger (h), R = Ringfinger (e).",
-          quelle: function (w) { return kopf("Zupfmuster " + MUSTER[w.muster].name, w.noten, w.wahl.length > 1 ? 2 : 1) + "\n" + w.wahl.map(function (a) { return zupfBild(a, w.muster, w.noten); }).join("\n"); },
-          start: "tab",
-          karten: function (w) { return w.wahl.map(function (a) { return { aufgabe: "Zupfe dieses Muster viermal", frage: a + " mit " + MUSTER[w.muster].name, zeige: { wahl: [a] } }; }); } },
         { id: "rhythmus", stufe: 1, name: "Rhythmus lesen", kann: "Viertel, Achtel und Pausen mit Rhythmussprache (ta, tate) lesen und klatschen", darstellung: false,
           felder: [{ id: "text", name: "Silben", werte: [["ja", "zeigen"], ["nein", "weglassen"]] }], neu: true,
           blatt: function (w) { return { lesen: "rhythmus", fig: "ta,tate,pause", zeilen: w.einzeln ? 1 : 6, takte: 2, silben: w.text === "ja" ? 1 : 0 }; },
@@ -456,26 +449,6 @@ var STUFEN = (function () {
           blatt: function (w) { return { formen: "akkorde", akkorde: w.wahl.join(","), zahlen: w.text, titel: "Septakkorde der 1. Lage" }; },
           karten: function (w) { return w.wahl.map(function (a) { return { aufgabe: "Greife diesen Akkord", frage: a, zeige: { wahl: [a] } }; }); },
           rechner: "FORMEN", mehr: "formen.html" },
-        { id: "klein", stufe: 2, name: "F und kleiner Barré", kann: "Akkorde mit kleinem Barré und F, Hm, Fism, Cism, Gism spielen", darstellung: true,
-          felder: [{ id: "wahl", name: "Akkorde", viele: true, werte: paare(["F", "Hm", "Fism", "Cism", "Gism"]) },
-                   { id: "text", name: "In den Punkten", werte: [["finger", "Finger"], ["ton", "Tonnamen"], ["aus", "nichts"]] }],
-          hinweis: "Gleiche Zahl auf mehreren Saiten im gleichen Bund = Barré: Ein Finger drückt alle diese Saiten.",
-          quelle: function (w) { return kopf("F und Akkorde mit kleinem Barré", w.noten, Math.min(3, w.wahl.length)) + "\n" + w.wahl.map(function (a) { return griffBild(a, w.noten, w.text); }).join("\n"); },
-          karten: function (w) { return w.wahl.map(function (a) { return { aufgabe: "Greife diesen Akkord", frage: a, zeige: { wahl: [a] } }; }); } },
-        { id: "barre", stufe: 2, name: "Barré E- und A-Form", kann: "Barréakkorde in der E- und A-Form spielen", darstellung: true,
-          felder: [{ id: "ton", name: "Grundton", werte: paare(["F", "G", "B", "H", "C", "D"]) },
-                   { id: "form", name: "Form", viele: true, werte: [["E", "E-Form (Grundton E-Saite)"], ["A", "A-Form (Grundton A-Saite)"]] },
-                   { id: "arten", name: "Art", viele: true, werte: [["dur", "Dur"], ["7", "7"], ["m", "Moll"], ["m7", "Moll 7"]], start: ["dur", "m"] },
-                   { id: "text", name: "In den Punkten", werte: [["akkord", "Akkordtöne"], ["ton", "Tonnamen"], ["aus", "nichts"]] }],
-          blatt: function (w) { return { formen: "barre", zahlen: w.text, titel: "Barré-Akkorde in der " + w.form.join("- und ") + "-Form: " + w.ton }; },
-          karten: function (w) {
-              var l = [], art = { dur: "", "7": "7", m: "m", m7: "m7" };
-              w.form.forEach(function (f, i) { ["F", "G", "B", "H", "C", "D"].forEach(function (t, k) {
-                  var a = w.arten[(k + i) % w.arten.length];
-                  l.push({ aufgabe: "Greife diesen Barré-Akkord", frage: t + art[a] + " in der " + f + "-Form", zeige: { ton: t, form: [f], arten: [a] } });
-              }); });
-              return l;
-          }, rechner: "FORMEN", mehr: "formen.html" },
         { id: "power3", stufe: 2, name: "Powerchords, 3 Finger", kann: "Powerchords mit 3 Fingern auf der E-, A- und D-Saite spielen", darstellung: true,
           felder: [{ id: "wahl", name: "Grundton auf der E-, A- oder D-Saite", viele: true, werte: Object.keys(POWER3).map(function (k) { return [k, POWER3[k][0] + " (" + k.charAt(0) + ")"]; }) },
                    { id: "text", name: "In den Punkten", werte: [["finger", "Finger"], ["zahl", "Grundton 1, Quinte 5, Oktave 8"], ["aus", "nichts"]] }],
@@ -518,19 +491,39 @@ var STUFEN = (function () {
         { id: "schlag2", stufe: 2, name: "Schlagmuster ab und auf", kann: "Schlagmuster mit Ab- und Aufschlag in Unterteilung spielen", darstellung: false,
           felder: [{ id: "wahl", name: "Muster aus der Schlagmustertabelle", viele: true, werte: [["5", "Sm 5 (4/4)"], ["6", "Sm 6 (4/4)"], ["7", "Sm 7 (3/4)"], ["8", "Sm 8 (4/4)"], ["9", "Sm 9 (4/4)"], ["10", "Sm 10 (4/4)"], ["12", "Sm 12 (6/4)"], ["13", "Sm 13 (6/8)"], ["14", "Sm 14 (6/8)"]], start: ["5", "6", "7", "8", "9", "10"] }],
           datei: "blaetter/schlagmuster.txt", ausDatei: schlagAusDatei, karten: schlagKarten },
-        { id: "zupf2", stufe: 2, name: "Zupfmuster geschlossen", kann: "Geschlossene Zupfmuster spielen", darstellung: true,
-          felder: [{ id: "wahl", name: "Akkorde", viele: true, werte: paare(AKKORDE.concat(["A7", "D7", "E7", "G7", "H7"])), start: ["C", "Am", "D7", "G"] },
-                   { id: "muster", name: "Muster", werte: Object.keys(MUSTER2).map(function (k) { return [k, MUSTER2[k].name + " (" + MUSTER2[k].takt + ")"]; }) }],
-          hinweis: "D = Daumen auf der Bass-Saite mit dem Grundton, ZMR = Zeige-, Mittel- und Ringfinger zupfen g-, h- und e-Saite gleichzeitig.",
-          quelle: function (w) { return kopf("Zupfmuster " + MUSTER2[w.muster].name, w.noten, w.wahl.length > 1 ? 2 : 1) + "\n" + w.wahl.map(function (a) { return zupfBild(a, w.muster, w.noten); }).join("\n"); },
+        { id: "zupf", stufe: 2, name: "Zupfmuster", kann: "Einfache Zupfmuster spielen", darstellung: true,
+          felder: [{ id: "wahl", name: "Akkorde", viele: true, werte: paare(AKKORDE), start: ["C", "Am", "G", "Em"] },
+                   { id: "muster", name: "Muster", werte: Object.keys(MUSTER).map(function (k) { return [k, MUSTER[k].name + " (" + MUSTER[k].takt + ")"]; }) }],
+          hinweis: "D = Daumen auf der Bass-Saite mit dem Grundton, Z = Zeigefinger (g), M = Mittelfinger (h), R = Ringfinger (e).",
+          quelle: function (w) { return kopf("Zupfmuster " + MUSTER[w.muster].name, w.noten, w.wahl.length > 1 ? 2 : 1) + "\n" + w.wahl.map(function (a) { return zupfBild(a, w.muster, w.noten); }).join("\n"); },
           start: "tab",
-          karten: function (w) { return w.wahl.map(function (a) { return { aufgabe: "Zupfe dieses Muster viermal", frage: a + " mit " + MUSTER2[w.muster].name, zeige: { wahl: [a] } }; }); } },
+          karten: function (w) { return w.wahl.map(function (a) { return { aufgabe: "Zupfe dieses Muster viermal", frage: a + " mit " + MUSTER[w.muster].name, zeige: { wahl: [a] } }; }); } },
         { id: "rhythmus2", stufe: 2, name: "Sechzehntel lesen", kann: "Sechzehntelfiguren (tagatege, tagate, tatege) lesen und spielen", darstellung: false,
           felder: [{ id: "text", name: "Silben", werte: [["ja", "zeigen"], ["nein", "weglassen"]] }], neu: true,
           blatt: function (w) { return { lesen: "rhythmus", fig: "ta,tate,tagatege,tagate,tatege", zeilen: w.einzeln ? 1 : 6, takte: 2, silben: w.text === "ja" ? 1 : 0 }; },
           karten: rhythmusKarten, mehr: "lesen.html" },
 
         // ---------- Stufe 3 ----------
+        { id: "klein", stufe: 3, name: "F und kleiner Barré", kann: "Akkorde mit kleinem Barré und F, Hm, Fism, Cism, Gism spielen", darstellung: true,
+          felder: [{ id: "wahl", name: "Akkorde", viele: true, werte: paare(["F", "Hm", "Fism", "Cism", "Gism"]) },
+                   { id: "text", name: "In den Punkten", werte: [["finger", "Finger"], ["ton", "Tonnamen"], ["aus", "nichts"]] }],
+          hinweis: "Gleiche Zahl auf mehreren Saiten im gleichen Bund = Barré: Ein Finger drückt alle diese Saiten.",
+          quelle: function (w) { return kopf("F und Akkorde mit kleinem Barré", w.noten, Math.min(3, w.wahl.length)) + "\n" + w.wahl.map(function (a) { return griffBild(a, w.noten, w.text); }).join("\n"); },
+          karten: function (w) { return w.wahl.map(function (a) { return { aufgabe: "Greife diesen Akkord", frage: a, zeige: { wahl: [a] } }; }); } },
+        { id: "barre", stufe: 3, name: "Barré E- und A-Form", kann: "Barréakkorde in der E- und A-Form spielen", darstellung: true,
+          felder: [{ id: "ton", name: "Grundton", werte: paare(["F", "G", "B", "H", "C", "D"]) },
+                   { id: "form", name: "Form", viele: true, werte: [["E", "E-Form (Grundton E-Saite)"], ["A", "A-Form (Grundton A-Saite)"]] },
+                   { id: "arten", name: "Art", viele: true, werte: [["dur", "Dur"], ["7", "7"], ["m", "Moll"], ["m7", "Moll 7"]], start: ["dur", "m"] },
+                   { id: "text", name: "In den Punkten", werte: [["akkord", "Akkordtöne"], ["ton", "Tonnamen"], ["aus", "nichts"]] }],
+          blatt: function (w) { return { formen: "barre", zahlen: w.text, titel: "Barré-Akkorde in der " + w.form.join("- und ") + "-Form: " + w.ton }; },
+          karten: function (w) {
+              var l = [], art = { dur: "", "7": "7", m: "m", m7: "m7" };
+              w.form.forEach(function (f, i) { ["F", "G", "B", "H", "C", "D"].forEach(function (t, k) {
+                  var a = w.arten[(k + i) % w.arten.length];
+                  l.push({ aufgabe: "Greife diesen Barré-Akkord", frage: t + art[a] + " in der " + f + "-Form", zeige: { ton: t, form: [f], arten: [a] } });
+              }); });
+              return l;
+          }, rechner: "FORMEN", mehr: "formen.html" },
         { id: "caged", stufe: 3, name: "Barré in allen Formen", kann: "Barréakkorde in allen CAGED-Formen spielen", darstellung: true,
           felder: [{ id: "ton", name: "Akkord", werte: paare(["C", "D", "F", "G", "A"]) },
                    { id: "form", name: "Form", viele: true, werte: FORMEN5.map(function (f) { return [f, f + "-Form"]; }) },
@@ -625,6 +618,13 @@ var STUFEN = (function () {
           hinweis: "Die Saite dazwischen dämpfst du mit dem Zeigefinger ab.",
           quelle: function (w) { return kopf("Oktaven: " + w.ton, w.noten, Math.min(4, w.wahl.length)) + "\n" + w.wahl.map(function (s) { return oktavBild(w.ton, s, w); }).join("\n"); },
           karten: function (w) { var l = []; w.wahl.forEach(function (s, i) { ["C", "D", "E", "F", "G", "A", "H"].forEach(function (t, k) { if ((i + k) % 2 === 0) l.push({ aufgabe: "Spiele diese Oktave", frage: t + " auf der " + SAITEN2[s], zeige: { ton: t, wahl: [s] } }); }); }); return l; } },
+        { id: "zupf2", stufe: 3, name: "Zupfmuster geschlossen", kann: "Geschlossene Zupfmuster spielen", darstellung: true,
+          felder: [{ id: "wahl", name: "Akkorde", viele: true, werte: paare(AKKORDE.concat(["A7", "D7", "E7", "G7", "H7"])), start: ["C", "Am", "D7", "G"] },
+                   { id: "muster", name: "Muster", werte: Object.keys(MUSTER2).map(function (k) { return [k, MUSTER2[k].name + " (" + MUSTER2[k].takt + ")"]; }) }],
+          hinweis: "D = Daumen auf der Bass-Saite mit dem Grundton, ZMR = Zeige-, Mittel- und Ringfinger zupfen g-, h- und e-Saite gleichzeitig.",
+          quelle: function (w) { return kopf("Zupfmuster " + MUSTER2[w.muster].name, w.noten, w.wahl.length > 1 ? 2 : 1) + "\n" + w.wahl.map(function (a) { return zupfBild(a, w.muster, w.noten); }).join("\n"); },
+          start: "tab",
+          karten: function (w) { return w.wahl.map(function (a) { return { aufgabe: "Zupfe dieses Muster viermal", frage: a + " mit " + MUSTER2[w.muster].name, zeige: { wahl: [a] } }; }); } },
         { id: "zupf3", stufe: 3, name: "Folkpicking und Kombinationen", kann: "Folkpicking spielen und Zupfmuster kombinieren", darstellung: true,
           felder: [{ id: "wahl", name: "Akkorde", viele: true, werte: paare(["C", "A", "G", "E", "Em", "Am", "C7", "A7", "G7", "E7"]), start: ["C", "Am", "G", "Em"] },
                    { id: "muster", name: "Muster", werte: Object.keys(MUSTER3).map(function (k) { return [k, MUSTER3[k].name]; }) }],

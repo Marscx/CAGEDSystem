@@ -28,7 +28,7 @@
             if (namen) { g.classList.add("mit-namen"); s[2].forEach(function (e) { var d = el("div"); d.append(el("div", "feld"), el("span", "", e[2])); g.append(d); }); } else for (i = 1; i <= s[2]; i++) { var f = el("div", "feld"); f.append(el("span", "", i)); g.append(f); }
             v.append(el("p", "oben", "Sammelkarte"), Abzeichen.zeichnen({ was: s[1], stil: stil, stufe: 5 }), el("h2", "", s[0]), el("p", "text", s[3]));
             h.append(el("p", "oben", s[0]), g); return [v, h];
-        }), [1, 2, 3].map(leer));
+        }), [1, 2].map(leer));
     }
     // Leere Sammelkarte für eigene Abzeichen, füllt das letzte Blatt auf
     function leer() {
