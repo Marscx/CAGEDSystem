@@ -10,6 +10,7 @@
 //   stufe=2&thema=sept|power3|folge|toene2|leiter|penta|blues|schlag2|zupf|rhythmus2
 //   stufe=3&thema=klein|barre|drei|leiter3|hals|stuhl|zupf2|stil|rhythmus3
 //   stufe=4&thema=caged|mollbarre|vier|zwischen|penta3|arp3|improv|mixo|lage2|oktave|zupf3
+//   Ab Stufe 5 gibt es auf stufen.html absichtlich keine fertigen Blätter: Sie entstehen aus dem Unterricht. Die Themen sind Bausteine für den Baukasten:
 //   stufe=5&thema=shell|drop3|dimaug|option|arp4|modi|mollarten|sekundaer|guide|chromatik|diagonal|lage5|groove|ungerade
 //   wahl=…       gewählte Akkorde, Töne oder Muster, durch Komma getrennt
 //   ton=C        Tonart (Kadenz)         muster=dzmr|dzmrmz   Zupfmuster
@@ -31,7 +32,7 @@ var STUFEN = (function () {
         { nr: 2, name: "Grundstufe", ziel: "Ich begleite Songs sauber und spiele erste Melodien, Riffs und Solos.", fertig: true },
         { nr: 3, name: "Aufbaustufe", ziel: "Ich spiele in der Band und an der Jamsession mit und greife erste Barréakkorde.", fertig: true },
         { nr: 4, name: "Mittelstufe", ziel: "Ich finde mich auf dem ganzen Griffbrett zurecht und gestalte Songs selbst.", fertig: true }, 
-        { nr: 5, name: "Oberstufe", ziel: "Ich erarbeite zu einem Leadsheet eigene Parts und Solos.", fertig: true }, { nr: 6, name: "Vertiefung" }
+        { nr: 5, name: "Oberstufe", ziel: "Ich erarbeite zu einem Leadsheet eigene Parts und Solos." }, { nr: 6, name: "Vertiefung" }
     ];
 
     // Griffbild / Noten / TAB → Wert von noten= (dieselben Werte wie im Kadenz- und Formen-Blatt)

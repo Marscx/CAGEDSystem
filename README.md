@@ -77,7 +77,9 @@ Mit einer Übemappe (`mappe.js`, Beschreibung in `MAPPE.md`, in allen Übe-Tools
 die Seite zeigt dann ein Dashboard und Balken in der Karte. Der Stand liegt nur in der Datei und, bis man die Mappe schliesst, im Browser.
 `lernziele.js` hat eine gleiche Kopie auf der Website (`js/lernziele.js`, für mappe.html): nach Änderungen dorthin kopieren.
 
-### Gitarre nach Stufen (Stufen 1 bis 5)
+### Gitarre nach Stufen (Stufen 1 bis 4)
+
+Ab Stufe 5 entstehen die Blätter aus dem Unterricht: Die Themen der Stufe 5 in `stufen.js` sind nur Module im Baukasten, auf `stufen.html` führt Stufe 5 zur Lernlandkarte.
 
 `stufen.html`: ein Einstieg für alle Blätter nach dem Stoffplan: Stufe → Thema → Darstellung (Griffbild, TAB, Noten, einzeln oder zusammen).
 Die Themen stehen als Liste in `stufen.js` (dort oben erklärt, auch wie man ein neues ergänzt), die Bedienung in `stufen-seite.js`, das Aussehen in `stufen.css`.
