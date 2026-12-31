@@ -58,7 +58,7 @@ var BAU = (function () {
         { id: "tun", name: "Tätigkeit", werte: ["Begleiten", "Solo spielen", "Improvisieren", "Riffs spielen", "Songs schreiben", "Lesen", "Theorie verstehen"] },
         { id: "technik", name: "Technik", werte: ["Offene Griffe", "Barré", "Powerchords", "Schlagen", "Zupfen", "Lagenspiel"] },
         { id: "stil", name: "Stil", werte: ["Pop", "Rock", "Blues", "Funk", "Folk", "Reggae", "Country", "Jazz"] },
-        { id: "niveau", name: "Niveau", werte: ["1", "2", "3", "4"] }
+        { id: "niveau", name: "Niveau", werte: ["1", "2", "3", "4", "5"] }
     ];
     // id: [Inhalt, Tätigkeit, Technik, Stil, weitere Suchwörter, Name im Baukasten (sonst wie in stufen.js)]
     var SCHLAGWORT = {
@@ -96,6 +96,20 @@ var BAU = (function () {
         improv: ["Kadenzen,Arpeggios,Skalen", "Improvisieren,Solo spielen", "Lagenspiel", "Pop,Jazz", "solo changes"],
         mixo: ["Skalen", "Improvisieren,Solo spielen", "Lagenspiel", "Blues,Rock,Funk", "modus dominante", "Mixolydisch über Septakkorde"],
         lage2: ["Töne lesen", "Lesen", "Lagenspiel", "", "notenlesen zweite lage 2. lage"],
+        shell: ["Akkorde", "Begleiten,Theorie verstehen", "Lagenspiel", "Jazz,Funk", "shell voicing 3/7 vierklang maj7 m7 251 jazzgriffe comping"],
+        drop3: ["Akkorde", "Begleiten,Theorie verstehen", "Lagenspiel", "Jazz", "voicing umkehrung vierklang maj7 m7 m7b5 drop"],
+        dimaug: ["Akkorde", "Begleiten,Songs schreiben", "Lagenspiel", "Jazz,Pop", "dim aug halbvermindert m7b5 °7 diminished augmented"],
+        option: ["Akkorde", "Begleiten,Songs schreiben", "Lagenspiel", "Jazz,Funk,Blues", "optionstöne tensions erweiterte akkorde maj9 m9 hendrix 7#9 6/9"],
+        arp4: ["Arpeggios", "Solo spielen,Improvisieren", "Lagenspiel", "Jazz,Rock", "vierklang maj7 m7 m7b5 caged septakkord"],
+        modi: ["Skalen", "Improvisieren,Solo spielen,Theorie verstehen", "Lagenspiel", "Jazz,Rock", "modus modes dorisch lydisch phrygisch mixolydisch lokrisch ionisch äolisch"],
+        mollarten: ["Skalen", "Improvisieren,Solo spielen", "Lagenspiel", "Jazz,Rock", "harmonisch melodisch moll hm mm"],
+        sekundaer: ["Kadenzen,Arpeggios,Skalen", "Improvisieren,Solo spielen", "Lagenspiel", "Jazz,Pop", "sekundärdominante zwischendominante changes solo", "Über Sekundärdominanten improvisieren"],
+        guide: ["Kadenzen", "Improvisieren,Solo spielen,Theorie verstehen", "Lagenspiel", "Jazz", "guide tones leittöne terz septime linie 251 stimmführung"],
+        chromatik: ["Skalen", "Solo spielen,Improvisieren", "Lagenspiel", "Jazz,Blues,Rock", "chromatisch durchgang blue note halbton"],
+        diagonal: ["Skalen", "Solo spielen,Improvisieren", "Lagenspiel", "Rock,Jazz", "diagonal lagenwechsel griffbrett"],
+        lage5: ["Töne lesen", "Lesen", "Lagenspiel", "", "notenlesen fünfte lage 5. lage"],
+        groove: ["Rhythmus", "Begleiten", "Schlagen", "Jazz,Blues,Rock", "swing charleston shuffle halftime bossa clave latin cha-cha-cha"],
+        ungerade: ["Rhythmus", "Begleiten,Songs schreiben", "Schlagen", "Rock,Jazz", "5/4 7/8 9/8 odd meter taktart"],
         oktave: ["Akkorde", "Riffs spielen,Solo spielen", "Lagenspiel", "Funk,Jazz,Rock", "oktavgriffe"],
         zupf3: ["Rhythmus", "Begleiten", "Zupfen", "Folk,Pop,Country", "fingerpicking picking wechselbass"],
         schlagbau: ["Rhythmus", "Begleiten,Songs schreiben", "Schlagen", "", "schlagmuster strumming anschlag abschlag aufschlag subdivision unterteilung roboter begleitmuster"],
@@ -296,6 +310,8 @@ var BAU = (function () {
     ["penta3", "leiter3", "hals", "stuhl"].forEach(function (id) { FELDER[id] = { ton: { liste: true, werte: Object.keys(S.TONPAAR).map(function (k) { return [k, S.TONPAAR[k][0]]; }) } }; });
     FELDER.penta1 = { ton: { liste: true, werte: FELDER.penta3.ton.werte } };
     FELDER.penta = { ton: { liste: true, werte: Object.keys(S.PENTA_TON).map(function (k) { return [k, S.PENTA_TON[k][0]]; }) } };
+    ["shell", "drop3", "dimaug", "option", "arp4", "modi", "mollarten", "chromatik"].forEach(function (id) { FELDER[id] = { ton: { liste: true, werte: paare(GRUNDTON) } }; });
+    ["guide", "sekundaer", "diagonal"].forEach(function (id) { FELDER[id] = { ton: { liste: true, werte: ZWOELF } }; });
     var VERSTECKT = { schlag: 1, schlag2: 1, stil: 1, linien: 1 };   // feste Tabellen und Schreiblinien (jetzt notizfeld): nur noch für ältere Links
 
     // ---------- Akkorde ----------

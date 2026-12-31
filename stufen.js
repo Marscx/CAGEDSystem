@@ -10,6 +10,7 @@
 //   stufe=2&thema=sept|power3|folge|toene2|leiter|penta|blues|schlag2|zupf|rhythmus2
 //   stufe=3&thema=klein|barre|drei|leiter3|hals|stuhl|zupf2|stil|rhythmus3
 //   stufe=4&thema=caged|mollbarre|vier|zwischen|penta3|arp3|improv|mixo|lage2|oktave|zupf3
+//   stufe=5&thema=shell|drop3|dimaug|option|arp4|modi|mollarten|sekundaer|guide|chromatik|diagonal|lage5|groove|ungerade
 //   wahl=…       gewählte Akkorde, Töne oder Muster, durch Komma getrennt
 //   ton=C        Tonart (Kadenz)         muster=dzmr|dzmrmz   Zupfmuster
 //   text=…       Beschriftung            z=7                  Nummer der Rhythmusfolge
@@ -29,7 +30,8 @@ var STUFEN = (function () {
         { nr: 1, name: "Einstieg", ziel: "Ich begleite einfache Songs mit offenen Akkorden und spiele erste Riffs und Solos.", fertig: true },
         { nr: 2, name: "Grundstufe", ziel: "Ich begleite Songs sauber und spiele erste Melodien, Riffs und Solos.", fertig: true },
         { nr: 3, name: "Aufbaustufe", ziel: "Ich spiele in der Band und an der Jamsession mit und greife erste Barréakkorde.", fertig: true },
-        { nr: 4, name: "Mittelstufe", ziel: "Ich finde mich auf dem ganzen Griffbrett zurecht und gestalte Songs selbst.", fertig: true }, { nr: 5, name: "Oberstufe" }, { nr: 6, name: "Vertiefung" }
+        { nr: 4, name: "Mittelstufe", ziel: "Ich finde mich auf dem ganzen Griffbrett zurecht und gestalte Songs selbst.", fertig: true }, 
+        { nr: 5, name: "Oberstufe", ziel: "Ich erarbeite zu einem Leadsheet eigene Parts und Solos.", fertig: true }, { nr: 6, name: "Vertiefung" }
     ];
 
     // Griffbild / Noten / TAB → Wert von noten= (dieselben Werte wie im Kadenz- und Formen-Blatt)
@@ -389,11 +391,173 @@ var STUFEN = (function () {
         shuffle: ["Blues: Shuffle", "3:4_8,3:4_8,3:4_8,3:4_8", "du", "1,und,2,und,3,und,4,und"],
         country: ["Country: Bass und Akkord", "4,8_8,4,8_8", "dduddu", "1,2,und,3,4,und", "D,zmr,zmr,D,zmr,zmr"]
     };
-    function stilBild(id) {
-        var s = STIL[id], n = s[1].split(/[_,]/).length, sch = [];
+    function stilBild(id, tabelle) {   // tabelle: STIL (Standard), GROOVE oder UNGERADE; freiwillig s[4] Finger, s[5] Dynamik, s[6] Taktart
+        var s = (tabelle || STIL)[id], n = s[1].split(/[_,]/).filter(function (x) { return x !== "|"; }).length, sch = [];
         for (var i = 0; i < n; i++) sch.push(s[2].charAt(i % s[2].length).replace("-", ""));
-        return "noten: s=rhythmus&m=4/4&breite=" + (n > 8 ? 520 : 300) + "&n=" + s[1] + "&ende=|]&schlag=" + sch.join(",") + (s[4] ? "&finger=" + s[4] : "") + "&zahl=" + s[3] + "\n  kasten: " + s[0];
+        return "noten: s=rhythmus&m=" + (s[6] || "4/4") + "&breite=" + (n > 9 ? 520 : tabelle ? 420 : /\|/.test(s[1]) || n > 8 ? 400 : 300) + "&n=" + s[1] + "&ende=|]&schlag=" + sch.join(",") + (s[4] ? "&finger=" + s[4] : "") + (s[5] ? "&dyn=" + s[5] : "") + "&zahl=" + s[3] + "\n  kasten: " + s[0];
     }
+
+    // ---------- Stufe 5: Vierklänge, Modi, Chromatik ----------
+    Object.assign(GRAD, { "#4": 3, "b2": 1, "bb7": 6, "b9": 1, "9": 1, "#9": 1, "11": 3, "13": 5 });
+    var GRUND7 = ["C", "D", "E", "F", "G", "A", "H"];
+    // Vierklänge: Zeichen, Halbtöne über dem Grundton, Zahlen
+    var VIERKLANG = { maj7: ["maj7", [0, 4, 7, 11], ["1", "3", "5", "7"]], "7": ["7", [0, 4, 7, 10], ["1", "3", "5", "b7"]], m7: ["m7", [0, 3, 7, 10], ["1", "b3", "5", "b7"]],
+        m7b5: ["m7b5", [0, 3, 6, 10], ["1", "b3", "b5", "b7"]], dim7: ["°7", [0, 3, 6, 9], ["1", "b3", "b5", "bb7"]], aug7: ["7#5", [0, 4, 8, 10], ["1", "3", "#5", "b7"]],
+        aug: ["+", [0, 4, 8], ["1", "3", "#5"]], dim: ["°", [0, 3, 6], ["1", "b3", "b5"]] };   // die letzten zwei sind Dreiklänge
+    var VIERFELD = function (l, start) { return { id: "arten", name: "Art", viele: true, werte: l.map(function (k) { return [k, VIERKLANG[k][0]]; }), start: start }; };
+    // Akkord aus Vierklangstönen: saiten von tief nach hoch, folge = welcher Akkordton (0 = Grundton) auf welcher Saite; jede Stimme liegt so nah wie möglich über der vorigen
+    function stapel(ton, art, saiten, folge) {
+        var a = VIERKLANG[art], h = WURZEL[ton][0], vor = -1;
+        return tief(folge.map(function (i, k) {
+            var s = saiten[k], m = MIDI[s] + mod12(h + a[1][i] - MIDI[s]); if (vor >= 0) m = vor + 1 + mod12(h + a[1][i] - vor - 1);
+            vor = m; return { s: s, b: m - MIDI[s], z: a[2][i], farbe: i === 0 ? "akk!" : "akk" };
+        }));
+    }
+    function tiefster(l) { return Math.min.apply(null, l.map(function (p) { return p.b; })); }
+    function griffTon(l, w, ton, oben) { return tonBild(l, { art: w.noten, text: w.text, wurzel: ton, breite: 150, akkord: true, stumm: true, oben: oben }); }
+    // Shell Voicings: Grundton, 3 und 7. Grundton auf der E-Saite: 1 7 3 auf E, d, g; auf der A-Saite: 1 3 7 auf A, d, g
+    var SHELL = { "6": [[6, 4, 3], [0, 3, 1]], "5": [[5, 4, 3], [0, 1, 3]] };
+    function shell(ton, art, s) { return stapel(ton, art, SHELL[s][0], SHELL[s][1]); }
+    // Kadenz: Stufe → [Halbtöne über der Tonart, Akkordart, Buchstaben über der Tonart]
+    var STUFE7 = { "1maj7": [0, "maj7", 0], "2m7": [2, "m7", 1], "3m7": [4, "m7", 2], "37": [4, "7", 2], "4maj7": [5, "maj7", 3], "57": [7, "7", 4], "6m7": [9, "m7", 5], "67": [9, "7", 5], "17": [0, "7", 0], "7m7b5": [11, "m7b5", 6] };
+    function akkordTon(ton, stufe) {   // Grundton des Akkords mit richtigem Buchstaben, z. B. As-Dur, 2m7 → B
+        var x = STUFE7[stufe], h = mod12(WURZEL[ton][0] + x[0]), st = (WURZEL[ton][1] + x[2]) % 7;
+        return Object.keys(WURZEL).filter(function (k) { return WURZEL[k][0] === h && WURZEL[k][1] === st; })[0] || Object.keys(WURZEL).filter(function (k) { return WURZEL[k][0] === h; })[0];
+    }
+    function shellKadenz(w, start) {   // 2m7 57 1maj7: der Grundton wechselt zwischen E- und A-Saite, die anderen Finger bewegen sich kaum
+        var vor = null;
+        return ["2m7", "57", "1maj7"].map(function (st, i) {
+            var ton = akkordTon(w.ton, st), art = STUFE7[st][1], l = shell(ton, art, (i % 2 === 0) === (start === "6") ? "6" : "5");
+            if (vor !== null) { var t = tiefster(l), d = t - vor > 6 ? -12 : vor - t > 6 ? 12 : 0; if (t + d >= 0) l.forEach(function (p) { p.b += d; }); }
+            vor = tiefster(l); return { l: l, ton: ton, name: ton + VIERKLANG[art][0], stufe: st };
+        });
+    }
+    // Drop 3: aus dem engen Akkord wandert die dritte Stimme von oben eine Oktave tiefer; Zeile = Umkehrung (Basston 1, 3, 5, 7)
+    var DROP3 = [[0, 3, 1, 2], [1, 0, 2, 3], [2, 1, 3, 0], [3, 2, 0, 1]], DROP3_SAITEN = { "6": [6, 4, 3, 2], "5": [5, 3, 2, 1] };
+    var LAGE4 = ["Grundstellung", "1. Umkehrung", "2. Umkehrung", "3. Umkehrung"];
+    function umkehrungen(ton, art, saiten, folgen, w, nur) {   // vom tiefsten Griff an
+        return folgen.map(function (f, u) { return { u: u, l: stapel(ton, art, saiten, f) }; }).sort(function (a, b) { return tiefster(a.l) - tiefster(b.l); })
+            .filter(function (x) { return !nur || x.u === nur - 1; }).map(function (x) { return griffTon(x.l, w, ton, ton + VIERKLANG[art][0] + " / " + LAGE4[x.u]); });
+    }
+    // Vermindert und übermässig: Dreiklänge auf g-, h- und e-Saite, m7b5 mit Grundton auf A und E, °7 in allen vier Lagen
+    var DIMAUG = { aug: "+", dim: "°", m7b5: "m7b5", dim7: "°7" };
+    function dimAugBilder(ton, art, w) {
+        if (art === "aug" || art === "dim") return umkehrungen(ton, art, [3, 2, 1], [[0, 1, 2], [1, 2, 0], [2, 0, 1]], w);
+        if (art === "dim7") return umkehrungen(ton, art, [5, 4, 3, 2], [[0, 2, 3, 1], [1, 3, 0, 2], [2, 0, 1, 3], [3, 1, 2, 0]], w);
+        return [griffTon(stapel(ton, art, [5, 4, 3, 2], [0, 2, 3, 1]), w, ton, ton + "m7b5 / Grundton A-Saite"), griffTon(stapel(ton, art, [6, 4, 3, 2], [0, 3, 1, 2]), w, ton, ton + "m7b5 / Grundton E-Saite")];
+    }
+    // Akkorde mit Optionstönen: je Ton [Saite, Bünde über dem Grundton, Zahl]. Quinte (und bei 11 und 13 die 9) weggelassen
+    var OPTION = {
+        "9": [[5, 0, "1"], [4, -1, "3"], [3, 0, "b7"], [2, 0, "9"]], maj9: [[5, 0, "1"], [4, -1, "3"], [3, 1, "7"], [2, 0, "9"]], m9: [[5, 0, "1"], [4, -2, "b3"], [3, 0, "b7"], [2, 0, "9"]],
+        "6/9": [[5, 0, "1"], [4, -1, "3"], [3, -1, "6"], [2, 0, "9"]], "7b9": [[5, 0, "1"], [4, -1, "3"], [3, 0, "b7"], [2, -1, "b9"]], "7#9": [[5, 0, "1"], [4, -1, "3"], [3, 0, "b7"], [2, 1, "#9"]],
+        m11: [[6, 0, "1"], [4, 0, "b7"], [3, 0, "b3"], [2, -2, "11"]], "13": [[6, 0, "1"], [4, 0, "b7"], [3, 1, "3"], [2, 2, "13"]], maj13: [[6, 0, "1"], [4, 1, "7"], [3, 1, "3"], [2, 2, "13"]]
+    };
+    function optionBild(ton, art, w) {
+        var o = OPTION[art], b = mod12(WURZEL[ton][0] - MIDI[o[0][0]]);
+        return griffTon(o.map(function (x) { return { s: x[0], b: b + x[1], z: x[2], farbe: x[2] === "1" ? "akk!" : /9|11|13|^6$/.test(x[2]) ? "orange" : "akk" }; }), w, ton, ton + art);
+    }
+    // Ton einer Form um einen Halbton verschieben. Liegt er danach neben der Form, wandert er auf die Nachbarsaite, wenn er dort in der Lage liegt
+    function verschieben(l) {   // l: Töne mit d = Verschiebung in Halbtönen
+        var alt = l.map(function (p) { return p.b; }), min = Math.min.apply(null, alt), max = Math.max.apply(null, alt);
+        l.forEach(function (p) {
+            var b = p.b + (p.d || 0), m = MIDI[p.s] + b, n = b < min ? p.s + 1 : b > max ? p.s - 1 : 0;
+            if (n >= 1 && n <= 6 && m - MIDI[n] >= min && m - MIDI[n] <= max) { p.s = n; p.b = m - MIDI[n]; } else p.b = b;
+        });
+        return l;
+    }
+    // Vierklangsarpeggio aus der Dur- oder Mollform, die übrigen Arten mit verschobenen Tönen
+    var ARP4 = { maj7: ["dur", {}], "7": ["dur", { 3: -1 }], aug7: ["dur", { 2: 1, 3: -1 }], m7: ["moll", {}], m7b5: ["moll", { 2: -1 }], dim7: ["moll", { 2: -1, 3: -1 }] };
+    function arp4Bild(form, ton, art, w) {
+        var a = VIERKLANG[art], r = ARP4[art], moll = r[0] === "moll", roh = moll ? [0, 3, 7, 10] : [0, 4, 7, 11], h = WURZEL[ton][0], l = [];
+        formToene(form, moll ? mod12(h + 3) : h).forEach(function (p) {
+            var i = roh.indexOf(mod12(MIDI[p.s] + p.b - h)); if (i < 0) return;
+            p.d = r[1][i] || 0; p.z = a[2][i]; p.farbe = i === 0 ? "akk!" : "akk"; l.push(p);
+        });
+        return tonBild(verschieben(l), { art: w.noten, text: w.text, wurzel: ton, breite: 300, oben: ton + a[0] + ", " + (moll ? MOLLFORM[form] : form) + "-Form" });
+    }
+    // Kirchentonarten: Name, Halbton des Grundtons in der Dur-Tonleiter, Zahlen, Töne im Unterschied zu Dur oder Moll, Begleitung
+    var MODUS = {
+        dorisch: ["Dorisch", 2, ["1", "2", "b3", "4", "5", "6", "b7"], ["6"], "Moll mit 6 statt b6", ["m7", 5, "7"]],
+        lydisch: ["Lydisch", 5, ["1", "2", "3", "#4", "5", "6", "7"], ["#4"], "Dur mit #4 statt 4", ["maj7", 2, ""]],
+        mixo: ["Mixolydisch", 7, ["1", "2", "3", "4", "5", "6", "b7"], ["b7"], "Dur mit b7 statt 7", ["7", 10, ""]],
+        phrygisch: ["Phrygisch", 4, ["1", "b2", "b3", "4", "5", "b6", "b7"], ["b2"], "Moll mit b2 statt 2", ["m", 1, ""]],
+        lokrisch: ["Lokrisch", 11, ["1", "b2", "b3", "4", "b5", "b6", "b7"], ["b2", "b5"], "Moll mit b2 und b5", ["m7b5", 0, ""]],
+        ionisch: ["Ionisch", 0, ["1", "2", "3", "4", "5", "6", "7"], [], "die normale Dur-Tonleiter", ["maj7", 5, "maj7"]],
+        aeolisch: ["Äolisch", 9, ["1", "2", "b3", "4", "5", "b6", "b7"], [], "die natürliche Moll-Tonleiter", ["m", 10, ""]]
+    };
+    var STUFENWORT = { 0: 0, 1: 1, 2: 1, 5: 3, 10: 6 };   // Halbtöne des zweiten Akkords → Buchstaben
+    function modusTonart(w) {   // Dur-Tonart mit denselben Tönen, z. B. D Dorisch → C
+        var m = MODUS[w.art], h = mod12(WURZEL[w.ton][0] - m[1]), st = (WURZEL[w.ton][1] + 7 - DUR.indexOf(m[1])) % 7;
+        var gleich = Object.keys(WURZEL).filter(function (k) { return WURZEL[k][0] === h; });
+        return gleich.filter(function (k) { return WURZEL[k][1] === st; })[0] || gleich[0];
+    }
+    function modusVamp(w) {
+        var v = MODUS[w.art][5], h = mod12(WURZEL[w.ton][0] + v[1]), st = (WURZEL[w.ton][1] + STUFENWORT[v[1]]) % 7, gleich = Object.keys(WURZEL).filter(function (k) { return WURZEL[k][0] === h; });
+        return w.ton + v[0] + (v[1] ? " – " + (gleich.filter(function (k) { return WURZEL[k][1] === st; })[0] || gleich[0]) + v[2] : "");
+    }
+    function modusBild(w, form) {
+        var m = MODUS[w.art], zahlen = {}; m[2].forEach(function (z, i) { zahlen[mod12(DUR[(DUR.indexOf(m[1]) + i) % 7] - m[1])] = z; });
+        var key = mod12(WURZEL[w.ton][0] - m[1]), dreiklang = [m[2][0], m[2][2], m[2][4]];
+        return skalaBild(form, key, { art: w.noten, text: w.text, wurzel: w.ton, zahlen: zahlen, breite: 400, oben: w.ton + " " + m[0] + " (" + modusTonart(w) + "-Dur, " + form + "-Form)",
+            farbe: function (z) { return z === "1" ? "akk!" : m[3].indexOf(z) >= 0 ? "orange" : dreiklang.indexOf(z) >= 0 ? "akk" : "penta"; } });
+    }
+    // Harmonisch und melodisch Moll: natürliches Moll mit 7 statt b7, melodisch dazu 6 statt b6
+    var MOLLARTEN = { hm: ["harmonisch Moll", { "b7": "7" }], mm: ["melodisch Moll", { "b7": "7", "b6": "6" }] };
+    function mollBild(w, art, form) {
+        var a = MOLLARTEN[art], h = WURZEL[w.ton][0], l = formToene(form, mod12(h + 3)).map(function (p) {
+            var z = AEOLISCH[mod12(MIDI[p.s] + p.b - h)], neu = a[1][z]; p.d = neu ? 1 : 0; p.z = neu || z;
+            p.farbe = neu ? "orange" : p.z === "1" ? "akk!" : p.z === "b3" || p.z === "5" ? "akk" : "penta"; return p;
+        });
+        return tonBild(verschieben(l), { art: w.noten, text: w.text, wurzel: w.ton, breite: 400, oben: w.ton + " " + a[0] + ", " + MOLLFORM[form] + "-Form" });
+    }
+    // Chromatik: Bünde je Saite (6 bis 1) ab dem Grundton auf der E-Saite
+    var CHROM = ["1", "b2", "2", "b3", "3", "4", "b5", "5", "b6", "6", "b7", "7"];
+    var CHROMATIK = {
+        lage: ["Chromatische Tonleiter in einer Lage", [[0, 3], [-1, 3], [-1, 3], [-1, 3], [0, 3], [-1, 3]]],
+        durchgang: ["Moll-Pentatonik mit Durchgangstönen", [[0, 3], [0, 1, 2], [0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 3]]]
+    };
+    function chromBild(w, was) {
+        var c = CHROMATIK[was], b = mod12(WURZEL[w.ton][0] - MIDI[6]), l = [];
+        c[1].forEach(function (x, k) {
+            var s = 6 - k, liste = was === "lage" ? [] : x; if (was === "lage") for (var i = x[0]; i <= x[1]; i++) liste.push(i);
+            liste.forEach(function (d) { var z = CHROM[mod12(MIDI[s] + b + d - WURZEL[w.ton][0])]; l.push({ s: s, b: b + d, z: z, farbe: z === "1" ? "akk!" : ZAHL_MOLL_WERTE.indexOf(z) >= 0 ? "penta" : was === "lage" ? "weiss" : "orange" }); });
+        });
+        return tonBild(l, { art: w.noten, text: w.text, wurzel: w.ton, breite: 620, oben: was === "lage" ? c[0] + " ab " + w.ton : w.ton + "m-Pentatonik mit b5 und 7 als Durchgang" });
+    }
+    var ZAHL_MOLL_WERTE = ["b3", "4", "5", "b7"];
+    // Guide Tone Lines: 3 und 7 jedes Akkords auf dem kürzesten Weg verbunden, ein Ton pro Takt
+    function guideBild(w, start) {
+        var vor = null, l = w.folge.split(",").map(function (st) {
+            var x = STUFE7[st], a = VIERKLANG[x[1]], ton = akkordTon(w.ton, st), h = WURZEL[ton][0];
+            var wahl = (vor === null ? [start === "3" ? 1 : 3] : [1, 3]).map(function (i) {
+                var ziel = vor === null ? 60 : vor, m = ziel - 6 + mod12(h + a[1][i] - ziel + 6); return { m: m, z: a[2][i], weit: Math.abs(m - ziel) };
+            }).sort(function (p, q) { return p.weit - q.weit; })[0];
+            vor = wahl.m; return { m: wahl.m, z: wahl.z, akkord: ton + a[0], name: geschrieben(wahl.m, (WURZEL[ton][1] + GRAD[wahl.z]) % 7) };
+        });
+        var saite = Math.min.apply(null, l.map(function (x) { return x.m; })) >= 55 ? 3 : 4, enc = encodeURIComponent;
+        return "noten: s=gitarre&m=4/4&strecken=1&saiten=6&breite=620&n=" + enc(l.map(function (x) { return x.name + "-1"; }).join(",|,")) + "&ende=|]&tab=" + l.map(function (x) { return saite + "-" + (x.m - MIDI[saite]); }).join(",") +
+            "&unter=" + enc(l.map(function (x) { return x.z; }).join(",")) + "&oben=" + enc(l.map(function (x) { return x.akkord; }).join(",")) + "\n  oben: Linie ab der " + (start === "3" ? "Terz (3)" : "Septime (7)");
+    }
+    // Stammtöne in der V. Lage; E, F und G liegen darunter. Das h auf der g-Saite: Der Zeigefinger streckt sich in den 4. Bund
+    var TOENE5 = [[6, 0], [6, 1], [6, 3], [6, 5], [6, 7], [6, 8], [5, 5], [5, 7], [5, 8], [4, 5], [4, 7], [3, 4], [3, 5], [3, 7], [2, 5], [2, 6], [2, 8], [1, 5], [1, 7], [1, 8]];
+    // Grooves und ungerade Taktarten, Aufbau wie STIL, dazu Dynamik und Taktart
+    var GROOVE = {
+        swing: ["Swing: vier Schläge", "4,4,4,4", "dddd", "1,2,3,4"],
+        charleston: ["Swing: Charleston", "4.,8,z2", "du-", "1,2 und,"],
+        shuffle: ["Shuffle", "3:4_8,3:4_8,3:4_8,3:4_8", "du", "1,und,2,und,3,und,4,und"],
+        halftime: ["Halftime: Betonung auf 3", "8_8,8_8,8_8,8_8", "du", "1,und,2,und,3,und,4,und", "", "mp,,,,f,mp"],
+        halfshuffle: ["Halftime-Shuffle: Betonung auf 3", "3:4_8,3:4_8,3:4_8,3:4_8", "du", "1,und,2,und,3,und,4,und", "", "mp,,,,f,mp"],
+        bossa: ["Bossa Nova: Clave (2 Takte)", "4.,4.,4,|,z4,4.,4.", "dud-du", "1,2 und,4,,2,3 und"],
+        chacha: ["Cha-Cha-Cha", "4,4,4,8_8", "ddddu", "1,2,3,4,und"]
+    };
+    var UNGERADE = {
+        "54a": ["5/4 als 3 + 2", "4,8_8,4,4,8_8", "ddudddu", "1,2,und,3,1,2,und", "", "", "5/4"],
+        "54b": ["5/4 als 2 + 3", "4,8_8,4,8_8,4", "dduddud", "1,2,und,1,2,und,3", "", "", "5/4"],
+        "78a": ["7/8 als 2 + 2 + 3", "8_8,8_8,8_8_8", "dududuu", "1,2,1,2,1,2,3", "", "", "7/8"],
+        "78b": ["7/8 als 3 + 2 + 2", "8_8_8,8_8,8_8", "duududu", "1,2,3,1,2,1,2", "", "", "7/8"],
+        "78c": ["7/8 als 2 + 3 + 2", "8_8,8_8_8,8_8", "duduudu", "1,2,1,2,3,1,2", "", "", "7/8"],
+        "98a": ["9/8 als 2 + 2 + 2 + 3", "8_8,8_8,8_8,8_8_8", "dudududuu", "1,2,1,2,1,2,1,2,3", "", "", "9/8"]
+    };
 
     // ---------- Themen ----------
     var paare = function (l) { return l.map(function (x) { return [x, x]; }); };
@@ -665,7 +829,89 @@ var STUFEN = (function () {
         { id: "rhythmus3", stufe: 3, name: "Triolen und Synkopen lesen", kann: "Triolen, punktierte Rhythmen und Synkopen lesen und spielen", darstellung: false,
           felder: [{ id: "text", name: "Silben", werte: [["ja", "zeigen"], ["nein", "weglassen"]] }], neu: true,
           blatt: function (w) { return { lesen: "rhythmus", fig: "ta,tate,triole,tage,synkope", zeilen: w.einzeln ? 1 : 5, takte: 2, silben: w.text === "ja" ? 1 : 0 }; },
-          karten: rhythmusKarten, mehr: "lesen.html" }
+          karten: rhythmusKarten, mehr: "lesen.html" },
+
+        // ---------- Stufe 5 ----------
+        { id: "shell", stufe: 5, name: "Shell Voicings", kann: "3/7-Akkorde (Shell Voicings) spielen", darstellung: true,
+          felder: [{ id: "ton", name: "Grundton", werte: paare(GRUND7) }, { id: "wahl", name: "Grundton auf der", viele: true, werte: [["6", "E-Saite"], ["5", "A-Saite"]] }, VIERFELD(["maj7", "7", "m7"]),
+                   { id: "dazu", name: "2m7–5⁷–1maj7 dazu", werte: [["ja", "zeigen"], ["nein", "weglassen"]] }, TEXTFELD],
+          hinweis: "Nur Grundton, 3 und 7: Die 3 sagt Dur oder Moll, die 7 sagt maj7 oder 7. In der Kadenz wechselt der Grundton die Saite, und die anderen Finger bewegen sich kaum.",
+          quelle: function (w) {
+              var l = []; w.wahl.forEach(function (s) { w.arten.forEach(function (a) { l.push(griffTon(shell(w.ton, a, s), w, w.ton, w.ton + VIERKLANG[a][0] + ", " + SAITEN2[s])); }); });
+              if (w.dazu === "ja") { l.push("zwischentitel: 2m7 – 5⁷ – 1maj7 in " + w.ton + "-Dur", "spalten: 3"); w.wahl.forEach(function (s) { shellKadenz(w, s).forEach(function (x) { l.push(griffTon(x.l, w, x.ton, x.name + " (" + x.stufe.replace("57", "5⁷") + ")")); }); }); }
+              return kopf("Shell Voicings: " + w.ton, w.noten, w.arten.length) + "\n" + l.join("\n");
+          },
+          karten: function (w) { var l = []; w.wahl.forEach(function (s, i) { GRUND7.forEach(function (t, k) { var a = w.arten[(i + k) % w.arten.length]; l.push({ aufgabe: "Greife dieses Shell Voicing", frage: t + VIERKLANG[a][0] + " auf der " + SAITEN2[s], zeige: { ton: t, wahl: [s], arten: [a], dazu: "nein" } }); }); }); return l; } },
+        { id: "drop3", stufe: 5, name: "Drop-3-Voicings", kann: "Drop-3-Voicings (m7, 7, maj7, m7b5) mit Umkehrungen spielen", darstellung: true, zusatz: "nr",
+          felder: [{ id: "ton", name: "Grundton", werte: paare(GRUND7) }, VIERFELD(["maj7", "7", "m7", "m7b5"]), { id: "wahl", name: "Basston auf der", viele: true, werte: [["6", "E-Saite"], ["5", "A-Saite"]], start: ["6"] }, TEXTFELD],
+          hinweis: "Drop 3: Vom eng gelegten Vierklang kommt die dritte Stimme von oben eine Oktave tiefer in den Bass. Eine Saite zwischen Bass und Akkord bleibt stumm.",
+          quelle: function (w) { var l = []; w.wahl.forEach(function (s) { w.arten.forEach(function (a) { l = l.concat(umkehrungen(w.ton, a, DROP3_SAITEN[s], DROP3, w, w.nr)); }); });
+              return kopf("Drop-3-Voicings: " + w.arten.map(function (a) { return w.ton + VIERKLANG[a][0]; }).join(", "), w.noten, Math.min(4, l.length)) + "\n" + l.join("\n"); },
+          karten: function (w) { var l = []; w.wahl.forEach(function (s) { w.arten.forEach(function (a) { LAGE4.forEach(function (u, i) { l.push({ aufgabe: u + ", Bass auf der " + SAITEN2[s], frage: w.ton + VIERKLANG[a][0], zeige: { wahl: [s], arten: [a], nr: i + 1 } }); }); }); }); return l; } },
+        { id: "dimaug", stufe: 5, name: "Vermindert und übermässig", kann: "Verminderte und übermässige Akkorde spielen", darstellung: true,
+          felder: [{ id: "ton", name: "Grundton", werte: paare(GRUND7) }, { id: "arten", name: "Art", viele: true, werte: [["aug", "übermässig (+)"], ["dim", "vermindert (°)"], ["m7b5", "halbvermindert (m7b5)"], ["dim7", "vermindert mit 7 (°7)"]] }, TEXTFELD],
+          hinweis: "Übermässig: Derselbe Griff wiederholt sich alle vier Bünde. °7: Derselbe Griff wiederholt sich alle drei Bünde, jeder Ton kann Grundton sein. m7b5 ist der 7. Akkord in Dur und der 2. in Moll.",
+          quelle: function (w) { var l = []; w.arten.forEach(function (a) { l.push("spalten: " + (a === "dim7" ? 4 : 3)); l = l.concat(dimAugBilder(w.ton, a, w)); });
+              return kopf("Verminderte und übermässige Akkorde: " + w.ton, w.noten, 3) + "\n" + l.join("\n"); },
+          karten: function (w) { var l = []; w.arten.forEach(function (a, i) { GRUND7.forEach(function (t, k) { if ((i + k) % 2 === 0) l.push({ aufgabe: "Greife diesen Akkord", frage: t + DIMAUG[a], zeige: { ton: t, arten: [a] } }); }); }); return l; } },
+        { id: "option", stufe: 5, name: "Akkorde mit 9, 11 und 13", kann: "Akkorde mit Optionstönen (9, 11, 13) spielen", darstellung: true,
+          felder: [{ id: "ton", name: "Grundton", werte: paare(GRUND7) }, { id: "arten", name: "Art", viele: true, werte: paare(["9", "maj9", "m9", "6/9", "7b9", "7#9", "m11", "13", "maj13"]) }, TEXTFELD],
+          hinweis: "Orange = die Farbtöne. 9 ist die 2, 11 die 4 und 13 die 6, eine Oktave höher. Die 5 fehlt in diesen Griffen, sie ist am ehesten entbehrlich.",
+          quelle: function (w) { return kopf("Akkorde mit Optionstönen: " + w.ton, w.noten, Math.min(3, w.arten.length)) + "\n" + w.arten.map(function (a) { return optionBild(w.ton, a, w); }).join("\n"); },
+          karten: function (w) { var l = []; w.arten.forEach(function (a, i) { GRUND7.forEach(function (t, k) { if ((i + k) % 3 === 0) l.push({ aufgabe: "Greife diesen Akkord", frage: t + a, zeige: { ton: t, arten: [a] } }); }); }); return l; } },
+        { id: "arp4", stufe: 5, name: "Vierklangsarpeggios", kann: "Vierklangsarpeggios 7, maj7, m7, m7b5, übermässig und vermindert in den CAGED-Formen spielen", darstellung: true,
+          felder: [{ id: "ton", name: "Grundton", werte: paare(GRUND7) }, VIERFELD(["maj7", "7", "m7", "m7b5", "dim7", "aug7"], ["maj7", "7", "m7", "m7b5"]), Object.assign({}, FORMFELD, { start: ["E", "A"] }), TEXTFELD],
+          quelle: function (w) { var l = []; w.arten.forEach(function (a) { w.form.forEach(function (f) { l.push(arp4Bild(f, w.ton, a, w)); }); });
+              return kopf("Vierklangsarpeggios: " + w.arten.map(function (a) { return w.ton + VIERKLANG[a][0]; }).join(", "), w.noten, Math.min(l.length, w.form.length === 3 ? 3 : 2)) + "\n" + l.join("\n"); },
+          karten: function (w) { var l = []; w.form.forEach(function (f) { w.arten.forEach(function (a) { l.push({ aufgabe: "Spiele dieses Arpeggio auf und ab", frage: w.ton + VIERKLANG[a][0] + " in der " + (ARP4[a][0] === "moll" ? MOLLFORM[f] : f) + "-Form", zeige: { form: [f], arten: [a] } }); }); }); return l; } },
+        { id: "modi", stufe: 5, name: "Kirchentonarten", kann: "Die Kirchentonarten herleiten und mit ihnen, vor allem mit Dorisch und Lydisch, improvisieren", darstellung: true,
+          felder: [{ id: "ton", name: "Grundton", werte: paare(["D", "C", "E", "F", "G", "A", "H"]) }, { id: "art", name: "Tonart", werte: Object.keys(MODUS).map(function (k) { return [k, MODUS[k][0]]; }) },
+                   { id: "form", name: "Form der Dur-Tonart", viele: true, werte: FORMEN5.map(function (f) { return [f, f + "-Form"]; }), start: ["E", "A"] }, TEXTFELD],
+          hinweis: function (w) { var m = MODUS[w.art]; return w.ton + " " + m[0] + " hat dieselben Töne wie " + modusTonart(w) + "-Dur, aber " + w.ton + " ist der Grundton. Klang: " + m[4] + (m[3].length ? " (orange)" : "") + ". Zum Improvisieren: " + modusVamp(w) + " im Wechsel.".replace(m[5][1] ? "" : " im Wechsel", ""); },
+          quelle: function (w) { return kopf(w.ton + " " + MODUS[w.art][0], w.noten, w.form.length > 1 ? 2 : 1) + "\n" + w.form.map(function (f) { return modusBild(w, f); }).join("\n") + "\ntext: Töne von " + modusTonart(w) + "-Dur, Grundton " + w.ton + ". " + MODUS[w.art][4].replace(/^./, function (x) { return x.toUpperCase(); }) + ". Begleitung zum Improvisieren: " + modusVamp(w); },
+          karten: function (w) { return Object.keys(MODUS).map(function (k, i) { var t = GRUND7[(i * 3 + 1) % 7]; return { aufgabe: "Aus welcher Dur-Tonart stammen die Töne? Spiele die Tonleiter.", frage: t + " " + MODUS[k][0], zeige: { ton: t, art: k, form: [w.form[0]] } }; }); } },
+        { id: "mollarten", stufe: 5, name: "Harmonisch und melodisch Moll", kann: "Mit harmonisch und melodisch Moll improvisieren", darstellung: true,
+          felder: [{ id: "ton", name: "Grundton", werte: paare(["A", "C", "D", "E", "F", "G", "H"]) }, { id: "arten", name: "Tonleiter", viele: true, werte: [["hm", "harmonisch Moll"], ["mm", "melodisch Moll"]] },
+                   { id: "form", name: "Form", viele: true, werte: FORMEN5.map(function (f) { return [f, MOLLFORM[f] + "-Form"]; }), start: ["G", "C"] }, TEXTFELD],
+          hinweis: "Orange = der Unterschied zum natürlichen Moll: harmonisch hat 7 statt b7, melodisch dazu 6 statt b6. Melodisch Moll gilt hier wie im Jazz aufwärts und abwärts gleich.",
+          quelle: function (w) { var l = []; w.form.forEach(function (f) { w.arten.forEach(function (a) { l.push(mollBild(w, a, f)); }); }); return kopf(w.ton + " " + w.arten.map(function (a) { return MOLLARTEN[a][0]; }).join(" und "), w.noten, l.length > 1 ? 2 : 1) + "\n" + l.join("\n"); },
+          karten: function (w) { var l = []; w.form.forEach(function (f) { w.arten.forEach(function (a) { ["A", "D", "E", "G"].forEach(function (t) { l.push({ aufgabe: "Spiele die Tonleiter auf und ab", frage: t + " " + MOLLARTEN[a][0] + " in der " + MOLLFORM[f] + "-Form", zeige: { ton: t, arten: [a], form: [f] } }); }); }); }); return l; } },
+        { id: "sekundaer", stufe: 5, name: "Über Sekundärdominanten", kann: "Mit Pentatonik und Arpeggios über Kadenzen mit Sekundärdominanten improvisieren", darstellung: true,
+          felder: [{ id: "ton", name: "Tonart", werte: paare(["C", "G", "D", "A", "F"]) }, { id: "folge", name: "Folge", werte: [["1,37,6m,4", "1–3⁷–6m–4"], ["1,67,2m,57", "1–6⁷–2m–5⁷"], ["1,17,4,57", "1–1⁷–4–5⁷"], ["1,27,57,1", "1–2⁷–5⁷–1"]] },
+                   { id: "zeige", name: "Tonmaterial", werte: [["arpeggio", "Arpeggios"], ["penta", "Pentatonik je Akkord"], ["tonleiter", "ganze Tonleiter"]] }, { id: "form", name: "Form", werte: ["A", "E", "C", "G", "D"].map(function (f) { return [f, f + "-Form"]; }) }],
+          hinweis: "Orange = Ton, der nicht zur Tonart gehört. Er ist die 3 der Sekundärdominante und löst sich einen Halbton höher auf. Alle Akkorde liegen in derselben Lage.",
+          blatt: function (w) { return { kadenz: w.folge }; },
+          karten: function (w) { return ["C", "G", "D", "A", "F"].map(function (t) { return { aufgabe: "Improvisiere vier Durchgänge", frage: w.folge.replace(/(\d)7/g, "$1⁷").replace(/,/g, " – ") + " in " + t + "-Dur", zeige: { ton: t } }; }); },
+          rechner: "KADENZ", mehr: "kadenz.html" },
+        { id: "guide", stufe: 5, name: "Guide Tone Lines", kann: "Mit Guide Tone Lines durch eine Kadenz führen", darstellung: false,
+          felder: [{ id: "ton", name: "Tonart", werte: paare(["C", "G", "D", "A", "F"]) }, { id: "folge", name: "Folge", werte: [["2m7,57,1maj7", "2–5–1"], ["1maj7,6m7,2m7,57", "1–6–2–5"], ["3m7,67,2m7,57,1maj7", "3–6–2–5–1"], ["1maj7,37,6m7,4maj7", "1–3⁷–6–4"], ["4maj7,7m7b5,37,6m7", "4–7–3⁷–6 (Moll)"]] },
+                   { id: "wahl", name: "Beginn mit", viele: true, werte: [["3", "Terz"], ["7", "Septime"]] }],
+          hinweis: "Guide Tones sind die 3 und die 7 jedes Akkords. Von Akkord zu Akkord bleiben sie liegen oder gehen einen kleinen Schritt. Spiele die Linie, dann umspiele sie.",
+          quelle: function (w) { return kopf("Guide Tone Lines in " + w.ton + "-Dur", "", 1) + "\n" + w.wahl.map(function (s) { return guideBild(w, s); }).join("\n"); },
+          karten: function (w) { return ["C", "G", "D", "A", "F"].map(function (t) { return { aufgabe: "Spiele beide Linien aus dem Kopf", frage: w.folge.replace(/([357])7(?=,|$)/g, "$1⁷").replace(/,/g, " – ") + " in " + t + "-Dur", zeige: { ton: t } }; }); } },
+        { id: "chromatik", stufe: 5, name: "Chromatik", kann: "Die chromatische Tonleiter spielen und chromatische Durchgänge einsetzen", darstellung: true,
+          felder: [{ id: "ton", name: "Grundton", werte: paare(["A", "G", "H", "C", "D", "F"]) }, { id: "wahl", name: "Was", viele: true, werte: [["lage", "chromatische Tonleiter"], ["durchgang", "Pentatonik mit Durchgängen"]] }, TEXTFELD],
+          hinweis: "Tonleiter: Auf den meisten Saiten rutscht der Zeigefinger für den ersten Ton einen Bund zurück. Durchgänge (orange) gehören auf unbetonte Schläge und führen zum nächsten Ton weiter.",
+          quelle: function (w) { return kopf("Chromatik: " + w.ton, w.noten, 1) + "\n" + w.wahl.map(function (x) { return chromBild(w, x); }).join("\n"); },
+          karten: function (w) { var l = []; w.wahl.forEach(function (x) { ["A", "G", "H", "C", "D", "F"].forEach(function (t) { l.push({ aufgabe: "Spiele auf und ab, jeder Ton gleich lang", frage: x === "lage" ? "Chromatische Tonleiter ab " + t : t + "m-Pentatonik mit Durchgängen", zeige: { ton: t, wahl: [x] } }); }); }); return l; } },
+        { id: "diagonal", stufe: 5, name: "Diagonale Fingersätze", kann: "Diagonale Fingersätze mit Lagenwechsel spielen", darstellung: true,
+          felder: [{ id: "ton", name: "Tonart", werte: paare(AUSWAHL) }, { id: "leiter", name: "Töne", werte: [["dur", "Dur-Tonleiter"], ["penta", "Pentatonik"]] }, { id: "start", name: "Zentrum", werte: [["6", "C-Form"], ["5", "G-Form"]] }],
+          blatt: function () { return { formen: "diagonal" }; },
+          karten: function (w) { return AUSWAHL.map(function (t) { return { aufgabe: "Spiele den Weg hinauf und hinunter", frage: t + "-Dur, Zentrum " + (w.start === "6" ? "C" : "G") + "-Form", zeige: { ton: t } }; }); },
+          rechner: "FORMEN", mehr: "formen.html" },
+        { id: "lage5", stufe: 5, name: "Noten in der V. Lage", kann: "In der V. Lage Noten lesen (Umfang E bis c'')", darstellung: true, einzelton: TOENE5.length, felder: LESEFELDER,
+          hinweis: "Der Zeigefinger liegt im 5. Bund. E, F und G auf der tiefen Saite liegen unter der Lage. Für das h auf der g-Saite streckt er sich in den 4. Bund.",
+          quelle: function (w) { return leseBlatt(TOENE5, 8, "Stammtöne in der V. Lage", w); }, karten: function (w) { return leseKarten(TOENE5, w); } },
+        { id: "groove", stufe: 5, name: "Swing, Halftime, Latin", kann: "Swing, Shuffle, Halftime und Latin-Grooves spielen", darstellung: false,
+          felder: [{ id: "wahl", name: "Muster", viele: true, werte: Object.keys(GROOVE).map(function (k) { return [k, GROOVE[k][0]]; }) }],
+          hinweis: "mp und f zeigen, welcher Schlag laut ist. Die Bossa-Clave geht über zwei Takte.",
+          quelle: function (w) { return kopf("Swing, Halftime und Latin", "", 1) + "\n" + w.wahl.map(function (k) { return stilBild(k, GROOVE); }).join("\n"); },
+          karten: function (w) { return w.wahl.map(function (k) { return { aufgabe: "Spiele das Muster viermal ohne Pause", frage: GROOVE[k][0], vorher: { wahl: [k] } }; }); } },
+        { id: "ungerade", stufe: 5, name: "Ungerade Taktarten", kann: "In ungeraden Taktarten wie 5/4 und 7/8 spielen", darstellung: false,
+          felder: [{ id: "wahl", name: "Muster", viele: true, werte: Object.keys(UNGERADE).map(function (k) { return [k, UNGERADE[k][0]]; }) }],
+          hinweis: "Zähle in Gruppen und betone jede 1. Klatsche zuerst nur die Einsen, dann das ganze Muster.",
+          quelle: function (w) { return kopf("Ungerade Taktarten", "", 1) + "\n" + w.wahl.map(function (k) { return stilBild(k, UNGERADE); }).join("\n"); },
+          karten: function (w) { return w.wahl.map(function (k) { return { aufgabe: "Spiele das Muster viermal ohne Pause", frage: UNGERADE[k][0], vorher: { wahl: [k] } }; }); } }
     ];
     function thema(id, stufe) {   // unbekannt: erstes Thema der Stufe
         return THEMEN.filter(function (t) { return t.id === id; })[0] || THEMEN.filter(function (t) { return t.stufe === +stufe; })[0] || THEMEN[0];
