@@ -270,7 +270,7 @@ var STUFEN = (function () {
         var t = l.map(function (p) { var w = wort(p); return p.s + "-" + p.b + "-" + p.farbe + (w ? "-" + encodeURIComponent(w) : ""); });
         if (x.stumm) for (var s = 6; s >= 1; s--) if (!l.some(function (p) { return p.s === s; })) t.push(s + "-0-x");
         var tab = l.map(function (p) { return p.s + "-" + p.b; });
-        return bild(x.art, { griff: "i=gitarre&buende=" + Math.max(4, max - ab + 1) + (ab > 1 ? "&ab=" + ab : "") + (x.linien ? "&linien=" + x.linien.join(",") : "") + "&t=" + t.join(","),
+        return bild(x.art, { griff: "i=gitarre&buende=" + Math.max(4, max - ab + 1) + (ab > 1 ? "&ab=" + ab : "") + (x.sw ? "&sw=1" : "") + "&t=" + t.join(","),
             n: x.akkord ? l.map(function (p) { return p.name; }).join("+") + "-1" : l.map(function (p) { return p.name + "-4"; }).join(","),
             tab: x.akkord ? [tab.join("+")] : tab, unten: x.text === "aus" || x.akkord ? null : l.map(wort), breite: x.breite, oben: x.oben });
     }
@@ -349,17 +349,15 @@ var STUFEN = (function () {
                   "5": [[6, [0, 2]], [5, [0, 2, 4]], [4, [2, 4]], [3, [2, 4, 6]], [2, [5, 7]], [1, [5, 7, 9]]] };
     function stuhlBild(w, start, sicht) {
         var p = TONPAAR[w.ton], b = mod12(p[1] - MIDI[start]), wz = sicht === "dur" ? p[2] : p[3], zahlen = sicht === "dur" ? IONISCH : AEOLISCH, l = [];
-        // Jeder Stuhl liegt auf zwei Saiten: 1 2 3 = Lehne und hinteres Bein, 2 zu 5 = Sitz, 5 6 = vorderes Bein. Abwechselnd schwarz und weiss, damit man sie auseinanderhält
-        var linien = [], schwarz = start === "6", davor = null;
+        // Jeder Stuhl liegt auf zwei Saiten (1 2 3, dann 5 6). Abwechselnd schwarz und weiss, damit man sie auseinanderhält
+        var schwarz = start === "6";
         STUHL[start].forEach(function (x) {
-            var s = x[0], von = b + x[1][0], bis = b + x[1][x[1].length - 1], lehne = x[1].length === 3, f;
+            var s = x[0], lehne = x[1].length === 3, f;
             if (lehne && s < +start) schwarz = !schwarz; else if (lehne) schwarz = true;
             f = schwarz ? "schwarz" : "weiss";
-            linien.push(s + ":" + von + "-" + s + ":" + bis + "-" + f); if (!lehne && davor !== null) linien.push((s + 1) + ":" + davor + "-" + s + ":" + von + "-" + f);
-            davor = lehne ? b + x[1][1] : null;
             x[1].forEach(function (d) { var z = zahlen[mod12(MIDI[s] + b + d - WURZEL[wz][0])]; l.push({ s: s, b: b + d, z: z, farbe: f + (z === "1" ? "!" : "") }); });
         });
-        return tonBild(l, { art: w.noten, text: w.text, wurzel: wz, breite: 620, linien: linien, oben: (sicht === "dur" ? p[2] + "-Dur" : p[4]) + ", Start auf der " + (start === "6" ? "E-Saite" : "A-Saite, vorher 5 6 auf der E-Saite") });
+        return tonBild(l, { art: w.noten, text: w.text, wurzel: wz, breite: 620, sw: true, oben: (sicht === "dur" ? p[2] + "-Dur" : p[4]) + ", Start auf der " + (start === "6" ? "E-Saite" : "A-Saite, vorher 5 6 auf der E-Saite") });
     }
     // Stammtöne in der II. Lage; E und F liegen darunter und werden mit leerer Saite und im 1. Bund gespielt
     var TOENE3 = [[6, 0], [6, 1], [6, 3], [6, 5], [5, 2], [5, 3], [5, 5], [4, 2], [4, 3], [4, 5], [3, 2], [3, 4], [3, 5], [2, 3], [2, 5], [2, 6], [1, 3], [1, 5]];

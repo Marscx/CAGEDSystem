@@ -75,8 +75,8 @@ function punkt(k, schluessel, x, y, r, tk) {
         t.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="transparent"/>');
     } else if (f) {
         var ring = f.ring || (z.ringe && z.ringe[schluessel]);   // Ring: Grundton, per Link auch bei anderen Farben
-        // Bei schwarzen und weissen Figuren (linien=) wäre ein dicker Rand kaum zu sehen: Der Grundton bekommt einen zweiten Kreis
-        if (ring && z.linien && z.linien.length) { t.push('<circle cx="' + x + '" cy="' + y + '" r="' + (r + 3) + '" fill="' + FARBEN.papier + '" stroke="' + FARBEN.linie + '" stroke-width="1.6"/>'); ring = false; }
+        // Bei schwarzen und weissen Punkten (sw=1) wäre ein dicker Rand kaum zu sehen: Der Grundton bekommt einen zweiten Kreis
+        if (ring && z.sw) { t.push('<circle cx="' + x + '" cy="' + y + '" r="' + (r + 3) + '" fill="' + FARBEN.papier + '" stroke="' + FARBEN.linie + '" stroke-width="1.6"/>'); ring = false; }
         t.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + f.fill + '" stroke="' + FARBEN.linie + '" stroke-width="' + (ring ? 3 : 1.4) + '"/>');
     } else {
         t.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + FARBEN.papier + '" stroke="' + FARBEN.linie + '" stroke-width="1.4"/>');
@@ -131,15 +131,6 @@ function griffbrettSvg(k) {
         while (zs > q.von && zustand[k].farben[zs + "-" + q.spalte]) zs--;
         t.push('<rect x="' + (qx - qr) + '" y="' + (y0 + q.von * dy - qr) + '" width="' + 2 * qr + '" height="' + ((q.bis - q.von) * dy + 2 * qr) + '" rx="' + qr + '" fill="' + f.fill + '" stroke="' + FARBEN.linie + '" stroke-width="1.4"/>');
         if (q.text) t.push('<text x="' + qx + '" y="' + (y0 + zs * dy + qr * 0.36) + '" text-anchor="middle" ' + SCHRIFT + ' font-size="' + (qr * (q.text.length > 1 ? 0.88 : 1.05)).toFixed(1) + '" font-weight="700" fill="' + f.text + '">' + q.text.replace(/&/g, "&amp;").replace(/</g, "&lt;") + '</text>');
-    });
-    // Verbindungslinien (nur per Link, griff.js): dick, unter den Punkten; «weiss» = weisse Linie mit dunklem Rand. Zusammenhängende Linien gleicher Farbe werden eine Figur
-    var wege = { schwarz: "", weiss: "" };
-    (zustand[k].linien || []).forEach(function (q) {
-        var px = function (sp) { return sp === 0 ? x0 - 22 : (bx[sp - 1] + bx[sp]) / 2; };
-        wege[q.f] += "M" + px(q.b1) + " " + (y0 + q.s1 * dy) + "L" + px(q.b2) + " " + (y0 + q.s2 * dy);
-    });
-    [["schwarz", FARBEN.linie, 9], ["weiss", FARBEN.linie, 11], ["weiss", FARBEN.papier, 7.5]].forEach(function (w) {
-        if (wege[w[0]]) t.push('<path d="' + wege[w[0]] + '" fill="none" stroke="' + w[1] + '" stroke-width="' + w[2] + '" stroke-linecap="round" stroke-linejoin="round"/>');
     });
     // Töne: Leersaite links vom Sattel, sonst in der Mitte des Bundes
     for (var s2 = 0; s2 < n; s2++) {

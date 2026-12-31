@@ -51,7 +51,7 @@ var FAERBEN = (function () {
             if (g.querySelector("path")) return { f: "stumm", ring: false, text: "" };
             if (fill === "transparent") return { f: "weg", ring: false, text: "" };
             var name = Object.keys(FARBEN).filter(function (n) { return n !== "grund" && FARBEN[n].fill === fill; })[0];
-            return { f: name || fill.replace("#", ""), ring: c.getAttribute("stroke-width") === "3" || c !== g.querySelector("circle"),   // zwei Kreise = Grundton bei Figuren (linien= in griff.js)
+            return { f: name || fill.replace("#", ""), ring: c.getAttribute("stroke-width") === "3" || c !== g.querySelector("circle"),   // zwei Kreise = Grundton bei schwarzen und weissen Punkten (sw=1 in griff.js)
                       text: text ? text.textContent : "" };
         }
         function basis(t, eigen) {   // ohne eigene Änderungen: Original oder Schablone

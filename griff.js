@@ -15,8 +15,7 @@
 //                                              hellgelb, hellorange, helltuerkis, hellviolett; mit ! am Ende dicker Ring (z. B. gleit!)
 //                                              Text (optional): Stufe oder Fingersatz im Punkt, z. B. 1, b3, R
 //                                              Barré-Balken: 6:1-1-akk-1 (Saite 6 bis Saite 1, Bund 1)
-//   linien=6:8-6:12-schwarz,6:10-5:10-weiss    dicke Verbindungslinien unter den Punkten (Saite:Bund-Saite:Bund-Farbe, nur schwarz oder weiss);
-//                                              schwarze und weisse Punkte bleiben dann schwarz und weiss, der Grundton (!) hat einen zweiten Kreis
+//   sw=1                                       schwarze und weisse Punkte bleiben schwarz und weiss (z. B. Stuhlform), der Grundton (!) hat einen zweiten Kreis
 //   eigen=1                                    selber gezeichnet: weisse Punkte bleiben weiss
 //   Keyboard: t=C-grund-1,E-akk-3,G-akk-5,C'-akk  (C = tiefes c, C' eine Oktave höher, H oder B = h)
 //   tasten=19                                  Keyboard: Anzahl weisse Tasten ab C (Standard 17, höchstens 29)
@@ -88,8 +87,8 @@
     // Einheitlich wie auf der Website: schwarze Griffpunkte werden blau (Akkordton), mit Ring = Grundton.
     // Weisse Punkte ebenso, aber nur, wenn der Griff keine anderen Farben hat (sonst tragen sie eine Bedeutung).
     var nurGriff = q.get("eigen") !== "1" && !toene.some(function (t) { return t.b > 0 && ["offen", "schwarz", "grund"].indexOf(t.f) < 0; });
-    var linien = (q.get("linien") || "").split(",").map(function (x) { return /^(\d):(\d+)-(\d):(\d+)-(schwarz|weiss)$/.exec(x); }).filter(Boolean);
-    if (!linien.length) toene.forEach(function (t) {
+    z.sw = q.get("sw") === "1";
+    if (!z.sw) toene.forEach(function (t) {
         if (t.f === "schwarz" || (nurGriff && t.b > 0 && t.f === "offen")) { t.f = t.ring ? "grund" : "akk"; t.ring = false; }
     });
 
@@ -112,8 +111,6 @@
         if (t.text) z.texte[key] = t.text;
         if (t.ring) z.ringe[key] = true;
     });
-    z.linien = linien.map(function (m) { return { s1: m[1] - 1, b1: +m[2] && m[2] - ins.ab + 1, s2: m[3] - 1, b2: +m[4] && m[4] - ins.ab + 1, f: m[5] }; })
-        .filter(function (l) { return [l.s1, l.s2].every(function (s) { return s >= 0 && s < n; }) && [l.b1, l.b2].every(function (b) { return b >= 0 && b <= B; }); });
     zeigen(griffbrettSvg("griff"));
 
     // Keyboard mit Bildfolge: leere Tasten einmal, darüber je Bild die Punkte, die nacheinander sichtbar sind
