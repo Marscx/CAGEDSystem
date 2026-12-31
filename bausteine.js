@@ -307,7 +307,7 @@ var BAUSTEIN = (function () {
         var meiste = Math.max.apply(null, reihen.map(function (r) { return r.n; }));
         var sauber = function (t) { return String(t).replace(/["\\]/g, ""); };
         return reihen.map(function (r, nr) {
-            var tab = [], unter = [], alle = [].concat.apply([], r.takte), folgende = reihen[nr + 1] && reihen[nr + 1].takte[0][0], i = 0, offen = false;
+            var tab = [], unter = [], zeichen = [], alle = [].concat.apply([], r.takte), folgende = reihen[nr + 1] && reihen[nr + 1].takte[0][0], i = 0, offen = false;
             var bogen = alle.map(function (e, k) {   // "-" = Haltebogen, "(" = Legatobogen zur nächsten Note
                 var n = alle[k + 1] || folgende; if (!e.bogen || !n || !e.rh && !klang(e)) return "";
                 if (e.rh || klang(e) === klang(n)) return "-";
@@ -335,7 +335,7 @@ var BAUSTEIN = (function () {
                     }
                     s += kopf + d + (b === "-" ? "-" : "");
                     if (b !== "(" && offen) { s += ")"; offen = false; }
-                    tab.push(e.weiter ? "" : saiten.map(function (x) { return x + "-" + e.toene[x]; }).join("+")); unter.push((e.text || "").replace(/,/g, " "));
+                    tab.push(e.weiter ? "" : saiten.map(function (x) { return x + "-" + e.toene[x]; }).join("+")); unter.push((e.text || "").replace(/,/g, " ")); zeichen.push(e.zeichen || "");
                     var vorher = pos; pos += laenge(e); i++;
                     if (!rest && (e.d <= 4 && !e.triole || !o.takt || g.some(function (x) { return x > vorher + 0.01 && x <= pos + 0.01; }))) s += " ";   // Leerschlag = Balken endet
                 });
@@ -345,7 +345,7 @@ var BAUSTEIN = (function () {
             abc = (o.wdh && !nr ? "|: " : "") + abc + (letzte ? o.wdh ? " :|" : " |]" : " |");
             var weit = reihen.length > 1 ? letzte && r.n < meiste * 0.7 ? Math.round(o.breite * Math.max(0.3, r.n / meiste)) : o.breite : Math.min(o.breite, 90 + (o.je || 46) * r.n);
             return "noten: s=" + (o.rhythmus ? "rhythmus" + (o.strich ? "&kopf=strich" : "") : "gitarre") + (nr || !o.takt ? "" : "&m=" + o.takt) + (o.rhythmus ? "" : "&tonart=" + enc(o.ton)) + "&breite=" + weit + "&strecken=1&abc=" + enc(abc) +
-                (o.rhythmus ? ["&zahl=x", "&text=x", "&finger=x"].slice(0, o.zeilen || 0).join("") : o.tab ? "&saiten=6&tab=" + enc(tab.join(",")) + (unter.join("") ? "&unter=" + enc(unter.join(",")) : "") + (o.noten ? "" : "&nurtab=1") : unter.join("") ? "&text=x" : "") +
+                (o.rhythmus ? ["&zahl=x", "&text=x", "&finger=x"].slice(0, o.zeilen || 0).join("") : o.tab ? "&saiten=6&tab=" + enc(tab.join(",")) + (unter.join("") ? "&unter=" + enc(unter.join(",")) : "") + (zeichen.join("") ? "&zeichen=" + enc(zeichen.join(",")) : "") + (o.noten ? "" : "&nurtab=1") : unter.join("") ? "&text=x" : "") +
                 (alle.some(function (e) { return e.oben; }) ? "&oben=x" : "");
         }).join("\n");
     }

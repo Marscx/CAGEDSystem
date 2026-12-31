@@ -9,14 +9,14 @@
 var TABEINGABE = (function () {
     "use strict";
     var SAITEN = ["e", "h", "g", "d", "A", "E"], DAUER = [[1, "Ganze"], [2, "Halbe"], [4, "Viertel"], [8, "Achtel"], [16, "16tel"]];
-    var ZEICHEN = [["H", "Hammer-On"], ["P", "Pull-Off"], ["S", "Slide"], ["B", "Bending"], ["V", "Vibrato"], ["PM", "Palm Mute"], ["1", "Finger 1"], ["2", "Finger 2"], ["3", "Finger 3"], ["4", "Finger 4"]];
+    var ZEICHEN = [["H", "Hammer-On"], ["P", "Pull-Off"], ["S", "Slide"], ["B ¼", "Bending: Smear"], ["B ½", "Bending: Halbton"], ["B 1", "Bending: Ganzton"], ["R", "Release: beim gehaltenen Ton nach dem Bending"], ["V", "Vibrato"], ["PM", "Palm Mute"], ["1", "Finger 1"], ["2", "Finger 2"], ["3", "Finger 3"], ["4", "Finger 4"]];
 
     function starten(platz, o) {   // o: text, takt (Funktion), aendern
         var l = BAU.riffLesen(o.text), i = l.length, saite = 1, dauer = 8, art = "", tippen = "", uhr = 0;
         var box = document.createElement("div"); box.className = "tab-eingabe"; platz.appendChild(box);
         box.innerHTML = '<div class="tab-raster" tabindex="0" role="group" aria-label="TAB: Stelle wählen"></div><p class="hinweis warnung" hidden></p>' +
             '<div class="bundtasten" role="group" aria-label="Bund"></div><div class="tab-block"><div class="knoepfe-wahl" data-g="dauer" role="group" aria-label="Notenwert"></div></div>' +
-            '<div class="tab-block"><div class="knoepfe-wahl" data-g="tun"></div></div><div class="tab-block"><div class="knoepfe-wahl" data-g="zeichen" role="group" aria-label="Zeichen unter dem Ton"></div></div>' +
+            '<div class="tab-block"><div class="knoepfe-wahl" data-g="tun"></div></div><div class="tab-block"><div class="knoepfe-wahl" data-g="zeichen" role="group" aria-label="Spielzeichen"></div></div>' +
             '<div class="tab-block"><input type="text" class="tab-text" maxlength="12" aria-label="Text unter dem Ton" placeholder="Text unter dem Ton"></div>';
         var raster = box.querySelector(".tab-raster"), warnung = box.querySelector(".warnung"), feld = box.querySelector(".tab-text");
         var gruppe = function (g) { return box.querySelector('[data-g="' + g + '"]'); };

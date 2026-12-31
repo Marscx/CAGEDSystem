@@ -37,6 +37,9 @@
 //                                              Akkorde in tab= dann mit +: tab=6-1+5-3+4-3
 //   nurtab=1                                   (mit saiten=) nur die TAB-Zeile, ohne Notensystem
 //   unter=D,Z,M,R                              (mit saiten=) Text unter der TAB-Zeile, je Note ein Eintrag
+//   zeichen=,H,B 1,R,V,PM                     (mit saiten=) Spielzeichen an der TAB-Zeile, je Note ein Eintrag: H, P = Bogen von der Note davor mit Buchstabe,
+//                                              S = Bogen und Linie, B ¼ | B ½ | B 1 | B 1½ = Pfeil nach oben mit Angabe (bei zwei Saiten zieht die tiefere),
+//                                              R = Pfeil zurück nach unten, V = Wellenlinie (auch «B 1 V»), PM = P.M. mit gestrichelter Linie
 //   strecken=1                                 Noten auf die ganze breite= verteilen (bei saiten= immer)
 //   markiert=1,17,8-9                          rote Ellipse um diese Noten (gezählt wie bei text=, ab 1; 8-9 = eine Ellipse um zwei Noten)
 //   dyn=p,mp,mf,f                              Dynamik unter den Noten (pp p mp mf f ff fff, je Note ein Eintrag)
@@ -160,7 +163,7 @@ var NOTEN = (function () {
             .filter(function (x) { return x && x[0] > 0; });
         var punkte = q.get("punkte") ? q.get("punkte").split(",").map(function (x) { return x.trim(); }) : null;
         return { text: kopf.join("\n") + "\n" + koerper + "\n", gitarre: schluessel === "treble-8", bass: schluessel === "bass", rhythmus: rhythmus, anzahl: anzahl,
-                 tab: tab, griffe: griffe, saiten: saiten, nurTab: !!griffe && q.get("nurtab") === "1", unter: griffe && q.get("unter") ? q.get("unter").split(",") : null, markiert: markiert, punkte: punkte,
+                 tab: tab, griffe: griffe, saiten: saiten, nurTab: !!griffe && q.get("nurtab") === "1", unter: griffe && q.get("unter") ? q.get("unter").split(",") : null, zeichen: griffe && q.get("zeichen") ? q.get("zeichen").split(",") : null, markiert: markiert, punkte: punkte,
                  puls: (q.get("puls") || "").toLowerCase().split(",").filter(Boolean) };
     }
 
@@ -308,7 +311,7 @@ var NOTEN = (function () {
     // Immer gleich weit unter dem System, damit die Zeilen mehrerer Bilder nebeneinander auf einer Höhe stehen.
     function tabZeile(svg, info, ys) {
         if (!info.griffe || ys.length < 5) return;
-        var a = (ys[4] - ys[0]) / 4, d = a * 1.5, y0 = ys[4] + a * 5.4, n = info.saiten, ns = "http://www.w3.org/2000/svg", doc = svg.ownerDocument;
+        var a = (ys[4] - ys[0]) / 4, d = a * 1.5, y0 = ys[4] + a * (info.zeichen ? 8.4 : 5.4), n = info.saiten, ns = "http://www.w3.org/2000/svg", doc = svg.ownerDocument;
         var m = /^M\s*([\d.]+)\s+[\d.]+\s*L\s*([\d.]+)/.exec(svg.querySelector(".abcjs-staff path").getAttribute("d")), x0 = +m[1], x1 = +m[2];
         var g = doc.createElementNS(ns, "g"); g.setAttribute("class", "tab-zeile"); g.setAttribute("stroke", "none");
         var neu = function (art, werte, text) { var e = doc.createElementNS(ns, art); Object.keys(werte).forEach(function (k) { e.setAttribute(k, typeof werte[k] === "number" ? +werte[k].toFixed(2) : werte[k]); }); if (text) e.textContent = text; g.appendChild(e); };
@@ -329,9 +332,60 @@ var NOTEN = (function () {
             });
             if (info.unter && info.unter[k]) neu("text", { x: kopf.x, y: y0 + (n - 1) * d + a * 3.1, "text-anchor": "middle", "font-family": schrift, "font-size": a * 1.9, fill: "#000" }, info.unter[k]);
         });
+        if (info.zeichen) spielzeichen(svg, info, neu, { a: a, d: d, y0: y0, x1: x1, schrift: schrift });
         svg.appendChild(g);
         info.tabUnten = y0 + (n - 1) * d - a + (info.unter ? a * 2.8 : 0);   // für die Bildhöhe
-        info.tabOben = y0 - a * 1.4;
+        info.tabOben = y0 - a * (info.zeichen ? 4.4 : 1.4);
+    }
+
+    // Spielzeichen der TAB (zeichen=): Bogen, Linie, Pfeil und Wellenlinie, wie in gedruckten Ausgaben üblich
+    function spielzeichen(svg, info, neu, m) {
+        var a = m.a, y0 = m.y0, x = [].map.call(svg.querySelectorAll(".abcjs-note, .abcjs-rest"), function (g) { var k = koepfe(g)[0]; return k ? k.x : null; });
+        var f = function (v) { return v.toFixed(2); }, hoehe = function (p) { return y0 + (p.saite - 1) * m.d; }, spitze = y0 - a * 2, gezogen = null;
+        var strich = function (weg, dick) { neu("path", { d: weg, fill: "none", stroke: "#000", "stroke-width": dick || 1, "stroke-linecap": "round" }); };
+        var text = function (tx, ty, t, wo) { neu("text", { x: tx, y: ty, "text-anchor": wo || "middle", "font-family": m.schrift, "font-size": a * 1.6, fill: "#000" }, t); };
+        var pfeil = function (px, py, r) { neu("path", { d: "M" + f(px) + " " + f(py) + "l" + f(-a * 0.45) + " " + f(r * a) + "h" + f(a * 0.9) + "z", fill: "#000" }); };   // r = 1: Spitze oben, -1: unten
+        var naechste = function (k) { for (var i = k + 1; i < x.length; i++) if (x[i] !== null) return x[i]; return m.x1; };
+        var striche = [].map.call(svg.querySelectorAll(".abcjs-bar"), function (b) { var p = /M\s*([\d.]+)/.exec((b.querySelector("path") || b).getAttribute("d") || ""); return p ? +p[1] : 0; });
+        var bisStrich = function (k) { return Math.min.apply(null, striche.filter(function (s) { return s > x[k]; }).concat(naechste(k))); };   // Wellenlinie endet vor dem Taktstrich
+        info.zeichen.forEach(function (z, k) {
+            z = z.trim(); if (!z || x[k] === null || x[k] === undefined || !info.griffe[k]) return;
+            var toene = info.griffe[k], b = /^B(?: (\S+?))?( V)?$/.exec(z), rechts = naechste(k), ab = x[k] - a * 0.3;
+            if (/^[HPS]$/.test(z)) {
+                toene.forEach(function (p, i) {
+                    var v = (info.griffe[k - 1] || []).filter(function (q) { return q.saite === p.saite; })[0], y = hoehe(p), xa = v ? x[k - 1] : x[k] - a * 3;
+                    if (v) strich("M" + f(xa + a * 0.4) + " " + f(y - a * 0.85) + "Q" + f((xa + x[k]) / 2) + " " + f(y - a * (z === "S" ? 2.6 : 2.1)) + " " + f(x[k] - a * 0.4) + " " + f(y - a * 0.85));
+                    if (z !== "S") { if (!i) text(v ? (xa + x[k]) / 2 : x[k], y0 - a * 1.9, z); return; }
+                    var r = v && +v.bund > +p.bund ? -1 : 1, breit = p.bund.length > 1 ? 1.4 : 0.9;
+                    strich("M" + f(xa + a * (v && v.bund.length > 1 ? 1.4 : 0.9)) + " " + f(y + r * a * 0.45) + "L" + f(x[k] - a * breit) + " " + f(y - r * a * 0.45), 1.1);
+                });
+            } else if (b) {
+                var p = toene.slice().sort(function (q, r) { return r.saite - q.saite; })[0]; if (!p) return;
+                var von = x[k] + a * (p.bund.length > 1 ? 1.3 : 0.8), bis = Math.min(von + a * 1.9, x[k] + (rechts - x[k]) * 0.75), y = hoehe(p);
+                strich("M" + f(von) + " " + f(y) + "C" + f(bis) + " " + f(y) + " " + f(bis) + " " + f(y - a) + " " + f(bis) + " " + f(spitze + a * 0.8)); pfeil(bis, spitze, 1);
+                if (b[1]) text(bis, spitze - a * 0.5, b[1] === "1" ? "full" : b[1]);
+                gezogen = { x: bis, p: p, k: k }; if (b[2]) welle(bis + a * 0.9, bisStrich(k) - a * 0.6);
+            } else if (z === "R" && gezogen) {   // zurück zum gegriffenen Bund, darum die Zahl in Klammern
+                var ziel = hoehe(gezogen.p), breite = a * (gezogen.p.bund.length > 1 ? 3.6 : 2.6);
+                strich("M" + f(gezogen.x) + " " + f(spitze) + "C" + f(x[k]) + " " + f(spitze) + " " + f(x[k]) + " " + f(spitze + a) + " " + f(x[k]) + " " + f(ziel - a * 1.6)); pfeil(x[k], ziel - a * 0.85, -1);
+                neu("rect", { x: x[k] - breite / 2, y: ziel - a * 0.7, width: breite, height: a * 1.4, fill: "#fff" });
+                neu("text", { x: x[k], y: ziel + a * 0.68, "text-anchor": "middle", "font-family": m.schrift, "font-size": a * 1.9, fill: "#000" }, "(" + gezogen.p.bund + ")"); gezogen = null;
+            } else if (z === "V") {   // über gehaltene Töne läuft eine einzige Wellenlinie
+                if (!toene.length && (info.zeichen[k - 1] || "").trim() === "V") return;
+                var w = k; while ((info.zeichen[w + 1] || "").trim() === "V" && !(info.griffe[w + 1] || [1]).length) w++;
+                welle(ab, bisStrich(w) - a * 0.6);
+            }
+            else if (z === "PM" && (info.zeichen[k - 1] || "").trim() !== "PM") {   // eine Klammer für alle gedämpften Töne nacheinander
+                var e = k; while ((info.zeichen[e + 1] || "").trim() === "PM") e++;
+                text(x[k] - a * 0.7, y0 - a * 1.5, "P.M.", "start"); var li = x[k] + a * 2.9, re = x[e] + a * 0.6, yl = y0 - a * 2;
+                if (re > li) { neu("path", { d: "M" + f(li) + " " + f(yl) + "H" + f(re), fill: "none", stroke: "#000", "stroke-width": 0.9, "stroke-dasharray": f(a * 0.6) + " " + f(a * 0.45) }); strich("M" + f(re) + " " + f(yl - a * 0.5) + "v" + f(a)); }
+            }
+        });
+        function welle(links, re) {
+            var l = a * 0.62, n = Math.max(2, Math.min(60, Math.floor((re - links) / l))), weg = "M" + f(links) + " " + f(y0 - a * 1.7);
+            for (var i = 0; i < n; i++) weg += "q" + f(l / 2) + " " + f((i % 2 ? 1 : -1) * a * 0.75) + " " + f(l) + " 0";
+            strich(weg, 1.5);
+        }
     }
 
     // Rote Ellipse um einzelne Noten (Tonumfang markieren), gezählt wie text= (Noten und Pausen der ersten Notenzeile)

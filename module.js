@@ -25,6 +25,7 @@
 //   schablone, gefaerbt   selber gefärbte Griffbilder, siehe faerben.js
 //
 // Eigene TAB (thema=riff), t=8_6-0,8_6-3_H,4~_5-2,8t_5-2+4-2,…
+//   Spielzeichen als Text: H, P, S (Hammer-On, Pull-Off, Slide), B ¼ | B ½ | B 1 | B 1½ (Bending), R (Release beim gehaltenen Ton danach), V (Vibrato), PM
 //   je Eintrag: Dauer (1 2 4 8 16, mit . = punktiert, t = Triole, ~ = Bogen zur nächsten Note) _ Saite-Bund (+ = zusammen, z = Pause) _ Text darunter
 // Schlagmuster p=du-0x…: je Kästchen - = der Schlag davor klingt weiter, 0 = Pause, d/u/o = ab/auf/ohne Zeichen, x/y/z = dasselbe gedämpft, gross = betont
 // Zupfmuster   p=b.3.2.1…: je Kästchen die Saiten (1 = hohe e … 6 = tiefe E, b = Basston des Akkords), leer = klingt weiter, 0 = Pause
@@ -554,7 +555,16 @@ var BAU = (function () {
         l.forEach(function (e, i) {   // gehaltener Ton: in der TAB steht die Zahl nur einmal
             var v = l[i - 1]; if (v && v.bogen && Object.keys(e.toene).length && klang(v) === klang(e)) e.weiter = true;
         });
+        if (art.tab) l.forEach(function (e, i) { spielzeichen(e, l[i - 1]); });
         return "titel: Riff\n" + B.notenZeilen(riffTakte(l, w.takt).map(function (t) { return t.l; }), { takt: w.takt, ton: w.ton, breite: breite(m), noten: art.noten, tab: art.tab, wdh: w.wdh === "ja" });
+    }
+    // Text unter dem Ton, der ein Spielzeichen meint (H, P, S, B ½, R, V, PM), wird in der TAB gezeichnet (noten.js, zeichen=).
+    // H und P nur auf der gleichen Saite hinauf oder hinunter, R nur beim gehaltenen Ton nach einem Bending: Sonst ist es ein Finger oder ein Tonname.
+    function spielzeichen(e, v) {
+        var t = e.text.trim(), m, s = Object.keys(e.toene).filter(function (x) { return v && x in v.toene; })[0], weg = s ? e.toene[s] - v.toene[s] : 0;
+        if (!Object.keys(e.toene).length) return;
+        if (t === "H" && weg > 0 || t === "P" && weg < 0 || t === "S" && weg || t === "PM" || /^B( (¼|½|1|1½))?( V)?$/.test(t) || t === "R" && e.weiter && /^B/.test(v.zeichen || "")) { e.zeichen = t; e.text = ""; }
+        else if ((m = /^V(?: (.+))?$/.exec(t))) { e.zeichen = "V"; e.text = m[1] || ""; }   // «V Achtel»: Wellenlinie, Wort darunter
     }
     function klang(e) { return Object.keys(e.toene).map(function (s) { return MIDI[s] + e.toene[s]; }).sort().join(); }
 
