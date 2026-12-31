@@ -106,6 +106,7 @@ var BAU = (function () {
         mollarten: ["Skalen", "Improvisieren,Solo spielen", "Lagenspiel", "Jazz,Rock", "harmonisch melodisch moll hm mm"],
         sekundaer: ["Kadenzen,Arpeggios,Skalen", "Improvisieren,Solo spielen", "Lagenspiel", "Jazz,Pop", "sekundärdominante zwischendominante changes solo", "Über Sekundärdominanten improvisieren"],
         guide: ["Kadenzen", "Improvisieren,Solo spielen,Theorie verstehen", "Lagenspiel", "Jazz", "guide tones leittöne terz septime linie 251 stimmführung"],
+        intervall: ["Töne lesen,Akkorde", "Theorie verstehen,Lesen", "Lagenspiel", "", "intervall sekunde terz quarte quinte tritonus sexte septime oktave gehörbildung abstand"],
         bluesleiter: ["Skalen", "Solo spielen,Improvisieren", "Lagenspiel", "Blues,Rock", "blue note b5 pentatonik bluestonleiter bluesscale", "Blues-Tonleiter"],
         chromatik: ["Skalen", "Solo spielen,Improvisieren", "Lagenspiel", "Jazz,Blues,Rock", "chromatisch durchgang blue note halbton"],
         diagonal: ["Skalen", "Solo spielen,Improvisieren", "Lagenspiel", "Rock,Jazz", "diagonal lagenwechsel griffbrett"],
@@ -158,6 +159,9 @@ var BAU = (function () {
     var HILFE = "Mit Leerschlag trennen: C G Am7 Dsus4 D/Fis (B = b, H = h). Eigener Griff: Name=x32010, tiefste Saite zuerst";
     var HILFE_TAKT = "Jeder Akkord gilt einen Takt. Mehrere im gleichen Takt: C G | Am F. Das Muster wiederholt sich, bis alle Akkorde vorbei sind.";
     var SKALEN = { dur: [0, "Dur (Ionisch)"], moll: [9, "Moll (Äolisch)"], pdur: [0, "Dur-Pentatonik", true], pmoll: [9, "Moll-Pentatonik", true], dorisch: [2, "Dorisch"], phrygisch: [4, "Phrygisch"], lydisch: [5, "Lydisch"], mixo: [7, "Mixolydisch"], lokrisch: [11, "Lokrisch"], blues: [9, "Blues-Tonleiter", true, 6] };   // Halbton über dem Grundton der Dur-Tonart mit denselben Tönen; Name; true = ohne 4. und 7. Ton der Dur-Tonart (Pentatonik); Blue Note: Halbton über dem Grundton
+    // Intervalle: Halbtöne → [Name, Zahl zum Grundton, Buchstaben weiter, wie schreiben gegenüber der Dur-Tonleiter]
+    var INTERVALLE = { 1: ["kleine Sekunde", "b2", 1, -1], 2: ["grosse Sekunde", "2", 1, 0], 3: ["kleine Terz", "b3", 2, -1], 4: ["grosse Terz", "3", 2, 0], 5: ["reine Quarte", "4", 3, 0], 6: ["Tritonus", "b5", 4, -1],
+        7: ["reine Quinte", "5", 4, 0], 8: ["kleine Sexte", "b6", 5, -1], 9: ["grosse Sexte", "6", 5, 0], 10: ["kleine Septime", "b7", 6, -1], 11: ["grosse Septime", "7", 6, 0], 12: ["Oktave", "8", 0, 0] };
     var ROEMISCH = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 
     // Fertige Schlagmuster als Ausgangspunkt: Sm 1–14 aus Marcs Schlagmustertabelle, dazu Muster nach Stil. worte = Finger darunter
@@ -216,6 +220,15 @@ var BAU = (function () {
                    { id: "umfang", name: "Umfang", werte: [["lage", "alle Töne der Lage"], ["grund", "Grundton bis Grundton"], ["mehr", "dazu Töne ausserhalb der Lage"]], wenn: function (w) { return w.lage !== "alle"; } },
                    { id: "text", name: "Beschriftung", werte: [["ton", "Tonnamen"], ["zahl", "Zahlen"], ["aus", "nichts (zum Ausfüllen)"]] }],
           quelle: lageQuelle },
+        { id: "intervall", name: "Intervalle", kann: "Jedes Intervall von einem Grundton aus, als Griffbild, Noten und TAB; auch ohne Namen zum Bestimmen", darstellung: true,
+          felder: [{ id: "ton", name: "Grundton", werte: ZWOELF }, { id: "inter", name: "Intervalle", viele: true, werte: Object.keys(INTERVALLE).map(function (h) { return [h, INTERVALLE[h][0]]; }) },
+                   { id: "saite", name: "Grundton auf der", werte: [["6", "E-Saite"], ["5", "A-Saite"], ["4", "d-Saite"], ["3", "g-Saite"], ["hals", "ganzes Griffbrett"]] },
+                   { id: "wo", name: "Zeigen", werte: [["ein", "der nächste Griff"], ["alle", "alle in Reichweite"]], wenn: function (w) { return w.saite !== "hals"; } },
+                   { id: "klang", name: "Noten", werte: [["nach", "nacheinander"], ["zusammen", "zusammen"]], wenn: function (w) { return w.noten !== "" && w.saite !== "hals"; } },
+                   { id: "text", name: "Beschriftung", werte: [["zahl", "Zahlen"], ["ton", "Tonnamen"], ["aus", "nichts"]] },
+                   { id: "namen", name: "Name des Intervalls", werte: [["ja", "zeigen"], ["nein", "leere Linie (zum Bestimmen)"]], wenn: function (w) { return w.saite !== "hals"; } },
+                   { id: "reihe", name: "Reihenfolge", werte: [["klein", "klein nach gross"], ["gemischt", "gemischt"]], wenn: function (w) { return w.saite !== "hals"; } }],
+          quelle: intervallQuelle },
         { id: "riff", name: "Eigene TAB und Noten", kann: "Ein Riff, einen Lick oder eine Melodie eintippen; die Noten entstehen aus der TAB", darstellung: true, ohneGriff: true, start: "nur",
           felder: [TAKT, { id: "ton", name: "Vorzeichen", liste: true, werte: TONART }, { id: "t", name: "TAB", eingabe: "tab", start: "" }, WDH],
           quelle: riffQuelle },
@@ -471,6 +484,39 @@ var BAU = (function () {
         if (w.bilder !== "je" && l.length) z.push("spalten: 1", bild(l, z.length ? "alle zusammen" : wo, ganz ? 0 : breit));
         var stamm = w.ton === "C" && w.skala === "dur" && w.text !== "zahl";
         return "titel: " + (stamm ? "Stammtöne" : x.name + " " + SKALEN[w.skala][1]) + ", " + wo + "\n" + (z.length ? z.join("\n") : "text: In dieser Auswahl liegen keine Töne.");
+    }
+
+    // ---------- Intervalle ----------
+    // Der Grundton liegt im 1. bis 12. Bund (nie auf der leeren Saite), damit die Form auf jeden Ton verschoben werden kann
+    function intervallOrte(s, b, h) {   // Orte des oberen Tons, der handlichste zuerst: [{ s, b }]
+        var l = []; for (var t = s; t >= 1; t--) { var f = MIDI[s] + b + h - MIDI[t]; if (f >= 0 && Math.abs(f - b) <= 3) l.push({ s: t, b: f }); }
+        return l.sort(function (x, y) { return Math.abs(x.b - b) - Math.abs(y.b - b) || y.s - x.s; });
+    }
+    function intervallQuelle(w) {
+        var k = K.tonart(w.ton), pc = K.hoehe(k), art = S.teileVon(w.noten), titel = "titel: Intervalle ab " + K.name(k) + "\n";
+        var stufe = function (h) { var v = INTERVALLE[h]; return K.stufenton(k, v[2], v[3]); }, wort = function (t, zahl) { return w.text === "aus" ? "" : w.text === "ton" ? K.name(t) : zahl; };
+        var punkt = function (s, b, farbe, t) { return s + "-" + b + "-" + farbe + (t ? "-" + enc(t) : ""); };
+        if (w.saite === "hals") {
+            var t = [];
+            for (var s = 6; s >= 1; s--) for (var b = 0; b <= 15; b++) {
+                var h = B.mod(MIDI[s] + b - pc);
+                if (!h) t.push(punkt(s, b, "akk!", wort(k, "1"))); else if (w.inter.indexOf(String(h)) >= 0) t.push(punkt(s, b, "penta", wort(stufe(h), INTERVALLE[h][1])));
+            }
+            return titel + "spalten: 1\ngriff: i=hals&buende=15&t=" + t.join(",") + "\n  oben: " + w.inter.map(function (h) { return INTERVALLE[h][0]; }).join(", ");
+        }
+        var saite = +w.saite, bund = B.mod(pc - MIDI[saite]) || 12, alle = w.wo === "alle", liste = w.inter.slice().sort(function (x, y) { return w.reihe === "gemischt" ? x * 5 % 13 - y * 5 % 13 : x - y; });
+        return titel + "spalten: 4\n" + liste.map(function (h) {
+            var v = INTERVALLE[h], orte = intervallOrte(saite, bund, +h), o = stufe(h), um = alle ? 3 : 2, ab = Math.max(1, bund - um), breit = Math.max(2 * um + 1, orte[0].b - ab + 1);   // Oktave ab der g-Saite: drei Bünde höher
+            var griff = "griff: i=gitarre&ab=" + ab + "&buende=" + breit + "&t=" + [punkt(saite, bund, "akk!", wort(k, "1"))].concat((alle ? orte : orte.slice(0, 1)).map(function (p) { return punkt(p.s, p.b, "penta", wort(o, v[1])); })).join(",");
+            var noten = "";
+            if (art.noten || art.tab) {
+                var unten = { d: 2, toene: {}, text: wort(k, "1"), buchstaben: {} }, oben = { d: 2, toene: {}, text: wort(o, v[1]), buchstaben: {} }, p = orte.filter(function (x) { return w.klang !== "zusammen" || x.s !== saite; })[0] || orte[0];
+                unten.toene[saite] = bund; unten.buchstaben[saite] = k.b; oben.toene[p.s] = p.b; oben.buchstaben[p.s] = o.b;
+                if (w.klang === "zusammen" && p.s !== saite) { unten.toene[p.s] = p.b; unten.buchstaben[p.s] = o.b; unten.d = 1; unten.text = oben.text; }
+                noten = B.notenZeilen([unten.d === 1 ? [unten] : [unten, oben]], { ton: "C", breite: 170, noten: art.noten, tab: art.tab, je: 40 });
+            }
+            return (art.griff || !noten ? griff + (noten ? "\n  " + noten : "") : noten) + "\n  oben: " + (w.namen === "nein" ? "________________" : v[0]);
+        }).join("\n");
     }
 
     // ---------- Griffbild selber zeichnen ----------

@@ -239,7 +239,7 @@
             ["schlagbau", "Schlagmuster"],
             ["zupfbau", "Zupfmuster"],
             ["riff", "TAB und Noten"]],
-        tippen: [["eigeneakkorde", "Akkorde"], ["eigenekadenz", "Kadenz"], ["power", "Powerchords"], ["lage", "Tonleiter"], ["form", "Akkordfolge"], ["rhythmusbau", "Rhythmus"]],
+        tippen: [["eigeneakkorde", "Akkorde"], ["eigenekadenz", "Kadenz"], ["power", "Powerchords"], ["lage", "Tonleiter"], ["intervall", "Intervalle"], ["form", "Akkordfolge"], ["rhythmusbau", "Rhythmus"]],
         einfuegen: [["text", "Text"], ["notizfeld", "Platz für Notizen"], ["ausschnitt", "PDF oder Bild"], ["griffleer", "Leere Griffbilder"], ["leer", "Leere Noten, TAB"], ["linien", "Schreiblinien"], ["verweis", "Riff-Verweis"], ["seite", "Neue Seite"]]
     };
     // Fertige Kapitel: Lernziele mit Arbeitsblatt, nach Stufen. Antippen legt alle Module des Kapitels aufs Blatt.

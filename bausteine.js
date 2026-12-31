@@ -331,7 +331,7 @@ var BAUSTEIN = (function () {
                         if (e.rh && !e.weiter) s += (e.rh.stumm ? "!style=x!" : "") + (e.rh.richtung === "d" ? "!downbow!" : e.rh.richtung === "u" ? "!upbow!" : "") + (e.rh.betont ? '"^>"' : "");
                         kopf = e.rh ? "B" : "z";
                     } else {
-                        var noten = saiten.map(function (x) { return [MIDI[x] + (e.flageolett && FLAGEOLETT[e.toene[x]] || e.toene[x])]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return schreibweise(x[0], o.ton, merk, e.buchstabe !== undefined ? e.buchstabe : e.akk); });
+                        var noten = saiten.map(function (x) { return [MIDI[x] + (e.flageolett && FLAGEOLETT[e.toene[x]] || e.toene[x]), e.buchstaben ? e.buchstaben[x] : e.buchstabe]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return schreibweise(x[0], o.ton, merk, x[1] !== undefined ? x[1] : e.akk); });
                         if (e.flageolett) s += "!style=harmonic!";   // Raute, klingende Höhe
                         if (e.text && !o.tab) s += '"_' + sauber(e.text) + '"';
                         kopf = noten.length > 1 ? "[" + noten.join("") + "]" : noten[0] || "z";
