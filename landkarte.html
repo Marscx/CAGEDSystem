@@ -5,12 +5,12 @@
 	<meta charset="utf-8">
 	<title>Lernlandkarte Gitarre – Marc Scheidegger</title>
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="description" content="Was du auf der Gitarre lernen kannst: 169 Lernziele in sechs Stufen und neun Bereichen, viele mit Arbeitsblatt">
+	<meta name="description" content="Was du auf der Gitarre lernen kannst: 127 Lernziele in vier Stufen und neun Bereichen, viele mit Arbeitsblatt">
 	<meta name="theme-color" content="#0b1220">
 	<link rel="icon" href="favicon.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="marke.css?v=8">
 	<link rel="stylesheet" href="stufen.css?v=1">
-	<link rel="stylesheet" href="landkarte.css?v=2">
+	<link rel="stylesheet" href="landkarte.css?v=3">
 </head>
 
 <body>
@@ -59,6 +59,27 @@
 		</section>
 		<!-- Karte und Ziele kommen aus lernziele.js, gezeichnet von landkarte.js -->
 		<div class="karte-rahmen"><table class="landkarte" id="karte"></table></div>
+		<!-- Nach Stufe 4 gibt es bewusst keine Zielliste mehr, nur diesen Ausblick -->
+		<details class="ausblick" id="ausblick">
+			<summary>Nach Stufe 4: Wohin die Reise gehen kann</summary>
+			<p>Mit den Stufen 1 bis 4 hast du ein breites Fundament. Ab hier gibt es keinen festen Weg mehr. Du entscheidest, welche Musik dich weiterzieht, und setzt dich selbst damit auseinander. Deine Lehrperson begleitet dich dabei oder hilft dir, jemanden zu finden, der auf diese Richtung spezialisiert ist. Kein Weg steht über dem anderen, und du darfst mischen.</p>
+			<div class="wege">
+				<div><h3>Jazz</h3><p>Du begleitest mit farbigen Akkorden und improvisierst über Stücke, deren Harmonien sich ständig bewegen. Standards und Jamsessions sind dein Übungsfeld.</p></div>
+				<div><h3>Pop</h3><p>Du erfindest Parts, die einen Song tragen, und spielst mit Sounds und Schichten. Oft gehören Songwriting und Aufnehmen dazu.</p></div>
+				<div><h3>Rock, Blues und Metal</h3><p>Du arbeitest an Riffs, Ton und Ausdruck, und deine Solos werden länger und persönlicher. Je nach Stil kommen schnelle Techniken dazu.</p></div>
+				<div><h3>Country</h3><p>Du verbindest Plektrum und Finger, lässt Töne schnalzen und ahmst mit Bendings eine Pedal-Steel-Gitarre nach.</p></div>
+				<div><h3>Bluegrass</h3><p>Du spielst auf der akustischen Gitarre schnelle Melodien mit dem Plektrum und bist in der Begleitung zugleich das Schlagzeug.</p></div>
+				<div><h3>Fingerstyle</h3><p>Du bist deine eigene Band und spielst Bass, Begleitung und Melodie gleichzeitig, oft in offenen Stimmungen.</p></div>
+			</div>
+			<h3>Fragen, die dir beim Entscheiden helfen</h3>
+			<ul>
+				<li>Welche Musik hörst du, wenn niemand etwas vorgibt?</li>
+				<li>Wen möchtest du einmal so spielen können?</li>
+				<li>Spielst du lieber allein, in einer Band oder im Studio?</li>
+				<li>Welches eigene Projekt reizt dich: ein Auftritt, eine Aufnahme, eigene Songs?</li>
+			</ul>
+			<p>Möchtest du Musik studieren? Dann sprich früh mit deiner Lehrperson. Die Anforderungen unterscheiden sich je nach Hochschule und Richtung.</p>
+		</details>
 		<div class="filterzeile">
 			<input type="search" id="suche" aria-label="Lernziele suchen" placeholder="Suchen, z. B. Barré, Blues, hören" autocomplete="off" autocapitalize="off" spellcheck="false">
 			<button type="button" id="mitblatt" aria-pressed="false">Nur mit Arbeitsblatt</button>
@@ -79,9 +100,9 @@
 			<li><a href="https://marcscheidegger.ch/datenschutz.html">Datenschutz</a></li>
 		</ul>
 	</footer>
-	<script src="lernziele.js?v=6"></script>
+	<script src="lernziele.js?v=7"></script>
 	<script src="mappe.js?v=2"></script>
-	<script src="landkarte.js?v=4"></script>
+	<script src="landkarte.js?v=5"></script>
 </body>
 
 </html>

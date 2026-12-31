@@ -70,7 +70,7 @@ Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten
 
 ### Lernlandkarte
 
-`landkarte.html`: alle 169 Lernziele aus dem Stoffplan als Karte aus sechs Stufen und neun Bereichen, mit Suche. Viele Ziele haben einen Knopf zum passenden Arbeitsblatt.
+`landkarte.html`: die 127 Lernziele der Stufen 1 bis 4 als Karte mit neun Bereichen und Suche. Nach Stufe 4 steht nur ein kurzer Ausblick auf mögliche Richtungen (`landkarte.html#ausblick`). Die 42 früheren Ziele der Stufen 5 und 6 bleiben ausgeblendet in `lernziele.js` (`ALLE`), damit alte Links und Mappen funktionieren. Viele Ziele haben einen Knopf zum passenden Arbeitsblatt.
 Die Ziele stehen in `lernziele.js` (dort oben erklärt). Jedes hat eine feste Kennung, die **nie umbenannt** wird, weil andere Werkzeuge und Links sie sich merken.
 Link auf ein Ziel: `landkarte.html?ziel=barre-e-a`, auf ein Feld: `landkarte.html?stufe=2&bereich=3`.
 Mit einer Übemappe (`mappe.js`, Beschreibung in `MAPPE.md`, in allen Übe-Tools gleich) bekommt jedes Ziel den Stand «neu», «dran» oder «sitzt»;
@@ -79,7 +79,7 @@ die Seite zeigt dann ein Dashboard und Balken in der Karte. Der Stand liegt nur 
 
 ### Gitarre nach Stufen (Stufen 1 bis 4)
 
-Ab Stufe 5 entstehen die Blätter aus dem Unterricht: Die Themen der Stufe 5 in `stufen.js` sind nur Module im Baukasten, auf `stufen.html` führt Stufe 5 zur Lernlandkarte.
+Danach entstehen die Blätter aus dem Unterricht: Die Themen der Stufe 5 in `stufen.js` sind nur Module im Baukasten.
 
 `stufen.html`: ein Einstieg für alle Blätter nach dem Stoffplan: Stufe → Thema → Darstellung (Griffbild, TAB, Noten, einzeln oder zusammen).
 Die Themen stehen als Liste in `stufen.js` (dort oben erklärt, auch wie man ein neues ergänzt), die Bedienung in `stufen-seite.js`, das Aussehen in `stufen.css`.

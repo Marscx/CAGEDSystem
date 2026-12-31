@@ -8,15 +8,19 @@
 //   landkarte.html?suche=blues&blatt=1   Suche, nur Ziele mit Arbeitsblatt
 //   landkarte.html?ziel=barre-e-a   zeigt das Feld dieses Ziels und hebt es hervor (für Links aus Moodle, Gespräch, Übeplan)
 //   landkarte.html?alles=1   alle Ziele
+//   landkarte.html#ausblick   klappt «Nach Stufe 4» auf (auch ?stufe=5 und 6 aus alten Links)
+// Ausgeblendete Ziele (Stufe 5 und 6 in lernziele.js) erscheinen nur einzeln, wenn ein Link oder die Mappe auf sie zeigt.
 //   …&stand=dran|sitzt|neu   nur Ziele mit diesem Stand (wirkt nur mit offener Mappe)
 
 (function () {
     "use strict";
     var $ = function (id) { return document.getElementById(id); }, L = LERNZIELE;
-    var q = new URLSearchParams(location.search), gemeint = L.ziel(q.get("ziel") || "");
+    var q = new URLSearchParams(location.search), gemeint = L.ziel(q.get("ziel") || ""), anker = location.hash;   // zeigen() schreibt die Adresse neu, darum hier merken
+    function verborgen(z) { return z.stufe > L.STUFEN.length; }
+    function feldVon(z) { var v = verborgen(z); return { stufe: v ? 0 : z.stufe, bereich: v ? 0 : z.bereich, suche: "", mitBlatt: false, stand: "" }; }
     function zahl(k, max) { var n = +q.get(k); return n >= 1 && n <= max && n % 1 === 0 ? n : 0; }
     var w = { stufe: zahl("stufe", L.STUFEN.length), bereich: zahl("bereich", L.BEREICHE.length), suche: q.get("suche") || "", mitBlatt: q.get("blatt") === "1", stand: L.STAENDE.some(function (s) { return s[0] === q.get("stand"); }) ? q.get("stand") : "" };
-    if (gemeint) w = { stufe: gemeint.stufe, bereich: gemeint.bereich, suche: "", mitBlatt: false, stand: "" };
+    if (gemeint) w = feldVon(gemeint);
     else if (!w.stufe && !w.bereich && !w.suche && !w.mitBlatt && !w.stand && !q.has("alles")) w.bereich = 1;   // zum Einstieg eine Zeile statt aller Ziele
 
     function el(art, klasse, text) { var e = document.createElement(art); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; }
@@ -42,7 +46,7 @@
         a.addEventListener("click", function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); hin(z); });
         li.append(a, el("small", "", standVon(z) === "sitzt" ? datum(st[z.id].seit) : "seit " + datum(st[z.id].seit))); return li;
     }
-    function hin(z) { gemeint = z; w = { stufe: z.stufe, bereich: z.bereich, suche: "", mitBlatt: false, stand: "" }; $("suche").value = ""; zeigen(); $(z.id).scrollIntoView({ block: "center" }); }
+    function hin(z) { gemeint = z; w = feldVon(z); $("suche").value = ""; zeigen(); $(z.id).scrollIntoView({ block: "center" }); }
     function nameZeigen() { $("m-titel").textContent = mappe.name ? "Lernstand von " + mappe.name : "Lernstand"; }
     function sicherungZeigen() { $("m-stand").textContent = ungesichert ? "Noch nicht gesichert: Teile oder speichere die Mappe, bevor du aufhörst." : "Neue Angaben kommen erst in die Datei, wenn du sie teilst oder speicherst."; }
     function mappeZeigen() {
@@ -134,7 +138,7 @@
     // ---------- Ziele ----------
     function eintrag(z, mitStufe) {
         var li = el("li"), t = el("div"), a = L.link(z); li.id = z.id;
-        t.append(el("h3", "", z.name), el("p", "", (mitStufe ? "Stufe " + z.stufe + " · " : "") + "Ich kann " + z.text + ".")); li.appendChild(t);
+        t.append(el("h3", "", z.name), el("p", "", (verborgen(z) ? "Nach Stufe 4 · " : mitStufe ? "Stufe " + z.stufe + " · " : "") + "Ich kann " + z.text + ".")); li.appendChild(t);
         if (gemeint === z) li.className = "gemeint";
         var k = el("div", "aktionen"); if (mappe) k.appendChild(standWahl(z)); if (a || mappe) li.appendChild(k);
         if (a) { var l = el("a", "", /^https:/.test(a) ? "Übe-Timer" : "Arbeitsblatt"); l.href = a; l.setAttribute("aria-label", l.textContent + ": " + z.name); k.appendChild(l); }
@@ -149,7 +153,7 @@
         $("mitblatt").setAttribute("aria-pressed", w.mitBlatt ? "true" : "false");
         [].forEach.call($("nachstand").children, function (b) { b.setAttribute("aria-pressed", w.stand === b.dataset.stand ? "true" : "false"); });
         karteFuellen();
-        var l = L.finden(w).filter(function (z) { return !mappe || !w.stand || standVon(z) === w.stand; }), nachStufe = !!w.bereich, gruppen = nachStufe ? L.STUFEN : L.BEREICHE;   // eine Zeile der Karte: nach Stufen geordnet, sonst nach Bereichen
+        var l = gemeint && verborgen(gemeint) ? [gemeint] : L.finden(w).filter(function (z) { return !mappe || !w.stand || standVon(z) === w.stand; }), nachStufe = !!w.bereich, gruppen = nachStufe ? L.STUFEN : L.BEREICHE;   // eine Zeile der Karte: nach Stufen geordnet, sonst nach Bereichen
         var worin = [w.bereich && L.BEREICHE[w.bereich - 1].name, w.stufe && "Stufe " + w.stufe + ": " + L.STUFEN[w.stufe - 1].ziel].filter(Boolean).join(", ");
         gezeigt = l; $("wuerfeln").disabled = !l.length;
         $("treffer").textContent = (l.length ? l.length + (l.length === 1 ? " Lernziel" : " Lernziele") : "Nichts gefunden") + (worin ? " – " + worin : "") + (l.length ? "" : ". Mit «Alle zeigen» siehst du wieder alles.");
@@ -176,4 +180,7 @@
     window.addEventListener("storage", function (e) { if (e.key !== KEY) return; mappe = e.newValue ? Mappe.laden() : null; ungesichert = !!(mappe && speicher(UNGESICHERT)); if (!mappe) w.stand = ""; mappeZeigen(); zeigen(); });   // in einem zweiten Tab geändert
     karteBauen(); $("suche").value = w.suche; mappeZeigen(); zeigen();
     if (gemeint) $(gemeint.id).scrollIntoView({ block: "center" });
+    function ausblick() { $("ausblick").open = true; $("ausblick").scrollIntoView(); }
+    if (anker === "#ausblick" || +q.get("stufe") > L.STUFEN.length) ausblick();
+    window.addEventListener("hashchange", function () { if (location.hash === "#ausblick") ausblick(); });
 })();

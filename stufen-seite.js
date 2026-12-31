@@ -22,9 +22,8 @@
     // ---------- Stufen, Themen und Auswahl ----------
     function aufbauen() {
         var t = STUFEN.thema(w.thema);
-        $("stufen").replaceChildren.apply($("stufen"), STUFEN.LISTE.map(function (s) {
-            var b = knopf("Stufe " + s.nr + (s.fertig ? " – " + s.name : ""), s.nr === t.stufe, function () { if (!s.fertig) { location.href = "landkarte.html?stufe=" + s.nr; return; } w = STUFEN.werte(new URLSearchParams({ stufe: s.nr })); neuZeigen(); });
-            if (!s.fertig) b.title = s.name + ": Lernziele auf der Lernlandkarte";   // noch ohne eigene Themen hier
+        $("stufen").replaceChildren.apply($("stufen"), STUFEN.LISTE.filter(function (s) { return s.fertig; }).map(function (s) {
+            var b = knopf("Stufe " + s.nr + " – " + s.name, s.nr === t.stufe, function () { w = STUFEN.werte(new URLSearchParams({ stufe: s.nr })); neuZeigen(); });
             return b;
         }));
         $("ziel").textContent = STUFEN.LISTE[t.stufe - 1].ziel;

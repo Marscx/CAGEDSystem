@@ -10,7 +10,7 @@
 //   stufe=2&thema=sept|power3|folge|toene2|leiter|penta|blues|schlag2|zupf|rhythmus2
 //   stufe=3&thema=klein|barre|drei|leiter3|hals|stuhl|zupf2|stil|rhythmus3
 //   stufe=4&thema=caged|mollbarre|vier|zwischen|penta3|arp3|improv|mixo|lage2|oktave|zupf3
-//   Ab Stufe 5 gibt es auf stufen.html absichtlich keine fertigen Blätter: Sie entstehen aus dem Unterricht. Die Themen sind Bausteine für den Baukasten:
+//   Ab Stufe 5 gibt es auf stufen.html absichtlich keine fertigen Blätter: Danach wählen die SuS selbst eine Richtung. Die Themen sind Bausteine für den Baukasten:
 //   stufe=5&thema=shell|drop3|dimaug|option|arp4|modi|mollarten|sekundaer|guide|chromatik|diagonal|lage5|groove|ungerade
 //   wahl=…       gewählte Akkorde, Töne oder Muster, durch Komma getrennt
 //   ton=C        Tonart (Kadenz)         muster=dzmr|dzmrmz   Zupfmuster

@@ -13,6 +13,15 @@
 /* ausgewählte Zeile oder Spalte: hell hinterlegt; einzelnes Feld: dunkel (aria-pressed, siehe stufen.css) */
 .landkarte .drin:not([aria-pressed="true"]) { background: #d9e2f5; border-color: #93a7d3; }
 
+/* Ausblick nach Stufe 4 */
+.ausblick { background: #fff; border-radius: 8px; padding: 0 16px; margin: 0 0 16px; scroll-margin-top: 16px; }
+.ausblick[open] { padding-bottom: 8px; }
+.ausblick summary { min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
+.ausblick p { margin: 0 0 16px; line-height: 1.5; max-width: 80ch; }
+.ausblick h3 { margin: 0 0 4px; font-size: 1rem; }
+.ausblick ul { margin: 0 0 16px; padding-left: 20px; line-height: 1.6; }
+.wege { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 24px; }
+
 .filterzeile { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .filterzeile input { flex: 1 1 220px; min-height: 44px; padding: 8px 12px; border: 1px solid #c5cddd; border-radius: 8px; background: #fff; color: inherit; font-size: 1rem; }
 .treffer { margin: 8px 0; color: #44506c; }
@@ -67,7 +76,7 @@
 	.ziele li { flex-direction: column; align-items: flex-start; }
 }
 @media print {
-	.ms-bar, .ms-foot, .fuss, .filterzeile, .ziele .aktionen a, .mappe button, .m-name, .mappe .hinweis, #ohne-mappe, .stand button[aria-pressed="false"], .kicker { display: none !important; }
+	.ms-bar, .ms-foot, .fuss, .filterzeile, .ziele .aktionen a, .mappe button, .m-name, .mappe .hinweis, #ohne-mappe, .stand button[aria-pressed="false"], .kicker, .ausblick:not([open]) { display: none !important; }
 	body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 	.ziele li { padding: 6px 0; break-inside: avoid; }
 	.gruppe { break-after: avoid; }
