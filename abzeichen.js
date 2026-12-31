@@ -28,7 +28,7 @@ var Abzeichen = (function () {
     // → [{ nr, name, stufen: [{ stufe, ziele, sitzt, fertig }], hoechste, naechste }], nur Stufen, auf denen es Ziele gibt
     function rechnen(st) {
         return LERNZIELE.BEREICHE.map(function (b) {
-            var stufen = [1, 2, 3, 4, 5].map(function (n) {
+            var stufen = LERNZIELE.STUFEN.map(function (y) { var n = y.nr;
                 var l = LERNZIELE.LISTE.filter(function (z) { return z.bereich === b.nr && z.stufe === n; }), s = l.filter(function (z) { return st[z.id] && st[z.id].stand === "sitzt"; }).length;
                 return { stufe: n, ziele: l, sitzt: s, fertig: !!l.length && s === l.length };
             }).filter(function (x) { return x.ziele.length; });
@@ -84,18 +84,18 @@ var Abzeichen = (function () {
         var g = 24 * mass; return el("path", { d: ABZEICHEN_ICONS[was] || "", fill: "none", stroke: farbe, "stroke-width": 1.7, "stroke-linecap": "round", "stroke-linejoin": "round", transform: "translate(" + (60 - g / 2) + " " + (60 - g / 2) + ") scale(" + mass + ")" });
     }
     /* Ein Abzeichen als SVG-Element.
-       o = { was: Nummer des Bereichs oder Name eines besonderen, stil, stufe: 1 bis 5 oder 0 = noch offen, teil: 0 bis 1 bei offenen, stufen: für den Ring der Medaille, nr: Zahl statt Zeichen } */
+       o = { was: Nummer des Bereichs oder Name eines besonderen, stil, stufe: 1 bis 6 oder 0 = noch offen, teil: 0 bis 1 bei offenen, stufen: für den Ring der Medaille, nr: Zahl statt Zeichen } */
     function zeichnen(o) {
         var bild = o.nr || String(o.was),   // eine Zahl wird als Ziffer gezeichnet, ein Text ist der Name des Zeichens
             f = FORM[o.was] || EXTRA_FORM, n = f[3], da = o.stufe > 0, k = [], s = o.stufe, voll = Math.max(n, 5), stufen = o.stufen || [{ fertig: da }], lue = stufen.length > 1 ? .03 : 0, i;
         if (!da) { k.push(kreis(50, "none", GRAU, 2, "6 6")); if (o.teil) k.push(bogen(50, 0, o.teil, f[0], 6)); k.push(zeichen(bild, "#7b879e", 1.9)); }
         else if (o.stil === "m") {   // dunkle Scheibe, der Ring zeigt die Stufen
             k.push(kreis(58, "#171a21")); k = k.concat(ring(stufen, 50, 8, f[0], "#454b59", lue)); k.push(vieleck(eck(voll, 38), f[0], s >= 4 ? GOLD : f[0], s >= 4 ? 4 : 2));
-            if (s >= 2) k.push(vieleck(eck(voll, 32), "none", "#ffffff", 1.5)); if (s >= 3) k.push(vieleck(eck(voll, 32, 0, Math.PI / voll), "none", "#ffffff", 1.5)); if (s >= 5) k.push(kreis(43, "none", GOLD, 2)); k.push(kreis(22, f[0]), zeichen(bild, "#ffffff", 1.5));
+            if (s >= 2) k.push(vieleck(eck(voll, 32), "none", "#ffffff", 1.5)); if (s >= 3) k.push(vieleck(eck(voll, 32, 0, Math.PI / voll), "none", "#ffffff", 1.5)); if (s >= 5) k.push(kreis(43, "none", GOLD, 2)); k.push(kreis(22, f[0], s >= 6 ? GOLD : "none", s >= 6 ? 3 : 0), zeichen(bild, "#ffffff", 1.5));
         } else if (o.stil === "l") {   // nur Linien; mit jeder Stufe kommt eine Form dazu
-            k = k.concat(ring(stufen, 55, 2.5, f[0], "#cfd6e3", lue)); for (i = 0; i < s; i++) k.push(vieleck(eck(voll, 45, 0, i * 2 * Math.PI / voll / 5), "none", f[0], 1)); k.push(kreis(28, "#ffffff"), zeichen(bild, "#0b1220", 1.7));
+            k = k.concat(ring(stufen, 55, 2.5, f[0], "#cfd6e3", lue)); for (i = 0; i < s; i++) k.push(vieleck(eck(voll, 45, 0, i * 2 * Math.PI / voll / 6), "none", f[0], 1)); k.push(kreis(28, "#ffffff"), zeichen(bild, "#0b1220", 1.7));
         } else {   // Sticker mit weissem Rand; ab Stufe 2 kommt immer etwas dazu
-            var rand = s >= 4 ? GOLD : "#ffffff", inn = n > 6 ? .86 : .8; k.push(vieleck(eck(n, 53, inn), "#c9d1df", "#c9d1df", 12), vieleck(eck(n, 53, inn), rand, rand, 9), vieleck(eck(n, 50, inn), f[0], f[0], 4)); if (s >= 2) k.push(kreis(36, "none", f[1], 1.5)); k.push(kreis(32, f[1])); if (s >= 3) k.push(kreis(28, "none", f[0], 2, "2 4"));
+            var rand = s >= 4 ? GOLD : "#ffffff", inn = n > 6 ? .86 : .8; k.push(vieleck(eck(n, 53, inn), "#c9d1df", "#c9d1df", 12), vieleck(eck(n, 53, inn), rand, rand, 9), vieleck(eck(n, 50, inn), f[0], f[0], 4)); if (s >= 2) k.push(kreis(36, "none", f[1], 1.5)); k.push(kreis(32, f[1], s >= 6 ? GOLD : "none", s >= 6 ? 3 : 0)); if (s >= 3) k.push(kreis(28, "none", f[0], 2, "2 4"));
             k.push(zeichen(bild, f[2], FORM[o.was] ? 1.55 : 1.75)); if (FORM[o.was]) for (i = 0; i < s; i++) k.push(el("circle", { cx: 60 + (i - (s - 1) / 2) * 8.5, cy: 85.5, r: 2.7, fill: f[2] }));
         }
         return el("svg", { viewBox: "-3 -3 126 126", class: "abzeichen" + (da ? "" : " offen"), "aria-hidden": "true" }, k);

@@ -8,7 +8,8 @@
 // Adresse (stufen.html und blatt.html verstehen dieselben Angaben):
 //   stufe=1&thema=akkorde|power|kadenz|toene|schlag|rhythmus
 //   stufe=2&thema=sept|power3|folge|toene2|leiter|penta|blues|schlag2|zupf|rhythmus2
-//   stufe=3&thema=klein|barre|caged|mollbarre|vier|drei|zwischen|penta3|leiter3|hals|arp3|improv|mixo|lage2|oktave|zupf2|zupf3|stil|rhythmus3
+//   stufe=3&thema=klein|barre|drei|leiter3|hals|stuhl|zupf2|stil|rhythmus3
+//   stufe=4&thema=caged|mollbarre|vier|zwischen|penta3|arp3|improv|mixo|lage2|oktave|zupf3
 //   wahl=…       gewählte Akkorde, Töne oder Muster, durch Komma getrennt
 //   ton=C        Tonart (Kadenz)         muster=dzmr|dzmrmz   Zupfmuster
 //   text=…       Beschriftung            z=7                  Nummer der Rhythmusfolge
@@ -26,7 +27,9 @@ var STUFEN = (function () {
 
     var LISTE = [
         { nr: 1, name: "Einstieg", ziel: "Ich begleite einfache Songs mit offenen Akkorden und spiele erste Riffs und Solos.", fertig: true },
-        { nr: 2, name: "Grundstufe", ziel: "Ich begleite Songs sauber und spiele erste Melodien, Riffs und Solos.", fertig: true }, { nr: 3, name: "Mittelstufe", ziel: "Ich spiele in einer Band mit und finde mich auf dem ganzen Griffbrett zurecht.", fertig: true }, { nr: 4, name: "Oberstufe" }, { nr: 5, name: "Vertiefung" }
+        { nr: 2, name: "Grundstufe", ziel: "Ich begleite Songs sauber und spiele erste Melodien, Riffs und Solos.", fertig: true },
+        { nr: 3, name: "Aufbaustufe", ziel: "Ich spiele in der Band und an der Jamsession mit und greife erste Barréakkorde.", fertig: true },
+        { nr: 4, name: "Mittelstufe", ziel: "Ich finde mich auf dem ganzen Griffbrett zurecht und gestalte Songs selbst.", fertig: true }, { nr: 5, name: "Oberstufe" }, { nr: 6, name: "Vertiefung" }
     ];
 
     // Griffbild / Noten / TAB → Wert von noten= (dieselben Werte wie im Kadenz- und Formen-Blatt)
@@ -341,6 +344,16 @@ var STUFEN = (function () {
         }
         return "griff: i=hals&t=" + t.join(",") + "\n  oben: " + (s === "dur" ? p[2] + "-Dur" : p[4]);
     }
+    // Stuhlform: 1 2 3 auf einer Saite, 5 6 auf der nächsten, dann wieder von vorn. b = Bund der ersten 1; mit der h-Saite rutscht alles einen Bund höher
+    var STUHL = { "6": [[6, [0, 2, 4]], [5, [2, 4]], [4, [2, 4, 6]], [3, [4, 6]], [2, [5, 7, 9]], [1, [7, 9]]],
+                  "5": [[6, [0, 2]], [5, [0, 2, 4]], [4, [2, 4]], [3, [2, 4, 6]], [2, [5, 7]], [1, [5, 7, 9]]] };
+    function stuhlBild(w, start, sicht) {
+        var p = TONPAAR[w.ton], b = mod12(p[1] - MIDI[start]), wz = sicht === "dur" ? p[2] : p[3], zahlen = sicht === "dur" ? IONISCH : AEOLISCH, l = [];
+        STUHL[start].forEach(function (x) { x[1].forEach(function (d) {
+            var z = zahlen[mod12(MIDI[x[0]] + b + d - WURZEL[wz][0])]; l.push({ s: x[0], b: b + d, z: z, farbe: z === "1" ? "akk!" : x[1].length === 3 ? "akk" : "penta" });
+        }); });
+        return tonBild(l, { art: w.noten, text: w.text, wurzel: wz, breite: 620, oben: (sicht === "dur" ? p[2] + "-Dur" : p[4]) + ", Start auf der " + (start === "6" ? "E-Saite" : "A-Saite, vorher 5 6 auf der E-Saite") });
+    }
     // Stammtöne in der II. Lage; E und F liegen darunter und werden mit leerer Saite und im 1. Bund gespielt
     var TOENE3 = [[6, 0], [6, 1], [6, 3], [6, 5], [5, 2], [5, 3], [5, 5], [4, 2], [4, 3], [4, 5], [3, 2], [3, 4], [3, 5], [2, 3], [2, 5], [2, 6], [1, 3], [1, 5]];
     function leseBlatt(liste, buende, titel, w) {   // Stammtöne je Saite und alle zusammen (Themen toene2 und lage2); t0, t1 … = einzelne Karte
@@ -524,7 +537,7 @@ var STUFEN = (function () {
               }); });
               return l;
           }, rechner: "FORMEN", mehr: "formen.html" },
-        { id: "caged", stufe: 3, name: "Barré in allen Formen", kann: "Barréakkorde in allen CAGED-Formen spielen", darstellung: true,
+        { id: "caged", stufe: 4, name: "Barré in allen Formen", kann: "Barréakkorde in allen CAGED-Formen spielen", darstellung: true,
           felder: [{ id: "ton", name: "Akkord", werte: paare(["C", "D", "F", "G", "A"]) },
                    { id: "form", name: "Form", viele: true, werte: FORMEN5.map(function (f) { return [f, f + "-Form"]; }) },
                    { id: "text", name: "In den Punkten", werte: [["akkord", "Akkordtöne"], ["ton", "Tonnamen"], ["aus", "nichts"]] }],
@@ -536,7 +549,7 @@ var STUFEN = (function () {
               }).join("\n");
           },
           karten: function (w) { var l = []; w.form.forEach(function (f, i) { ["C", "D", "F", "G", "A"].forEach(function (t, k) { if ((i + k) % 2 === 0) l.push({ aufgabe: "Greife diesen Akkord", frage: t + " in der " + f + "-Form", zeige: { ton: t, form: [f] } }); }); }); return l; } },
-        { id: "mollbarre", stufe: 3, name: "Moll-Barré", kann: "Moll-Barréakkorde in der Am-, Em- und Dm-Form spielen", darstellung: true,
+        { id: "mollbarre", stufe: 4, name: "Moll-Barré", kann: "Moll-Barréakkorde in der Am-, Em- und Dm-Form spielen", darstellung: true,
           felder: [{ id: "ton", name: "Grundton", werte: paare(["C", "D", "F", "G", "B", "H"]) },
                    { id: "form", name: "Form", viele: true, werte: [["A", "Am-Form"], ["E", "Em-Form"], ["D", "Dm-Form"]] },
                    { id: "arten", name: "Art", viele: true, werte: [["m", "Moll"], ["m7", "Moll 7"]] },
@@ -545,7 +558,7 @@ var STUFEN = (function () {
           karten: function (w) { var l = []; w.form.forEach(function (f, i) { ["C", "D", "F", "G"].forEach(function (t, k) { var a = w.arten[(i + k) % w.arten.length];
               l.push({ aufgabe: "Greife diesen Barré-Akkord", frage: t + a + " in der " + f + "m-Form", zeige: { ton: t, form: [f], arten: [a] } }); }); }); return l; },
           rechner: "FORMEN", mehr: "formen.html" },
-        { id: "vier", stufe: 3, name: "Vierklänge in Dur", kann: "Die Vierklänge 7, maj7, m7 und m7b5 als Stufenakkorde in Dur spielen", darstellung: true, zusatz: "nr",
+        { id: "vier", stufe: 4, name: "Vierklänge in Dur", kann: "Die Vierklänge 7, maj7, m7 und m7b5 als Stufenakkorde in Dur spielen", darstellung: true, zusatz: "nr",
           felder: [{ id: "ton", name: "Tonart", werte: paare(["C", "G", "D", "A", "F"]) },
                    { id: "form", name: "Lage", werte: [["E", "Lage der E-Form"], ["A", "Lage der A-Form"]] }],
           blatt: function (w) { return { kadenz: w.nr && w.nr <= 7 ? VIER[w.nr - 1] : VIER.join(","), zeige: "akkord" }; },
@@ -562,14 +575,14 @@ var STUFEN = (function () {
           },
           karten: function (w) { var l = []; w.gruppe.forEach(function (g) { w.arten.forEach(function (a) { UMKEHRUNG.forEach(function (u, i) {
               l.push({ aufgabe: u + " auf der " + SAITENGRUPPE[g][0], frage: w.ton + DREIKLANG[a][0], zeige: { gruppe: [g], arten: [a], nr: i + 1 } }); }); }); }); return l; } },
-        { id: "zwischen", stufe: 3, name: "Parallelen, Zwischendominanten", kann: "Moll-Parallelen und Zwischendominanten in Songs erkennen", darstellung: true,
+        { id: "zwischen", stufe: 4, name: "Parallelen, Zwischendominanten", kann: "Moll-Parallelen und Zwischendominanten in Songs erkennen", darstellung: true,
           felder: [{ id: "ton", name: "Tonart", werte: paare(["C", "G", "D"]) },
                    { id: "folge", name: "Folge", werte: [["1,37,6m,4", "1–3⁷–6m–4"], ["1,67,2m,57", "1–6⁷–2m–5⁷"], ["1,17,4,57", "1–1⁷–4–5⁷"], ["1,27,57,1", "1–2⁷–5⁷–1"], ["1,6m,4,2m,5,3m", "Parallelen: 1–6m, 4–2m, 5–3m"]] }],
           hinweis: "Eine Zwischendominante führt eine Quinte tiefer: 3⁷ zu 6m, 6⁷ zu 2m, 1⁷ zu 4, 2⁷ zu 5. Orange = Ton, der nicht zur Tonart gehört. Die Moll-Parallele hat dieselben Töne wie ihre Dur-Tonart.",
           blatt: function (w) { return { kadenz: w.folge, form: "lage1", zeige: "akkord" }; },
           karten: function (w) { var par = /3m$/.test(w.folge); return ["C", "G", "D"].map(function (t) { return { aufgabe: par ? "Welche Akkorde sind Parallelen? Spiele sie." : "Welche Akkorde sind das? Welcher ist die Zwischendominante?", frage: w.folge.replace(/(\d)7/g, "$1⁷").replace(/,/g, " – ") + " in " + t + "-Dur", zeige: { ton: t } }; }); },
           rechner: "KADENZ", mehr: "kadenz.html" },
-        { id: "penta3", stufe: 3, name: "Pentatonik in 5 Formen", kann: "Die Dur-Pentatonik in den CAGED-Formen und die Moll-Pentatonik in den Formen Am, Em, Dm, Cm, Gm spielen", darstellung: true,
+        { id: "penta3", stufe: 4, name: "Pentatonik in 5 Formen", kann: "Die Dur-Pentatonik in den CAGED-Formen und die Moll-Pentatonik in den Formen Am, Em, Dm, Cm, Gm spielen", darstellung: true,
           felder: [TONFELD, FORMFELD, SICHTFELD, TEXTFELD],
           hinweis: "Dieselben Töne, zwei Grundtöne: Die C-Form in Dur ist die Am-Form in Moll. Genauso A und Gm, G und Em, E und Dm, D und Cm.",
           quelle: function (w) { return formenBlatt("Pentatonik", w, true); }, karten: function (w) { return formKarten(w, "Spiele die Pentatonik auf und ab"); } },
@@ -581,7 +594,14 @@ var STUFEN = (function () {
           felder: [TONFELD, { id: "skala", name: "Töne", werte: [["penta", "Pentatonik"], ["leiter", "ganze Tonleiter"]] }, SICHTFELD, TEXTFELD],
           quelle: function (w) { return kopf((w.skala === "penta" ? "Pentatonik" : "Tonleiter") + " auf dem ganzen Griffbrett", "", 1).replace("format: hoch", "format: quer") + "\n" + sichten(w).map(function (s) { return halsBild(w, s); }).join("\n"); },
           karten: function (w) { return Object.keys(TONPAAR).map(function (k) { var s = sichten(w)[0]; return { aufgabe: "Spiele von der tiefsten zur höchsten Lage", frage: s === "dur" ? TONPAAR[k][2] + "-Dur" : TONPAAR[k][4], zeige: { ton: k, sicht: s } }; }); } },
-        { id: "arp3", stufe: 3, name: "Dreiklangsarpeggios", kann: "Dreiklangsarpeggios in den CAGED-Formen und in Am, Dm, Em, Cm, Gm spielen, auch übermässig und vermindert", darstellung: true,
+        { id: "stuhl", stufe: 3, name: "Pentatonik: Stuhlform", kann: "Die Pentatonik mit der Stuhlform diagonal über das Griffbrett spielen", darstellung: true,
+          felder: [TONFELD, { id: "wahl", name: "Start", viele: true, werte: [["6", "E-Saite"], ["5", "A-Saite"]] }, SICHTFELD, TEXTFELD],
+          hinweis: "1 2 3 auf einer Saite, 5 6 auf der nächsten, dann beginnt es auf der nächsten Saite wieder mit 1 2 3. Der nächste Stuhl steht zwei Bünde höher, mit der h-Saite kommt ein Bund dazu.",
+          quelle: function (w) { var p = TONPAAR[w.ton], l = []; w.wahl.forEach(function (x) { sichten(w).forEach(function (s) { l.push(stuhlBild(w, x, s)); }); });
+              return kopf("Pentatonik in der Stuhlform: " + (w.sicht === "beide" ? p[0] : w.sicht === "dur" ? p[2] + "-Dur" : p[4]), w.noten, 1) + "\n" + l.join("\n"); },
+          karten: function (w) { var l = [], s = sichten(w)[0]; Object.keys(TONPAAR).forEach(function (k) { w.wahl.forEach(function (x) {
+              l.push({ aufgabe: "Spiele die Stuhlform hinauf und hinunter", frage: (s === "dur" ? TONPAAR[k][2] + "-Dur" : TONPAAR[k][4]) + ", Start auf der " + (x === "6" ? "E" : "A") + "-Saite", zeige: { ton: k, wahl: [x], sicht: s } }); }); }); return l; } },
+        { id: "arp3", stufe: 4, name: "Dreiklangsarpeggios", kann: "Dreiklangsarpeggios in den CAGED-Formen und in Am, Dm, Em, Cm, Gm spielen, auch übermässig und vermindert", darstellung: true,
           felder: [{ id: "ton", name: "Grundton", werte: paare(["C", "D", "E", "F", "G", "A"]) },
                    { id: "arten", name: "Art", viele: true, werte: [["dur", "Dur"], ["moll", "Moll"], ["aug", "übermässig (+)"], ["dim", "vermindert (°)"]], start: ["dur"] }, FORMFELD, TEXTFELD],
           quelle: function (w) {
@@ -589,7 +609,7 @@ var STUFEN = (function () {
               return kopf("Dreiklangsarpeggios: " + w.arten.map(function (a) { return w.ton + DREIKLANG[a][0]; }).join(", "), w.noten, Math.min(l.length, w.arten.length > 2 ? w.arten.length : 2)) + "\n" + l.join("\n");
           },
           karten: function (w) { var l = []; w.form.forEach(function (f) { w.arten.forEach(function (a) { l.push({ aufgabe: "Spiele dieses Arpeggio auf und ab", frage: w.ton + DREIKLANG[a][0] + " in der " + (a === "moll" || a === "dim" ? MOLLFORM[f] : f) + "-Form", zeige: { form: [f], arten: [a] } }); }); }); return l; } },
-        { id: "improv", stufe: 3, name: "Über Kadenzen improvisieren", kann: "Mit Pentatonik, Tonleiter und Dreiklangsarpeggios über diatonische Kadenzen improvisieren", darstellung: true,
+        { id: "improv", stufe: 4, name: "Über Kadenzen improvisieren", kann: "Mit Pentatonik, Tonleiter und Dreiklangsarpeggios über diatonische Kadenzen improvisieren", darstellung: true,
           felder: [{ id: "ton", name: "Tonart", werte: paare(["C", "G", "D", "A", "F"]) },
                    { id: "folge", name: "Folge", werte: [["1,4,5", "1–4–5"], ["1,6m,4,5", "1–6m–4–5"], ["2m,5,1", "2m–5–1"], ["6m,4,1,5", "6m–4–1–5"], ["6m,2m,3m", "6m–2m–3m (Moll)"]] },
                    { id: "zeige", name: "Tonmaterial", werte: [["arpeggio", "Dreiklangsarpeggios"], ["penta", "Pentatonik je Akkord"], ["tonleiter", "ganze Tonleiter"]] },
@@ -598,7 +618,7 @@ var STUFEN = (function () {
           blatt: function (w) { return { kadenz: w.folge }; },
           karten: function (w) { return ["C", "G", "D", "A", "F"].map(function (t) { return { aufgabe: "Improvisiere vier Durchgänge", frage: w.folge.replace(/,/g, " – ") + " in " + t + "-Dur", zeige: { ton: t } }; }); },
           rechner: "KADENZ", mehr: "kadenz.html" },
-        { id: "mixo", stufe: 3, name: "Mixolydisch", kann: "Mit Mixolydisch über Dominantakkorde improvisieren", darstellung: true,
+        { id: "mixo", stufe: 4, name: "Mixolydisch", kann: "Mit Mixolydisch über Dominantakkorde improvisieren", darstellung: true,
           felder: [{ id: "ton", name: "Akkord", werte: [["G", "G7"], ["A", "A7"], ["D", "D7"], ["E", "E7"], ["C", "C7"]] },
                    Object.assign({}, FORMFELD, { werte: FORMEN5.map(function (f) { return [f, f + "-Form"]; }), start: ["E", "A"] }), TEXTFELD],
           hinweis: "Mixolydisch = Dur-Tonleiter mit b7. Rot = Akkordtöne 1 3 5, grün = b7, hell = übrige Töne. Der Name der Form gehört zum Akkord.",
@@ -608,10 +628,10 @@ var STUFEN = (function () {
               }).join("\n");
           },
           karten: function (w) { var l = []; w.form.forEach(function (f) { ["G", "A", "D", "E", "C"].forEach(function (t) { l.push({ aufgabe: "Spiele Mixolydisch auf und ab", frage: t + "7 in der " + f + "-Form", zeige: { ton: t, form: [f] } }); }); }); return l; } },
-        { id: "lage2", stufe: 3, name: "Noten in der II. Lage", kann: "In der II. Lage Noten lesen (Umfang E bis a')", darstellung: true, einzelton: TOENE3.length, felder: LESEFELDER,
+        { id: "lage2", stufe: 4, name: "Noten in der II. Lage", kann: "In der II. Lage Noten lesen (Umfang E bis a')", darstellung: true, einzelton: TOENE3.length, felder: LESEFELDER,
           hinweis: "Der Zeigefinger liegt im 2. Bund. E (leere Saite) und F (1. Bund) liegen unter der Lage. Für das hohe f streckt sich der kleine Finger in den 6. Bund.",
           quelle: function (w) { return leseBlatt(TOENE3, 6, "Stammtöne in der II. Lage", w); }, karten: function (w) { return leseKarten(TOENE3, w); } },
-        { id: "oktave", stufe: 3, name: "Oktaven", kann: "Oktaven spielen", darstellung: true,
+        { id: "oktave", stufe: 4, name: "Oktaven", kann: "Oktaven spielen", darstellung: true,
           felder: [{ id: "ton", name: "Ton", werte: paare(["C", "D", "E", "F", "G", "A", "H"]) },
                    { id: "wahl", name: "Tiefer Ton auf der", viele: true, werte: ["6", "5", "4", "3"].map(function (s) { return [s, SAITEN2[s]]; }) },
                    { id: "text", name: "In den Punkten", werte: [["finger", "Finger"], ["ton", "Tonnamen"], ["aus", "nichts"]] }],
@@ -625,7 +645,7 @@ var STUFEN = (function () {
           quelle: function (w) { return kopf("Zupfmuster " + MUSTER2[w.muster].name, w.noten, w.wahl.length > 1 ? 2 : 1) + "\n" + w.wahl.map(function (a) { return zupfBild(a, w.muster, w.noten); }).join("\n"); },
           start: "tab",
           karten: function (w) { return w.wahl.map(function (a) { return { aufgabe: "Zupfe dieses Muster viermal", frage: a + " mit " + MUSTER2[w.muster].name, zeige: { wahl: [a] } }; }); } },
-        { id: "zupf3", stufe: 3, name: "Folkpicking und Kombinationen", kann: "Folkpicking spielen und Zupfmuster kombinieren", darstellung: true,
+        { id: "zupf3", stufe: 4, name: "Folkpicking und Kombinationen", kann: "Folkpicking spielen und Zupfmuster kombinieren", darstellung: true,
           felder: [{ id: "wahl", name: "Akkorde", viele: true, werte: paare(["C", "A", "G", "E", "Em", "Am", "C7", "A7", "G7", "E7"]), start: ["C", "Am", "G", "Em"] },
                    { id: "muster", name: "Muster", werte: Object.keys(MUSTER3).map(function (k) { return [k, MUSTER3[k].name]; }) }],
           hinweis: "D = Daumen auf der Bass-Saite mit dem Grundton, d = Daumen auf der d-Saite (Wechselbass), Z M R = Zeige-, Mittel- und Ringfinger auf g, h und e. Zusammen Geschriebenes klingt gleichzeitig.",

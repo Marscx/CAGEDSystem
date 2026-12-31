@@ -70,14 +70,14 @@ Pilotblätter: Dur Kadenz 2 5 1 A Form (Griffbilder), Schlagmuster 1–14, Noten
 
 ### Lernlandkarte
 
-`landkarte.html`: alle 168 Lernziele aus dem Stoffplan als Karte aus fünf Stufen und neun Bereichen, mit Suche. Viele Ziele haben einen Knopf zum passenden Arbeitsblatt.
+`landkarte.html`: alle 169 Lernziele aus dem Stoffplan als Karte aus sechs Stufen und neun Bereichen, mit Suche. Viele Ziele haben einen Knopf zum passenden Arbeitsblatt.
 Die Ziele stehen in `lernziele.js` (dort oben erklärt). Jedes hat eine feste Kennung, die **nie umbenannt** wird, weil andere Werkzeuge und Links sie sich merken.
 Link auf ein Ziel: `landkarte.html?ziel=barre-e-a`, auf ein Feld: `landkarte.html?stufe=2&bereich=3`.
 Mit einer Übemappe (`mappe.js`, Beschreibung in `MAPPE.md`, in allen Übe-Tools gleich) bekommt jedes Ziel den Stand «neu», «dran» oder «sitzt»;
 die Seite zeigt dann ein Dashboard und Balken in der Karte. Der Stand liegt nur in der Datei und, bis man die Mappe schliesst, im Browser.
 `lernziele.js` hat eine gleiche Kopie auf der Website (`js/lernziele.js`, für mappe.html): nach Änderungen dorthin kopieren.
 
-### Gitarre nach Stufen (Pilot, Stufen 1 bis 3)
+### Gitarre nach Stufen (Pilot, Stufen 1 bis 4)
 
 `stufen.html`: ein Einstieg für alle Blätter nach dem Stoffplan: Stufe → Thema → Darstellung (Griffbild, TAB, Noten, einzeln oder zusammen).
 Die Themen stehen als Liste in `stufen.js` (dort oben erklärt, auch wie man ein neues ergänzt), die Bedienung in `stufen-seite.js`, das Aussehen in `stufen.css`.
@@ -141,12 +141,12 @@ Dieses Werk ist lizenziert unter einer Creative Commons Namensnennung - Nicht-ko
 ### Sammelbuch
 `sammelbuch.html` zeigt Abzeichen für alles, was schon sitzt, und druckt sie als Poster (A4 oder A3, eine Seite). Den Link dazu macht das SuS-Dashboard der Bibliothek.
 - Der Stand steht nach dem `#` in der Adresse, ohne Namen, und geht an keinen Server. Aufbau: oben in `abzeichen.js`. Ohne gültigen Link zeigt die Seite ein leeres Buch.
-- Pro Bereich und Stufe gibt es ein Abzeichen, sobald alle Lernziele dieser Stufe sitzen (42 Stück). Dazu fünf besondere, die Marc einmal vergibt (`EXTRAS`), und zählbare, die immer weiter wachsen: Spieljahre, Konzerte, Bandjahre (`ZAEHLER`) und bis zu sechs selber definierte mit Namen und Zeichen. Die Buchstaben in diesen Listen stehen in verschickten Links und bleiben gleich.
+- Pro Bereich und Stufe gibt es ein Abzeichen, sobald alle Lernziele dieser Stufe sitzen (51 Stück). Dazu fünf besondere, die Marc einmal vergibt (`EXTRAS`), und zählbare, die immer weiter wachsen: Spieljahre, Konzerte, Bandjahre (`ZAEHLER`) und bis zu sechs selber definierte mit Namen und Zeichen. Die Buchstaben in diesen Listen stehen in verschickten Links und bleiben gleich.
 - `abzeichen-icons.js`: die Zeichen, im Moment Platzhalter, einzeln austauschbar. Farben und Formen: `FORM` in `abzeichen.js`.
 - `abzeichen.js` und `abzeichen-icons.js` liegen gleich im Projekt Bibliothek (`oeffentlich/`). Hier ändern, dann kopieren und dort `?v=N` erhöhen. Neue Lernziele stören alte Links nicht; `Abzeichen.kurz()` muss für alle Kennungen verschieden bleiben.
 
 ### Kartenset (Entwurf)
-`kartenset.html`: 42 Karten in A6, eine pro Bereich und Stufe, dazu vier Sammelkarten und zwei leere für eigene Abzeichen. Vorne Abzeichen und Stickerfeld, hinten die Lernziele als «Superkräfte». Zwölf A4-Blätter mit je vier Karten, doppelseitig, an der langen Seite wenden.
+`kartenset.html`: 51 Karten in A6, eine pro Bereich und Stufe, dazu vier Sammelkarten und eine leere für eigene Abzeichen. Vorne Abzeichen und Stickerfeld, hinten die Lernziele als «Superkräfte». Vierzehn A4-Blätter mit je vier Karten, doppelseitig, an der langen Seite wenden.
 Dazu Sticker in reinem Schwarzweiss für einen Etikettendrucker. Ihre Grösse steht oben in `kartenset.css` (`--s`, `--feld`), das Format des Etiketts ist noch offen. Alles wird aus `lernziele.js` und `abzeichen.js` gezeichnet.
 
 ## Technik

@@ -58,7 +58,7 @@ var BAU = (function () {
         { id: "tun", name: "Tätigkeit", werte: ["Begleiten", "Solo spielen", "Improvisieren", "Riffs spielen", "Songs schreiben", "Lesen", "Theorie verstehen"] },
         { id: "technik", name: "Technik", werte: ["Offene Griffe", "Barré", "Powerchords", "Schlagen", "Zupfen", "Lagenspiel"] },
         { id: "stil", name: "Stil", werte: ["Pop", "Rock", "Blues", "Funk", "Folk", "Reggae", "Country", "Jazz"] },
-        { id: "niveau", name: "Niveau", werte: ["1", "2", "3"] }
+        { id: "niveau", name: "Niveau", werte: ["1", "2", "3", "4"] }
     ];
     // id: [Inhalt, Tätigkeit, Technik, Stil, weitere Suchwörter, Name im Baukasten (sonst wie in stufen.js)]
     var SCHLAGWORT = {
@@ -91,6 +91,7 @@ var BAU = (function () {
         penta3: ["Skalen", "Solo spielen,Improvisieren", "Lagenspiel", "Rock,Blues", "caged dur moll"],
         leiter3: ["Skalen", "Solo spielen,Improvisieren,Theorie verstehen", "Lagenspiel", "Pop,Rock", "tonleiter modus dur moll caged"],
         hals: ["Skalen", "Solo spielen,Improvisieren", "Lagenspiel", "Rock,Blues", "pentatonik tonleiter übersicht hals", "Pentatonik und Tonleiter, ganzer Hals"],
+        stuhl: ["Skalen", "Solo spielen,Improvisieren", "Lagenspiel", "Rock,Blues", "pentatonik diagonal stuhl 123 56 griffbrett muster"],
         arp3: ["Arpeggios", "Solo spielen,Improvisieren", "Lagenspiel", "Rock,Jazz", "dreiklang übermässig vermindert caged"],
         improv: ["Kadenzen,Arpeggios,Skalen", "Improvisieren,Solo spielen", "Lagenspiel", "Pop,Jazz", "solo changes"],
         mixo: ["Skalen", "Improvisieren,Solo spielen", "Lagenspiel", "Blues,Rock,Funk", "modus dominante", "Mixolydisch über Septakkorde"],
@@ -279,11 +280,11 @@ var BAU = (function () {
         ["sm_achtel", "schlagbau", 2, "Schlagmuster ab und auf", SM[5][1]],
         ["zupf2", "zupfbau", 3, "Zupfmuster geschlossen", Object.assign({ liste: "C Am D7 G" }, ZM[2][1])],
         ["rhythmus2", "rhythmusbau", 2, "Rhythmus: Sechzehntel", { fig: ["ta", "tate", "tagatege", "tagate", "tatege"] }],
-        ["vier", "eigenekadenz", 3, "Vierklänge in Dur", { liste: "1maj7 2m7 3m7 4maj7 57 6m7 7m7b5", form: "E" }],
-        ["zwischen", "eigenekadenz", 3, "Parallelen, Zwischendominanten", { liste: "1 37 6m 4" }],
-        ["improv", "eigenekadenz", 3, "Über Kadenzen improvisieren", { liste: "1 4 5", zeige: "arpeggio", form: "A" }],
-        ["lage2", "lage", 3, "Noten in der II. Lage", Object.assign({ lage: "2", umfang: "mehr" }, je)],
-        ["zupf3", "zupfbau", 3, "Folkpicking und Kombinationen", Object.assign({ liste: "C Am G Em" }, ZM[4][1])],
+        ["vier", "eigenekadenz", 4, "Vierklänge in Dur", { liste: "1maj7 2m7 3m7 4maj7 57 6m7 7m7b5", form: "E" }],
+        ["zwischen", "eigenekadenz", 4, "Parallelen, Zwischendominanten", { liste: "1 37 6m 4" }],
+        ["improv", "eigenekadenz", 4, "Über Kadenzen improvisieren", { liste: "1 4 5", zeige: "arpeggio", form: "A" }],
+        ["lage2", "lage", 4, "Noten in der II. Lage", Object.assign({ lage: "2", umfang: "mehr" }, je)],
+        ["zupf3", "zupfbau", 4, "Folkpicking und Kombinationen", Object.assign({ liste: "C Am G Em" }, ZM[4][1])],
         ["sm_funk", "schlagbau", 3, "Funk-Schlagmuster", SM[14][1]], ["sm_reggae", "schlagbau", 3, "Reggae-Schlagmuster", SM[16][1]],
         ["sm_shuffle", "schlagbau", 3, "Shuffle-Schlagmuster", SM[17][1]], ["sm_country", "schlagbau", 3, "Country-Schlagmuster", SM[18][1]],
         ["rhythmus3", "rhythmusbau", 3, "Rhythmus: Triolen und Synkopen", { fig: ["ta", "tate", "triole", "tage", "synkope"] }]
@@ -292,7 +293,7 @@ var BAU = (function () {
     var FELDER = {};
     ["barre", "caged", "mollbarre", "drei", "arp3", "oktave"].forEach(function (id) { FELDER[id] = { ton: { liste: true, werte: paare(GRUNDTON) } }; });
     FELDER.mixo = { ton: { liste: true, werte: GRUNDTON.map(function (t) { return [t, t + "7"]; }) } };
-    ["penta3", "leiter3", "hals"].forEach(function (id) { FELDER[id] = { ton: { liste: true, werte: Object.keys(S.TONPAAR).map(function (k) { return [k, S.TONPAAR[k][0]]; }) } }; });
+    ["penta3", "leiter3", "hals", "stuhl"].forEach(function (id) { FELDER[id] = { ton: { liste: true, werte: Object.keys(S.TONPAAR).map(function (k) { return [k, S.TONPAAR[k][0]]; }) } }; });
     FELDER.penta1 = { ton: { liste: true, werte: FELDER.penta3.ton.werte } };
     FELDER.penta = { ton: { liste: true, werte: Object.keys(S.PENTA_TON).map(function (k) { return [k, S.PENTA_TON[k][0]]; }) } };
     var VERSTECKT = { schlag: 1, schlag2: 1, stil: 1, linien: 1 };   // feste Tabellen und Schreiblinien (jetzt notizfeld): nur noch für ältere Links
