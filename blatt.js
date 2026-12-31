@@ -239,7 +239,7 @@
 
     // ---------- Griffbild: griff.js mit einer Ersatz-Seite ausführen (wie werkzeug/vorschau.js) ----------
     function griff(platz, abfrage) {
-        var laden = griffQuelle || (griffQuelle = Promise.all([holen("instrumente.js?v=11"), holen("griff.js?v=8")]));
+        var laden = griffQuelle || (griffQuelle = Promise.all([holen("instrumente.js?v=12"), holen("griff.js?v=9")]));
         return laden.then(function (q) {
             function element() {
                 return { hidden: false, innerHTML: "", textContent: "", className: "", style: {}, dataset: {},

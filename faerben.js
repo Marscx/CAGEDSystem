@@ -32,8 +32,8 @@ var FAERBEN = (function () {
         [].forEach.call(o.blatt.querySelectorAll(".bild.griff .grafik > svg"), function (svg) {
             var toene = {}, da = false;
             [].forEach.call(svg.querySelectorAll('.ton[data-ton]'), function (g) {
-                var c = g.querySelector("circle"); if (!/^\d+-\d+$/.test(g.dataset.ton) || !c) return;   // nicht für Klaviaturen
-                toene[g.dataset.ton] = { g: g, x: +c.getAttribute("cx"), y: +c.getAttribute("cy"), r: +c.getAttribute("r"), original: lesen(g, c) }; da = true;
+                var k = g.querySelectorAll("circle"), c = k[k.length - 1]; if (!/^\d+-\d+$/.test(g.dataset.ton) || !c) return;   // nicht für Klaviaturen
+                toene[g.dataset.ton] = { g: g, x: +c.getAttribute("cx"), y: +c.getAttribute("cy"), r: +c.getAttribute("r"), doppelt: !!svg.querySelector(".ton circle + circle"), original: lesen(g, c) }; da = true;
             });
             bilder.push(da ? { svg: svg, toene: toene, eigen: !!svg.parentNode.dataset.eigen } : null);
         });
@@ -51,7 +51,8 @@ var FAERBEN = (function () {
             if (g.querySelector("path")) return { f: "stumm", ring: false, text: "" };
             if (fill === "transparent") return { f: "weg", ring: false, text: "" };
             var name = Object.keys(FARBEN).filter(function (n) { return n !== "grund" && FARBEN[n].fill === fill; })[0];
-            return { f: name || fill.replace("#", ""), ring: c.getAttribute("stroke-width") === "3", text: text ? text.textContent : "" };
+            return { f: name || fill.replace("#", ""), ring: c.getAttribute("stroke-width") === "3" || c !== g.querySelector("circle"),   // zwei Kreise = Grundton bei Figuren (linien= in griff.js)
+                      text: text ? text.textContent : "" };
         }
         function basis(t, eigen) {   // ohne eigene Änderungen: Original oder Schablone
             var p = t.original;
@@ -76,8 +77,10 @@ var FAERBEN = (function () {
         function zeichnen(i, key) {
             var t = bilder[i].toene[key], p = stand(i, key), g = t.g; g.textContent = "";
             var farbe = FARBEN[p.f] || { fill: "#" + p.f, text: schriftFarbe(p.f) }, unsichtbar = p.f === "weg" || p.f === "stumm";
+            var zwei = p.ring && t.doppelt && !unsichtbar;
+            if (zwei) neu(g, "circle", { cx: t.x, cy: t.y, r: t.r + 3, fill: FARBEN.papier, stroke: FARBEN.linie, "stroke-width": 1.6 });
             neu(g, "circle", unsichtbar ? { cx: t.x, cy: t.y, r: t.r, fill: "transparent" } :
-                { cx: t.x, cy: t.y, r: t.r, fill: farbe.fill, stroke: FARBEN.linie, "stroke-width": p.ring ? 3 : 1.4 });
+                { cx: t.x, cy: t.y, r: t.r, fill: farbe.fill, stroke: FARBEN.linie, "stroke-width": p.ring && !zwei ? 3 : 1.4 });
             if (p.f === "stumm") neu(g, "path", { d: "M" + (t.x - 5) + " " + (t.y - 5) + "l10 10M" + (t.x + 5) + " " + (t.y - 5) + "l-10 10", stroke: farbe.fill, "stroke-width": 2, "stroke-linecap": "round" });
             if (!unsichtbar && p.text) neu(g, "text", { x: t.x, y: t.y + t.r * 0.36, "text-anchor": "middle", "font-family": SCHRIFT,
                 "font-size": (t.r * (p.text.length > 1 ? 0.88 : 1.05)).toFixed(1), "font-weight": 700, fill: farbe.text, "pointer-events": "none" }, p.text);
