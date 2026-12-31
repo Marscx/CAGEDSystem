@@ -37,6 +37,7 @@
 //                                              Akkorde in tab= dann mit +: tab=6-1+5-3+4-3
 //   nurtab=1                                   (mit saiten=) nur die TAB-Zeile, ohne Notensystem
 //   unter=D,Z,M,R                              (mit saiten=) Text unter der TAB-Zeile, je Note ein Eintrag
+//                                              ein f nach dem Bund = Flageolett, steht als <12>
 //   zeichen=,H,B 1,R,V,PM                     (mit saiten=) Spielzeichen an der TAB-Zeile, je Note ein Eintrag: H, P = Bogen von der Note davor mit Buchstabe,
 //                                              S = Bogen und Linie, B ¼ | B ½ | B 1 | B 1½ = Pfeil nach oben mit Angabe (bei zwei Saiten zieht die tiefere),
 //                                              R = Pfeil zurück nach unten, V = Wellenlinie (auch «B 1 V»), PM = P.M. mit gestrichelter Linie
@@ -157,7 +158,7 @@ var NOTEN = (function () {
         var tab = q.get("tab") ? q.get("tab").split(",").map(function (x) { return x.trim(); }).filter(function (x) { return !STRICH.test(x); })
             .map(function (x) { var m = /^([1-6])-(\d{1,2})$/.exec(x); return m ? { saite: +m[1], bund: m[2] } : null; }) : null;
         var saiten = +q.get("saiten"), griffe = tab && (saiten === 6 || saiten === 4) ? q.get("tab").split(",").filter(function (x) { return !STRICH.test(x.trim()); })
-            .map(function (x) { return (x.match(/[1-6]-\d{1,2}/g) || []).map(function (y) { return { saite: +y[0], bund: y.slice(2) }; }); }) : null;
+            .map(function (x) { return (x.match(/[1-6]-\d{1,2}f?/g) || []).map(function (y) { return { saite: +y[0], bund: y.slice(2).replace("f", ""), fl: /f$/.test(y) }; }); }) : null;
         if (griffe) tab = null;   // dann nicht von abcjs
         var markiert = (q.get("markiert") || "").split(",").map(function (x) { var m = /^(\d+)(?:-(\d+))?$/.exec(x.trim()); return m ? [+m[1], +(m[2] || m[1])] : null; })
             .filter(function (x) { return x && x[0] > 0; });
@@ -317,18 +318,19 @@ var NOTEN = (function () {
         var neu = function (art, werte, text) { var e = doc.createElementNS(ns, art); Object.keys(werte).forEach(function (k) { e.setAttribute(k, typeof werte[k] === "number" ? +werte[k].toFixed(2) : werte[k]); }); if (text) e.textContent = text; g.appendChild(e); };
         var senkrecht = function (x) { neu("path", { d: "M" + x.toFixed(2) + " " + y0.toFixed(2) + "V" + (y0 + (n - 1) * d).toFixed(2), stroke: "#000", "stroke-width": 0.8, fill: "none" }); };
         for (var i = 0; i < n; i++) neu("path", { d: "M" + x0 + " " + (y0 + i * d).toFixed(2) + "H" + x1, stroke: "#000", "stroke-width": 0.6, fill: "none" });
-        senkrecht(x0); senkrecht(x1);
+        var taktstriche = []; senkrecht(x0); senkrecht(x1);
         [].slice.call(svg.querySelectorAll(".abcjs-bar"), 0, -1).forEach(function (b) {   // Taktstriche innerhalb der Zeile
-            var p = /M\s*([\d.]+)/.exec((b.querySelector("path") || b).getAttribute("d") || ""); if (p) senkrecht(+p[1]);
+            var p = /M\s*([\d.]+)/.exec((b.querySelector("path") || b).getAttribute("d") || ""); if (p) { senkrecht(+p[1]); taktstriche.push(+p[1]); }
         });
         var schrift = "Arial, Helvetica, sans-serif", hoch = (n - 1) * d / 3;
         ["T", "A", "B"].forEach(function (z, k) { neu("text", { x: x0 + a * 1.6, y: y0 + hoch * (k + 0.5) + a * 0.7, "text-anchor": "middle", "font-family": schrift, "font-size": a * 1.9, "font-weight": "bold", fill: "#000" }, z); });
         [].forEach.call(svg.querySelectorAll(".abcjs-note, .abcjs-rest"), function (note, k) {
             var kopf = koepfe(note)[0]; if (!kopf || !info.griffe[k]) return;
             info.griffe[k].forEach(function (p) {
-                var y = y0 + (p.saite - 1) * d, b = a * (p.bund.length > 1 ? 2.3 : 1.3);
-                neu("rect", { x: kopf.x - b / 2, y: y - a * 0.7, width: b, height: a * 1.4, fill: "#fff" });
-                neu("text", { x: kopf.x, y: y + a * 0.68, "text-anchor": "middle", "font-family": schrift, "font-size": a * 1.9, fill: "#000" }, p.bund);
+                var y = y0 + (p.saite - 1) * d, b = a * ((p.bund.length > 1 ? 2.3 : 1.3) + (p.fl ? 1.5 : 0)), px = kopf.x;
+                if (p.fl) taktstriche.forEach(function (s) { if (s < kopf.x && px - b / 2 < s + a * 0.4) px = s + a * 0.4 + b / 2; });   // <12> ist breit: vom Taktstrich weg
+                neu("rect", { x: px - b / 2, y: y - a * 0.7, width: b, height: a * 1.4, fill: "#fff" });
+                neu("text", { x: px, y: y + a * 0.68, "text-anchor": "middle", "font-family": schrift, "font-size": a * 1.9, fill: "#000" }, p.fl ? "<" + p.bund + ">" : p.bund);
             });
             if (info.unter && info.unter[k]) neu("text", { x: kopf.x, y: y0 + (n - 1) * d + a * 3.1, "text-anchor": "middle", "font-family": schrift, "font-size": a * 1.9, fill: "#000" }, info.unter[k]);
         });

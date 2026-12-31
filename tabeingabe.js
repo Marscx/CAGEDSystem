@@ -9,7 +9,7 @@
 var TABEINGABE = (function () {
     "use strict";
     var SAITEN = ["e", "h", "g", "d", "A", "E"], DAUER = [[1, "Ganze"], [2, "Halbe"], [4, "Viertel"], [8, "Achtel"], [16, "16tel"]];
-    var ZEICHEN = [["H", "Hammer-On"], ["P", "Pull-Off"], ["S", "Slide"], ["B ¼", "Bending: Smear"], ["B ½", "Bending: Halbton"], ["B 1", "Bending: Ganzton"], ["R", "Release: beim gehaltenen Ton nach dem Bending"], ["V", "Vibrato"], ["PM", "Palm Mute"], ["1", "Finger 1"], ["2", "Finger 2"], ["3", "Finger 3"], ["4", "Finger 4"]];
+    var ZEICHEN = [["H", "Hammer-On"], ["P", "Pull-Off"], ["S", "Slide"], ["B ¼", "Bending: Smear"], ["B ½", "Bending: Halbton"], ["B 1", "Bending: Ganzton"], ["R", "Release: beim gehaltenen Ton nach dem Bending"], ["V", "Vibrato"], ["PM", "Palm Mute"], ["Fl", "Flageolett, zum Beispiel 12., 7. oder 5. Bund"], ["1", "Finger 1"], ["2", "Finger 2"], ["3", "Finger 3"], ["4", "Finger 4"]];
 
     function starten(platz, o) {   // o: text, takt (Funktion), aendern
         var l = BAU.riffLesen(o.text), i = l.length, saite = 1, dauer = 8, art = "", tippen = "", uhr = 0;

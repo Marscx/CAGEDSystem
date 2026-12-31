@@ -182,6 +182,7 @@ var BAUSTEIN = (function () {
     function schreibweise(midi, ton, merk, akk) {   // akk = Tonart, nach der Töne ausserhalb der Vorzeichen geschrieben werden; klingender Ton → ABC (Gitarre: eine Oktave höher geschrieben); merk = Vorzeichen, die im Takt schon gelten
         var n = QUINTEN[ton] || 0, pc = midi % 12, tonart = [0, 0, 0, 0, 0, 0, 0], st = -1, vz = 0, i;
         for (i = 0; i < Math.abs(n); i++) if (n > 0) tonart[KREUZE[i]] = 1; else tonart[KREUZE[6 - i]] = -1;
+        if (typeof akk === "number") return abcTon(midi, akk, mod(pc - STAMM[akk] + 6) - 6, tonart[akk], merk);   // Buchstabe vorgegeben (0 = C)
         for (i = 0; i < 7; i++) if ((STAMM[i] + tonart[i] + 12) % 12 === pc) { st = i; vz = tonart[i]; }
         if (st < 0 && akk) {   // Akkord ausserhalb der Tonart: Es-Dur auch in C mit Es, nicht Dis
             var a = QUINTEN[akk] || 0, von = [0, 0, 0, 0, 0, 0, 0]; if (a) n = a;
@@ -289,6 +290,7 @@ var BAUSTEIN = (function () {
     }
 
     // ---------- 4. Notenzeilen ----------
+    var FLAGEOLETT = { 4: 28, 5: 24, 7: 19, 9: 28, 12: 12, 19: 19, 24: 24 };   // Bund → Halbtöne über der leeren Saite, die das natürliche Flageolett klingt
     function klang(e) { return Object.keys(e.toene).map(function (s) { return MIDI[s] + e.toene[s]; }).sort().join(); }
     // takte: je Takt eine Liste von Einträgen. o: takt (null = ohne Taktart), ton (Tonart), breite, noten, tab, rhythmus, strich (Schrägstriche),
     //   max (Noten je Zeile), wdh (Wiederholungszeichen), zeilen (Anzahl Textzeilen unter den Noten)
@@ -329,13 +331,14 @@ var BAUSTEIN = (function () {
                         if (e.rh && !e.weiter) s += (e.rh.stumm ? "!style=x!" : "") + (e.rh.richtung === "d" ? "!downbow!" : e.rh.richtung === "u" ? "!upbow!" : "") + (e.rh.betont ? '"^>"' : "");
                         kopf = e.rh ? "B" : "z";
                     } else {
-                        var noten = saiten.map(function (x) { return [MIDI[x] + e.toene[x]]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return schreibweise(x[0], o.ton, merk, e.akk); });
+                        var noten = saiten.map(function (x) { return [MIDI[x] + (e.flageolett && FLAGEOLETT[e.toene[x]] || e.toene[x])]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return schreibweise(x[0], o.ton, merk, e.buchstabe !== undefined ? e.buchstabe : e.akk); });
+                        if (e.flageolett) s += "!style=harmonic!";   // Raute, klingende Höhe
                         if (e.text && !o.tab) s += '"_' + sauber(e.text) + '"';
                         kopf = noten.length > 1 ? "[" + noten.join("") + "]" : noten[0] || "z";
                     }
                     s += kopf + d + (b === "-" ? "-" : "");
                     if (b !== "(" && offen) { s += ")"; offen = false; }
-                    tab.push(e.weiter ? "" : saiten.map(function (x) { return x + "-" + e.toene[x]; }).join("+")); unter.push((e.text || "").replace(/,/g, " ")); zeichen.push(e.zeichen || "");
+                    tab.push(e.weiter ? "" : saiten.map(function (x) { return x + "-" + e.toene[x] + (e.flageolett && FLAGEOLETT[e.toene[x]] ? "f" : ""); }).join("+")); unter.push((e.text || "").replace(/,/g, " ")); zeichen.push(e.zeichen || "");
                     var vorher = pos; pos += laenge(e); i++;
                     if (!rest && (e.d <= 4 && !e.triole || !o.takt || g.some(function (x) { return x > vorher + 0.01 && x <= pos + 0.01; }))) s += " ";   // Leerschlag = Balken endet
                 });
@@ -343,14 +346,14 @@ var BAUSTEIN = (function () {
             }).join(" | ");
             var letzte = nr === reihen.length - 1;
             abc = (o.wdh && !nr ? "|: " : "") + abc + (letzte ? o.wdh ? " :|" : " |]" : " |");
-            var weit = reihen.length > 1 ? letzte && r.n < meiste * 0.7 ? Math.round(o.breite * Math.max(0.3, r.n / meiste)) : o.breite : Math.min(o.breite, 90 + (o.je || 46) * r.n);
+            var weit = reihen.length > 1 ? letzte && r.n < meiste * 0.7 ? Math.round(o.breite * Math.max(0.3, r.n / meiste)) : o.breite : Math.min(o.breite, 90 + (o.je || (alle.some(function (e) { return e.flageolett; }) ? 70 : 46)) * r.n);
             return "noten: s=" + (o.rhythmus ? "rhythmus" + (o.strich ? "&kopf=strich" : "") : "gitarre") + (nr || !o.takt ? "" : "&m=" + o.takt) + (o.rhythmus ? "" : "&tonart=" + enc(o.ton)) + "&breite=" + weit + "&strecken=1&abc=" + enc(abc) +
                 (o.rhythmus ? ["&zahl=x", "&text=x", "&finger=x"].slice(0, o.zeilen || 0).join("") : o.tab ? "&saiten=6&tab=" + enc(tab.join(",")) + (unter.join("") ? "&unter=" + enc(unter.join(",")) : "") + (zeichen.join("") ? "&zeichen=" + enc(zeichen.join(",")) : "") + (o.noten ? "" : "&nurtab=1") : unter.join("") ? "&text=x" : "") +
                 (alle.some(function (e) { return e.oben; }) ? "&oben=x" : "");
         }).join("\n");
     }
 
-    return { MIDI: MIDI, KEY: KEY, DUR_NAME: DUR_NAME, TAKTARTEN: TAKTARTEN, mod: mod, akkordLesen: akkordLesen, griffFinden: griffFinden, griffBild: griffBild, bereich: bereich, akkordTakte: akkordTakte, woerter: woerter, transponieren: transponieren,
+    return { MIDI: MIDI, FLAGEOLETT: FLAGEOLETT, KEY: KEY, DUR_NAME: DUR_NAME, TAKTARTEN: TAKTARTEN, mod: mod, akkordLesen: akkordLesen, griffFinden: griffFinden, griffBild: griffBild, bereich: bereich, akkordTakte: akkordTakte, woerter: woerter, transponieren: transponieren,
              leiterAkkorde: leiterAkkorde, irealLink: irealLink, schreibweise: schreibweise, tonartVon: tonartVon, schreibTonart: schreibTonart, taktLaenge: taktLaenge, laenge: laenge, unterVon: unterVon, platzZahl: platzZahl, zaehlen: zaehlen, fuellen: fuellen, notenZeilen: notenZeilen, tonName: tonName, TOENE: TOENE, bundText: bundText };
 })();
 

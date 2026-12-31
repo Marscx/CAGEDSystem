@@ -25,7 +25,7 @@
 //   schablone, gefaerbt   selber gefärbte Griffbilder, siehe faerben.js
 //
 // Eigene TAB (thema=riff), t=8_6-0,8_6-3_H,4~_5-2,8t_5-2+4-2,…
-//   Spielzeichen als Text: H, P, S (Hammer-On, Pull-Off, Slide), B ¼ | B ½ | B 1 | B 1½ (Bending), R (Release beim gehaltenen Ton danach), V (Vibrato), PM
+//   Spielzeichen als Text: H, P, S (Hammer-On, Pull-Off, Slide), B ¼ | B ½ | B 1 | B 1½ (Bending), R (Release beim gehaltenen Ton danach), V (Vibrato), PM, Fl (natürliches Flageolett, Bund 4, 5, 7, 9, 12, 19, 24); b5 = Blue Note
 //   je Eintrag: Dauer (1 2 4 8 16, mit . = punktiert, t = Triole, ~ = Bogen zur nächsten Note) _ Saite-Bund (+ = zusammen, z = Pause) _ Text darunter
 // Schlagmuster p=du-0x…: je Kästchen - = der Schlag davor klingt weiter, 0 = Pause, d/u/o = ab/auf/ohne Zeichen, x/y/z = dasselbe gedämpft, gross = betont
 // Zupfmuster   p=b.3.2.1…: je Kästchen die Saiten (1 = hohe e … 6 = tiefe E, b = Basston des Akkords), leer = klingt weiter, 0 = Pause
@@ -106,6 +106,7 @@ var BAU = (function () {
         mollarten: ["Skalen", "Improvisieren,Solo spielen", "Lagenspiel", "Jazz,Rock", "harmonisch melodisch moll hm mm"],
         sekundaer: ["Kadenzen,Arpeggios,Skalen", "Improvisieren,Solo spielen", "Lagenspiel", "Jazz,Pop", "sekundärdominante zwischendominante changes solo", "Über Sekundärdominanten improvisieren"],
         guide: ["Kadenzen", "Improvisieren,Solo spielen,Theorie verstehen", "Lagenspiel", "Jazz", "guide tones leittöne terz septime linie 251 stimmführung"],
+        bluesleiter: ["Skalen", "Solo spielen,Improvisieren", "Lagenspiel", "Blues,Rock", "blue note b5 pentatonik bluestonleiter bluesscale", "Blues-Tonleiter"],
         chromatik: ["Skalen", "Solo spielen,Improvisieren", "Lagenspiel", "Jazz,Blues,Rock", "chromatisch durchgang blue note halbton"],
         diagonal: ["Skalen", "Solo spielen,Improvisieren", "Lagenspiel", "Rock,Jazz", "diagonal lagenwechsel griffbrett"],
         lage5: ["Töne lesen", "Lesen", "Lagenspiel", "", "notenlesen fünfte lage 5. lage"],
@@ -156,7 +157,7 @@ var BAU = (function () {
     var PUNKTE = { id: "text", name: "In den Punkten", werte: [["finger", "Finger"], ["akkord", "Akkordtöne"], ["ton", "Tonnamen"], ["aus", "nichts"]] };
     var HILFE = "Mit Leerschlag trennen: C G Am7 Dsus4 D/Fis (B = b, H = h). Eigener Griff: Name=x32010, tiefste Saite zuerst";
     var HILFE_TAKT = "Jeder Akkord gilt einen Takt. Mehrere im gleichen Takt: C G | Am F. Das Muster wiederholt sich, bis alle Akkorde vorbei sind.";
-    var SKALEN = { dur: [0, "Dur (Ionisch)"], moll: [9, "Moll (Äolisch)"], pdur: [0, "Dur-Pentatonik", true], pmoll: [9, "Moll-Pentatonik", true], dorisch: [2, "Dorisch"], phrygisch: [4, "Phrygisch"], lydisch: [5, "Lydisch"], mixo: [7, "Mixolydisch"], lokrisch: [11, "Lokrisch"] };   // Halbton über dem Grundton der Dur-Tonart mit denselben Tönen
+    var SKALEN = { dur: [0, "Dur (Ionisch)"], moll: [9, "Moll (Äolisch)"], pdur: [0, "Dur-Pentatonik", true], pmoll: [9, "Moll-Pentatonik", true], dorisch: [2, "Dorisch"], phrygisch: [4, "Phrygisch"], lydisch: [5, "Lydisch"], mixo: [7, "Mixolydisch"], lokrisch: [11, "Lokrisch"], blues: [9, "Blues-Tonleiter", true, 6] };   // Halbton über dem Grundton der Dur-Tonart mit denselben Tönen; Name; true = ohne 4. und 7. Ton der Dur-Tonart (Pentatonik); Blue Note: Halbton über dem Grundton
     var ROEMISCH = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 
     // Fertige Schlagmuster als Ausgangspunkt: Sm 1–14 aus Marcs Schlagmustertabelle, dazu Muster nach Stil. worte = Finger darunter
@@ -293,6 +294,7 @@ var BAU = (function () {
         ["leiter", "lage", 2, "Dur-Tonleiter, 1. Lage", { umfang: "grund" }, "tab"],
         ["blues", "form", 2, "Blues, 12 Takte", { liste: alleAkk, penta: "moll" }],
         ["sm_achtel", "schlagbau", 2, "Schlagmuster ab und auf", SM[5][1]],
+        ["bluesleiter", "lage", 3, "Blues-Tonleiter", { ton: "A", skala: "blues", lage: "5", text: "zahl" }],
         ["zupf2", "zupfbau", 3, "Zupfmuster geschlossen", Object.assign({ liste: "C Am D7 G" }, ZM[2][1])],
         ["rhythmus2", "rhythmusbau", 2, "Rhythmus: Sechzehntel", { fig: ["ta", "tate", "tagatege", "tagate", "tatege"] }],
         ["vier", "eigenekadenz", 4, "Vierklänge in Dur", { liste: "1maj7 2m7 3m7 4maj7 57 6m7 7m7b5", form: "E" }],
@@ -430,7 +432,11 @@ var BAU = (function () {
         var sk = SKALEN[w.skala], pc = K.hoehe(K.tonart(w.ton)), dur = B.mod(pc - sk[0]), key = B.KEY[dur], k = K.tonart(key), DUR = [0, 2, 4, 5, 7, 9, 11];
         var ri = DUR.indexOf(sk[0]), p = +w.lage, l = [], mehr = w.umfang === "mehr";
         var dazu = function (s, b) {
-            var midi = MIDI[s] + b, i = DUR.indexOf(B.mod(midi - dur)); if (i < 0 || sk[2] && (i === 3 || i === 6)) return;
+            var midi = MIDI[s] + b, i = DUR.indexOf(B.mod(midi - dur));
+            if (sk[3] && B.mod(midi - pc) === sk[3]) {   // Blue Note = b5: schwarz, mit dem Buchstaben des 5. Tons geschrieben (in Am: Es, nicht Dis)
+                var bt = K.stufenton(k, (ri + 4) % 7, -1); l.push({ s: s, b: b, midi: midi, name: K.name(bt), zahl: "b5", farbe: "schwarz", buchstabe: bt.b }); return;
+            }
+            if (i < 0 || sk[2] && (i === 3 || i === 6)) return;
             var st = (i - ri + 7) % 7, d = B.mod(midi - pc) - DUR[st];
             l.push({ s: s, b: b, midi: midi, name: K.name(K.stufenton(k, i, 0)), zahl: (d < 0 ? "b" : d > 0 ? "#" : "") + (st + 1), farbe: st === 0 ? "akk!" : i === 3 ? "gleit" : i === 6 ? "leit" : "penta" });
         };
@@ -455,8 +461,8 @@ var BAU = (function () {
         var bild = function (l, oben, breit) {
             var r = B.bereich(x.toene.map(function (t) { return t.b; })), wort = function (t) { return w.text === "aus" ? "" : w.text === "zahl" ? t.zahl : t.name; };
             if (+w.lage > 1 && w.umfang !== "mehr") r = { ab: +w.lage, buende: 5 };
-            var griff = "griff: " + (ganz ? "i=hals&buende=" + bis : "i=gitarre&ab=" + r.ab + "&buende=" + r.buende) + "&t=" + l.map(function (t) { return t.s + "-" + t.b + "-" + t.farbe + (wort(t) ? "-" + enc(wort(t)) : ""); }).join(",");
-            var noten = (art.noten || art.tab) && breit ? B.notenZeilen([l.map(function (t) { var e = { d: 4, toene: {}, text: wort(t) }; e.toene[t.s] = t.b; return e; })], { ton: x.key, breite: breit, noten: art.noten, tab: art.tab, je: ganz ? 80 : 32 }) : "";
+            var griff = "griff: " + (ganz ? "i=hals&buende=" + bis : "i=gitarre&ab=" + r.ab + "&buende=" + r.buende) + (l.some(function (t) { return t.farbe === "schwarz"; }) ? "&sw=1" : "") + "&t=" + l.map(function (t) { return t.s + "-" + t.b + "-" + t.farbe + (wort(t) ? "-" + enc(wort(t)) : ""); }).join(",");
+            var noten = (art.noten || art.tab) && breit ? B.notenZeilen([l.map(function (t) { var e = { d: 4, toene: {}, text: wort(t), buchstabe: t.buchstabe }; e.toene[t.s] = t.b; return e; })], { ton: x.key, breite: breit, noten: art.noten, tab: art.tab, je: ganz ? 80 : 32 }) : "";
             return (art.griff || !noten ? griff + (noten ? "\n  " + noten : "") : noten) + "\n  oben: " + oben;
         };
         var z = [], breit = Math.min(620, breite(m));
@@ -554,6 +560,11 @@ var BAU = (function () {
         var l = riffLesen(w.t), art = S.teileVon(w.noten); if (!l.length) return "titel: Riff\ntext: Noch keine Töne eingegeben.";
         l.forEach(function (e, i) {   // gehaltener Ton: in der TAB steht die Zahl nur einmal
             var v = l[i - 1]; if (v && v.bogen && Object.keys(e.toene).length && klang(v) === klang(e)) e.weiter = true;
+        });
+        l.forEach(function (e) {   // «Fl» = natürliches Flageolett (auch «Fl G»: G steht darunter); «b5» unter dem Ton = Blue Note, darum mit b geschrieben
+            var m = /^Fl(?: (.+))?$/.exec(e.text.trim());
+            if (m && Object.keys(e.toene).some(function (s) { return B.FLAGEOLETT[e.toene[s]]; })) { e.flageolett = true; if (art.tab) e.text = m[1] || ""; }
+            if (/^b[2-7]$/.test(e.text.trim())) e.akk = "Db";
         });
         if (art.tab) l.forEach(function (e, i) { spielzeichen(e, l[i - 1]); });
         return "titel: Riff\n" + B.notenZeilen(riffTakte(l, w.takt).map(function (t) { return t.l; }), { takt: w.takt, ton: w.ton, breite: breite(m), noten: art.noten, tab: art.tab, wdh: w.wdh === "ja" });
