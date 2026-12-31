@@ -153,6 +153,40 @@ var BAUSTEIN = (function () {
         if (t.indexOf("|") < 0) return woerter(t).map(function (x) { return [x]; });
         return t.replace(/^\||\|$/g, "").split("|").map(woerter);
     }
+    // Akkordfolge mit Formzeichen: { } oder |: :| Wiederholung, 1. 2. Klammern, [A] Abschnitt, Segno, Coda, zur Coda, D.S., D.C., al Coda, al Fine, Fine.
+    // Jeder Takt ist eine Liste von Akkorden; seine Zeichen stehen in takt.form = { auf, zu, teil, segno, coda, volta, voltaEnde, ende: [Text am Taktende] }
+    function formTakte(text) {
+        var t = (text || "").replace(/:\|\|?:/g, " } | { ").replace(/\|\|?:/g, "| { ").replace(/:\|\|?/g, " } |")
+            .replace(/\bD\.\s?([SC])\.(?:\s*al\s*(Coda|Fine))?/gi, function (x, a, b) { return " D." + a.toUpperCase() + "." + (b ? "al" + b.charAt(0).toUpperCase() + b.slice(1).toLowerCase() : "") + " "; })
+            .replace(/\b(?:zur|to)\s*coda\b/gi, " zurCoda ").replace(/\[([^\]|]*)\]/g, function (x, a) { return " [" + a.trim().replace(/\s+/g, "_") + "] "; }).replace(/[{}]/g, " $& ").trim().replace(/^\||\|$/g, "").trim();
+        if (!t) return [];
+        var VOR = /^(\{|\[.*\]|segno|coda|[1-4](?:[-+][1-4])*\.)$/i, NACH = /^(\}|fine|zurCoda|D\.[SC]\.(?:al(?:Coda|Fine))?)$/i, l;
+        if (t.indexOf("|") >= 0) l = t.split("|").map(woerter);
+        else {   // ohne Taktstriche: je Akkord ein Takt, Zeichen gehören zum Akkord danach oder davor
+            l = []; var offen = [];
+            woerter(t).forEach(function (w) { if (VOR.test(w)) offen.push(w); else if (NACH.test(w) && l.length && !offen.length) l[l.length - 1].push(w); else { l.push(offen.concat(w)); offen = []; } });
+        }
+        var takte = l.map(function (x) {
+            var f = { ende: [] }, da = false, akk = x.filter(function (w) {
+                if (!VOR.test(w) && !NACH.test(w)) return true;
+                da = true; var k = w.toLowerCase();
+                if (w === "{") f.auf = true; else if (w === "}") f.zu = true; else if (w.charAt(0) === "[") f.teil = w.slice(1, -1).replace(/_/g, " ");
+                else if (k === "segno") f.segno = true; else if (k === "coda") f.coda = true; else if (/^\d/.test(w)) f.volta = w;
+                else f.ende.push(k === "fine" ? "Fine" : k === "zurcoda" ? "zur Coda" : w.replace("al", " al "));
+                return false;
+            });
+            if (da) akk.form = f; return akk;
+        });
+        // Klammer 1 reicht bis zum Wiederholungszeichen, Klammer 2 ist gleich lang wie die davor
+        var lang = 0;
+        for (var i = 0; i < takte.length; i++) if (takte[i].form && takte[i].form.volta) {
+            var n = i, f; while (takte[n + 1] && !(takte[n].form && takte[n].form.zu) && !(takte[n + 1].form && (takte[n + 1].form.volta || takte[n + 1].form.teil || takte[n + 1].form.coda))) n++;
+            if (!(takte[n].form && takte[n].form.zu)) n = Math.min(n, i + Math.max(1, lang) - 1);
+            lang = n - i + 1;
+            for (var j = i; j <= n; j++) { f = takte[j].form = takte[j].form || { ende: [] }; f.klammer = true; if (j === n) f.voltaEnde = true; }
+        }
+        return takte;
+    }
     function woerter(t) { return t.split(/[\s,;–|]+/).filter(Boolean); }
     var DUR_NAME = ["C", "Des", "D", "Es", "E", "F", "Fis", "G", "As", "A", "B", "H"], MOLL_NAME = ["C", "Cis", "D", "Es", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
     function transponieren(text, n) {   // ganze Liste um n Halbtöne; eigene Griffe rutschen mit, solange es geht
@@ -168,12 +202,17 @@ var BAUSTEIN = (function () {
         return arten.map(function (a, i) { return K.name(K.stufenton(k, i, 0)) + a; }).join(" ");
     }
     function irealLink(takte, takt, titel, stil) {
-        var vor = "", t = takte.map(function (l) {
+        var vor = "", form = takte.some(function (l) { return l.form; }), t = takte.map(function (l) {
             var x = l.map(function (n) { var a = akkordLesen(n.split("=")[0]); return a ? K.name(a.wurzel, "en") + IREAL[a.art] + (a.bass !== null ? "/" + ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"][a.bass] : "") : "n"; }).join(" ") || "x";
-            var y = x === vor ? "x" : x; if (x !== "x") vor = x; return y;
+            var y = x === vor && !form ? "x" : x; if (x !== "x") vor = x; return y;   // mit Sprüngen ist «wie davor» nicht eindeutig
+        });
+        if (form) t = t.map(function (x, i) {   // Formzeichen in der Schreibweise von iReal Pro
+            var f = takte[i].form || { ende: [] }, buchstabe = /^[A-D]$/.test(f.teil || "");
+            return (f.auf ? "{" : "") + (buchstabe ? "*" + f.teil : "") + (f.volta ? "N" + f.volta.charAt(0) : "") + (f.segno ? "S" : "") + (f.coda ? "Q" : "") + (f.teil && !buchstabe ? "<" + f.teil + ">" : "") + x +
+                f.ende.map(function (z) { return z === "zur Coda" ? "Q" : "<" + z + ">"; }).join("") + (i === takte.length - 1 ? f.zu ? "}" : "Z" : f.zu ? "}" : takte[i + 1].form && takte[i + 1].form.auf ? "" : "|");
         });
         var erster = takte[0] && akkordLesen((takte[0][0] || "").split("=")[0]), art = { "4/4": "44", "3/4": "34", "2/4": "24", "5/4": "54", "6/4": "64", "7/4": "74", "3/8": "38", "5/8": "58", "6/8": "68", "7/8": "78", "9/8": "98", "12/8": "12" }[takt] || "44";
-        return "irealbook://" + [titel, "Scheidegger Marc", stil || "Pop", erster ? K.name(erster.wurzel, "en") + (/^m/.test(erster.art) && erster.art !== "maj7" ? "-" : "") : "C", "", "T" + art + "{" + t.join(" |") + " }"].map(enc).join("=");
+        return "irealbook://" + [titel, "Scheidegger Marc", stil || "Pop", erster ? K.name(erster.wurzel, "en") + (/^m/.test(erster.art) && erster.art !== "maj7" ? "-" : "") : "C", "", form ? "T" + art + (takte[0].form && takte[0].form.auf ? "" : "[") + t.join("") : "T" + art + "{" + t.join(" |") + " }"].map(enc).join("=");
     }
 
     // ---------- Schreibweise der Töne ----------
@@ -297,12 +336,12 @@ var BAUSTEIN = (function () {
     function notenZeilen(takte, o) {
         var reihen = [], reihe = null, g = o.takt ? grenzen(o.takt) : [], max = o.max || Math.round(o.breite / 40);
         takte.forEach(function (t) {   // so viele Takte auf eine Zeile, wie gut lesbar sind
-            if (!reihe || reihe.n + t.length > max || reihe.takte.length >= 4) { reihe = { takte: [], n: 0 }; reihen.push(reihe); }
+            if (!reihe || reihe.n + t.length > max || reihe.takte.length >= 4 || t.form && (t.form.teil || t.form.coda)) { reihe = { takte: [], n: 0 }; reihen.push(reihe); }
             reihe.takte.push(t); reihe.n += t.length;
         });
         // Bleibt für die letzte Zeile wenig übrig, die Takte gleichmässig verteilen (2 + 2 statt 3 + 1)
         var je = Math.ceil(takte.length / reihen.length), letzteReihe = reihen[reihen.length - 1];
-        if (reihen.length > 1 && letzteReihe.takte.length < je) {
+        if (reihen.length > 1 && letzteReihe.takte.length < je && !takte.some(function (t) { return t.form; })) {
             var gleich = []; for (var a = 0; a < takte.length; a += je) { var teil = takte.slice(a, a + je); gleich.push({ takte: teil, n: teil.reduce(function (z, t) { return z + t.length; }, 0) }); }
             if (gleich.every(function (r) { return r.n <= max || r.takte.length === 1; })) reihen = gleich;
         }
@@ -343,17 +382,25 @@ var BAUSTEIN = (function () {
                     if (!rest && (e.d <= 4 && !e.triole || !o.takt || g.some(function (x) { return x > vorher + 0.01 && x <= pos + 0.01; }))) s += " ";   // Leerschlag = Balken endet
                 });
                 return s.trim();
-            }).join(" | ");
+            }).reduce(function (z, s, k) {   // Taktstriche: einfach, mit Wiederholung
+                var v = k && r.takte[k - 1].form || {}, f = r.takte[k].form || {};
+                return z + (k ? v.zu && f.auf ? " :: " : v.zu ? " :| " : f.auf ? " |: " : " | " : f.auf ? "|: " : "") + s;
+            }, "");
             var letzte = nr === reihen.length - 1;
-            abc = (o.wdh && !nr ? "|: " : "") + abc + (letzte ? o.wdh ? " :|" : " |]" : " |");
+            var formen = r.takte.some(function (t) { return t.form; }), schluss = r.takte[r.takte.length - 1].form || {}, danach = !letzte && reihen[nr + 1].takte[0].form || {};
+            abc = (o.wdh && !nr ? "|: " : "") + abc + (schluss.zu ? " :|" : letzte ? o.wdh ? " :|" : " |]" : danach.teil || danach.coda ? " ||" : " |");
+            var zeichenJe = formen ? r.takte.map(function (t) {   // für noten.js (form=): Anzahl Noten im Takt, dann die Zeichen
+                var f = t.form || { ende: [] }, w = function (x) { return String(x).replace(/[,;]/g, " "); };
+                return [t.length].concat(f.teil ? "t:" + w(f.teil) : [], f.segno ? "segno" : [], f.coda ? "coda" : [], f.klammer ? "v:" + (f.volta || "") : [], f.voltaEnde ? "ve" : [], f.ende.length ? "e:" + w(f.ende.join(" · ")) : []).join(";");
+            }).join(",") : "";
             var weit = reihen.length > 1 ? letzte && r.n < meiste * 0.7 ? Math.round(o.breite * Math.max(0.3, r.n / meiste)) : o.breite : Math.min(o.breite, 90 + (o.je || (alle.some(function (e) { return e.flageolett; }) ? 70 : 46)) * r.n);
-            return "noten: s=" + (o.rhythmus ? "rhythmus" + (o.strich ? "&kopf=strich" : "") : "gitarre") + (nr || !o.takt ? "" : "&m=" + o.takt) + (o.rhythmus ? "" : "&tonart=" + enc(o.ton)) + "&breite=" + weit + "&strecken=1&abc=" + enc(abc) +
+            return "noten: " + (zeichenJe ? "form=" + enc(zeichenJe) + "&" : "") + "s=" + (o.rhythmus ? "rhythmus" + (o.strich ? "&kopf=strich" : "") : "gitarre") + (nr || !o.takt ? "" : "&m=" + o.takt) + (o.rhythmus ? "" : "&tonart=" + enc(o.ton)) + "&breite=" + weit + "&strecken=1&abc=" + enc(abc) +
                 (o.rhythmus ? ["&zahl=x", "&text=x", "&finger=x"].slice(0, o.zeilen || 0).join("") : o.tab ? "&saiten=6&tab=" + enc(tab.join(",")) + (unter.join("") ? "&unter=" + enc(unter.join(",")) : "") + (zeichen.join("") ? "&zeichen=" + enc(zeichen.join(",")) : "") + (o.noten ? "" : "&nurtab=1") : unter.join("") ? "&text=x" : "") +
                 (alle.some(function (e) { return e.oben; }) ? "&oben=x" : "");
         }).join("\n");
     }
 
-    return { MIDI: MIDI, FLAGEOLETT: FLAGEOLETT, KEY: KEY, DUR_NAME: DUR_NAME, TAKTARTEN: TAKTARTEN, mod: mod, akkordLesen: akkordLesen, griffFinden: griffFinden, griffBild: griffBild, bereich: bereich, akkordTakte: akkordTakte, woerter: woerter, transponieren: transponieren,
+    return { MIDI: MIDI, FLAGEOLETT: FLAGEOLETT, KEY: KEY, DUR_NAME: DUR_NAME, TAKTARTEN: TAKTARTEN, mod: mod, akkordLesen: akkordLesen, griffFinden: griffFinden, griffBild: griffBild, bereich: bereich, akkordTakte: akkordTakte, formTakte: formTakte, woerter: woerter, transponieren: transponieren,
              leiterAkkorde: leiterAkkorde, irealLink: irealLink, schreibweise: schreibweise, tonartVon: tonartVon, schreibTonart: schreibTonart, taktLaenge: taktLaenge, laenge: laenge, unterVon: unterVon, platzZahl: platzZahl, zaehlen: zaehlen, fuellen: fuellen, notenZeilen: notenZeilen, tonName: tonName, TOENE: TOENE, bundText: bundText };
 })();
 

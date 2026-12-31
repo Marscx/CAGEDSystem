@@ -38,6 +38,7 @@
 //   nurtab=1                                   (mit saiten=) nur die TAB-Zeile, ohne Notensystem
 //   unter=D,Z,M,R                              (mit saiten=) Text unter der TAB-Zeile, je Note ein Eintrag
 //                                              ein f nach dem Bund = Flageolett, steht als <12>
+//   form=4;t:A;segno,4;v:1.;ve,4;e:D.S. al Coda   Formzeichen je Takt (Leadsheet): Anzahl Noten; t: Abschnitt; segno | coda; v: Klammer (v:1. = Beginn, v: = weiter, ve = Ende); e: Text am Taktende
 //   zeichen=,H,B 1,R,V,PM                     (mit saiten=) Spielzeichen an der TAB-Zeile, je Note ein Eintrag: H, P = Bogen von der Note davor mit Buchstabe,
 //                                              S = Bogen und Linie, B ¼ | B ½ | B 1 | B 1½ = Pfeil nach oben mit Angabe (bei zwei Saiten zieht die tiefere),
 //                                              R = Pfeil zurück nach unten, V = Wellenlinie (auch «B 1 V»), PM = P.M. mit gestrichelter Linie
@@ -165,6 +166,7 @@ var NOTEN = (function () {
         var punkte = q.get("punkte") ? q.get("punkte").split(",").map(function (x) { return x.trim(); }) : null;
         return { text: kopf.join("\n") + "\n" + koerper + "\n", gitarre: schluessel === "treble-8", bass: schluessel === "bass", rhythmus: rhythmus, anzahl: anzahl,
                  tab: tab, griffe: griffe, saiten: saiten, nurTab: !!griffe && q.get("nurtab") === "1", unter: griffe && q.get("unter") ? q.get("unter").split(",") : null, zeichen: griffe && q.get("zeichen") ? q.get("zeichen").split(",") : null, markiert: markiert, punkte: punkte,
+                 form: q.get("form") ? q.get("form").split(",").map(function (x) { return x.split(";"); }) : null,
                  puls: (q.get("puls") || "").toLowerCase().split(",").filter(Boolean) };
     }
 
@@ -471,6 +473,41 @@ var NOTEN = (function () {
         return isFinite(rand.min) ? rand : null;
     }
 
+    // Formzeichen eines Leadsheets (form=): Abschnitt, Segno, Coda und Klammern über den Akkorden, Sprünge und Fine unter dem Taktende
+    function formzeichen(svg, info, h) {
+        if (!info.form) return null;
+        var ns = "http://www.w3.org/2000/svg", doc = svg.ownerDocument, g = doc.createElementNS(ns, "g"), nr = 0, f = function (v) { return v.toFixed(1); }; g.setAttribute("class", "formzeichen");
+        var neu = function (art, werte, text) { var e = doc.createElementNS(ns, art); Object.keys(werte).forEach(function (k) { e.setAttribute(k, werte[k]); }); if (text !== undefined) e.textContent = text; g.appendChild(e); return e; };
+        var linie = function (weg, dick) { neu("path", { d: weg, fill: "none", stroke: "#000", "stroke-width": dick || 1, "stroke-linecap": "round" }); };
+        var wort = function (x, y, t, wo, gr) { neu("text", { x: f(x), y: f(y), "text-anchor": wo, "font-family": "Arial, Helvetica, sans-serif", "font-size": gr || 11, "font-weight": "bold", fill: "#000", stroke: "none" }, t); };
+        var coda = function (x, y) { neu("ellipse", { cx: f(x), cy: f(y), rx: 4.6, ry: 5.6, fill: "none", stroke: "#000", "stroke-width": 1.7 }); linie("M" + f(x - 8) + " " + f(y) + "h16M" + f(x) + " " + f(y - 8.5) + "v17", 1.1); };
+        var segno = function (x, y) {
+            linie("M" + f(x + 4.4) + " " + f(y - 4.6) + "C" + f(x + 3.4) + " " + f(y - 8.4) + " " + f(x - 4.6) + " " + f(y - 8.2) + " " + f(x - 4.4) + " " + f(y - 4) + "C" + f(x - 4.2) + " " + f(y - 0.6) + " " + f(x + 4.2) + " " + f(y + 0.6) + " " + f(x + 4.4) + " " + f(y + 4) + "C" + f(x + 4.6) + " " + f(y + 8.2) + " " + f(x - 3.4) + " " + f(y + 8.4) + " " + f(x - 4.4) + " " + f(y + 4.6), 2);
+            linie("M" + f(x - 6) + " " + f(y + 7.6) + "L" + f(x + 6) + " " + f(y - 7.6), 1.1); [-6.4, 6.4].forEach(function (d) { neu("circle", { cx: f(x + d), cy: f(y + (d < 0 ? -0.6 : 0.6)), r: 1.3, fill: "#000" }); });
+        };
+        var x = [].map.call(svg.querySelectorAll(".abcjs-note, .abcjs-rest"), function (n) { var k = koepfe(n)[0]; return k ? k.x : 0; });
+        var striche = [].map.call(svg.querySelectorAll(".abcjs-bar"), function (b) { var l = [].map.call(b.querySelectorAll("path"), function (p) { var m = /^M\s*([\d.]+)/.exec(p.getAttribute("d") || ""); return m ? +m[1] : NaN; }).filter(isFinite); return l.length ? Math.max.apply(null, l) : NaN; }).filter(isFinite);
+        var takte = info.form.map(function (t) {
+            var a = nr, z = nr += +t[0], links = striche.filter(function (s) { return s < x[a] && (!a || s > x[a - 1]); }).pop(), rechts = striche.filter(function (s) { return s > x[z - 1]; })[0];
+            return { a: links === undefined ? x[a] - 9 : links, z: rechts === undefined ? x[z - 1] + 14 : rechts, l: t.slice(1) };
+        });
+        var hat = function (t, r) { return t.l.some(function (c) { return r.test(c); }); }, marke = /^(t:|segno|coda)/, klammer = /^v:/, doppelt = takte.some(function (t) { return hat(t, marke) && hat(t, klammer); });
+        var oben = takte.some(function (t) { return hat(t, marke) || hat(t, klammer); }), unten = takte.some(function (t) { return hat(t, /^e:/); }), yM = doppelt ? -29 : -9;
+        takte.forEach(function (t) {
+            var px = t.a + 2;
+            t.l.forEach(function (c) {
+                if (c.indexOf("t:") === 0) { var b = 9 + 7.2 * (c.length - 2); neu("rect", { x: f(px), y: yM - 8.5, width: f(b), height: 16, fill: "none", stroke: "#000", "stroke-width": 1.2 }); wort(px + b / 2, yM + 3.8, c.slice(2), "middle", 11.5); px += b + 6; }
+                else if (c === "segno") { segno(px + 8, yM); px += 22; } else if (c === "coda") { coda(px + 8, yM); wort(px + 20, yM + 4, "Coda", "start"); px += 54; }
+                else if (/^v:/.test(c)) { linie("M" + f(t.a + 1.5) + " " + (c.length > 2 ? "-3V-16" : "-16") + "H" + f(t.z + (t.l.indexOf("ve") >= 0 ? -1.5 : 1.5)) + (t.l.indexOf("ve") >= 0 ? "V-3" : "")); if (c.length > 2) wort(t.a + 6, -5, c.slice(2), "start"); }
+                else if (/^e:/.test(c)) {
+                    var s = c.slice(2), mit = /zur Coda$/.test(s); if (mit) coda(t.z - 10, h + 5); wort(t.z - (mit ? 22 : 2), h + 9, s, "end");
+                }
+            });
+        });
+        svg.appendChild(g);
+        return { oben: oben ? doppelt ? 40 : 20 : 0, unten: unten ? 16 : 0 };
+    }
+
     // SVG aufräumen: einheitliche Höhe, Titel für Screenreader.
     // Damit alle Notenbilder gleich hoch sind und das System immer an derselben Stelle steht, bekommt jedes Bild
     // über und unter dem System gleich viel Platz (genug für zwei Hilfslinien und die 8 unter dem Gitarrenschlüssel).
@@ -483,7 +520,7 @@ var NOTEN = (function () {
         tabZahlen(svg, info);
         tabZeile(svg, info, ys);
         ellipsen(svg, info, ys);
-        var rand = stufenpunkte(svg, info, ys);
+        var rand = stufenpunkte(svg, info, ys), platz = formzeichen(svg, info, h);
         if (w && h && ys.length >= 5) {
             var oben = ys[0], unten = ys[ys.length - 1], abstand = (unten - oben) / 4;
             var y0 = Math.min(oben - 4 * abstand, 0), y1 = Math.max(unten + 4.75 * abstand, h);
@@ -496,7 +533,8 @@ var NOTEN = (function () {
             }
             svg.setAttribute("viewBox", "0 " + Math.round(y0 * 100) / 100 + " " + w + " " + hoehe);
             svg.setAttribute("height", hoehe);
-        } else if (w && h) svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+        } else if (w && h && platz) { svg.setAttribute("viewBox", "0 " + -platz.oben + " " + w + " " + (h + platz.oben + platz.unten)); svg.setAttribute("height", h + platz.oben + platz.unten); }
+        else if (w && h) svg.setAttribute("viewBox", "0 0 " + w + " " + h);
         svg.setAttribute("aria-label", titel || "Notenbild");
         svg.removeAttribute("role");
         svg.setAttribute("role", "img");

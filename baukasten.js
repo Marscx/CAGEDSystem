@@ -444,6 +444,18 @@
                 e.id = lab.htmlFor = "eingabe-" + f.id; e.autocapitalize = f.eingabe === "text" ? "sentences" : "off"; e.spellcheck = f.eingabe === "text"; h.className = "hinweis"; h.textContent = f.hilfe || "";
                 e.addEventListener("input", function () { m.w[f.id] = e.value; m.farben = []; geaendert(true); if (istTeil(m) || f.namen) wortSetzen(box.parentNode.querySelector(".wort"), m); });
                 fs.append(lab, e);
+                if (f.formzeichen) {   // Formzeichen an der Schreibmarke einsetzen
+                    var fz = document.createElement("div"), fh = document.createElement("p"); fz.className = "knoepfe-wahl oben-abstand"; fz.setAttribute("role", "group"); fz.setAttribute("aria-label", "Formzeichen einsetzen");
+                    [["|:", "{", "Wiederholung beginnt"], [":|", "}", "Wiederholung endet"], ["1.", "1.", "Klammer 1"], ["2.", "2.", "Klammer 2"], ["Abschnitt", "[A]", "Abschnitt mit Namen"], ["Segno", "Segno", "Segno: Sprungziel von D.S."], ["zur Coda", "zur Coda", "Hier zur Coda springen"], ["Coda", "Coda", "Hier beginnt die Coda"],
+                     ["D.S. al Coda", "D.S. al Coda", "Vom Segno bis zur Coda"], ["D.C. al Fine", "D.C. al Fine", "Von vorne bis Fine"], ["Fine", "Fine", "Hier ist Schluss"]].forEach(function (z) {
+                        var kn = knopf(z[0], null, function () {
+                            var p = e.selectionStart, q = e.selectionEnd, vorne = e.value.slice(0, p), x = (vorne && !/\s$/.test(vorne) ? " " : "") + z[1] + (/^\s/.test(e.value.slice(q)) ? "" : " ");
+                            e.setRangeText(x, p, q, "end"); e.focus({ preventScroll: true }); m.w[f.id] = e.value; m.farben = []; geaendert(true);
+                        }, z[2]);
+                        kn.addEventListener("mousedown", function (x) { x.preventDefault(); }); fz.appendChild(kn);   // Schreibmarke behalten
+                    });
+                    fh.className = "hinweis"; fh.textContent = "Setz die Schreibmarke in den Takt und tippe ein Zeichen an. Im Feld stehen { und } für die Wiederholung, auf dem Blatt die üblichen Zeichen. |: 1. 2. Abschnitt, Segno und Coda gehören an den Anfang des Takts, die anderen ans Ende."; fs.append(fz, fh);
+                }
                 if (f.eingabe === "akkorde") {   // Akkorde einer Tonart einsetzen, alles transponieren
                     e.type = "text"; var hilf = document.createElement("div"), st = document.createElement("select"); hilf.className = "knoepfe-wahl oben-abstand";
                     st.setAttribute("aria-label", "Akkorde einer Tonart einsetzen"); st.add(new Option("Akkorde einer Tonart …", ""));

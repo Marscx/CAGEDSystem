@@ -208,10 +208,10 @@ var BAU = (function () {
                    { id: "fingersatz", name: "Finger D Z M R", werte: [["ja", "zeigen"], ["nein", "weglassen"]] }, Object.assign({}, GRIFFE, { start: "ja" }),
                    { id: "ton", name: "Vorzeichen", liste: true, werte: [["auto", "nach dem ersten Akkord"]].concat(TONART), wenn: function (w) { return S.teileVon(w.noten).noten; } }, WDH],
           quelle: zupfQuelle, takte: folgeTakte },
-        { id: "form", name: "Akkordfolge in Takten", kann: "Ablauf eines Songs oder Teils: Akkorde über Takten, Griffbilder dazu", darstellung: false, griff: true,
-          felder: [{ id: "liste", name: "Akkorde", eingabe: "akkorde", start: "C | G | Am | F", hilfe: "Taktstriche mit |. Zwei Akkorde im Takt: C G | Am. Ein leerer Takt übernimmt den Akkord davor." }, TAKT, WDH, Object.assign({}, GRIFFE_SATZ, { start: "ja" }),
+        { id: "form", name: "Akkordfolge in Takten", kann: "Ablauf eines Songs oder Teils: Akkorde über Takten, mit Wiederholungen, Klammern, Segno und Coda, Griffbilder dazu", darstellung: false, griff: true,
+          felder: [{ id: "liste", name: "Akkorde", eingabe: "akkorde", start: "C | G | Am | F", formzeichen: true, hilfe: "Taktstriche mit |. Zwei Akkorde im Takt: C G | Am. Ein leerer Takt übernimmt den Akkord davor." }, TAKT, WDH, Object.assign({}, GRIFFE_SATZ, { start: "ja" }),
                    { id: "penta", name: "Pentatonik zum ersten Akkord", werte: [["aus", "keine"], ["moll", "Moll"], ["dur", "Dur"]] }],
-          quelle: formQuelle, takte: function (w) { return akkorde2(w.liste); } },
+          quelle: formQuelle, takte: function (w) { return formListe(w.liste); } },
         { id: "lage", name: "Töne und Tonleitern in einer Lage", kann: "Jede Tonleiter und jede Lage, als Griffbild, Noten und TAB", darstellung: true,
           felder: [{ id: "ton", name: "Grundton", werte: ZWOELF }, { id: "skala", name: "Tonleiter", liste: true, werte: Object.keys(SKALEN).map(function (k) { return [k, SKALEN[k][1]]; }) },
                    { id: "lage", name: "Lage", werte: ROEMISCH.map(function (r, i) { return [String(i + 1), r]; }).concat([["alle", "ganzes Griffbrett"]]) },
@@ -420,15 +420,16 @@ var BAU = (function () {
     function zupfTon(w) { return w.ton === "auto" ? B.tonartVon(B.woerter(w.liste)[0]) : w.ton; }
 
     // ---------- Akkordfolge in Takten ----------
+    function formListe(text) { var vor = []; return B.formTakte(text).map(function (l) { if (l.length) { vor = l; return l; } var x = vor.slice(-1); x.form = l.form; return x; }); }
     function formQuelle(w, m) {
-        var bars = akkorde2(w.liste), viertel = /4$/.test(w.takt), vor = "";
+        var bars = formListe(w.liste), nur = Object.assign({}, w, { liste: bars.map(function (l) { return l.join(" "); }).join(" | ") }), wieder = bars.some(function (l) { return l.form && (l.form.auf || l.form.zu); }), viertel = /4$/.test(w.takt), vor = "";
         if (!bars.length) return "titel: Akkordfolge\ntext: Noch keine Akkorde eingegeben.";
         var takte = bars.map(function (akk) {
             var g = viertel ? +w.takt.split("/")[0] : w.takt === "5/8" ? [6, 4] : w.takt === "7/8" ? [4, 4, 6] : w.takt.split("/")[0] / 3, l = [];
             var werte = Array.isArray(g) ? g : new Array(g + 1).join("x").split("").map(function () { return viertel ? 4 : 6; });
             werte.forEach(function (x) { l.push({ d: 4, punkt: x === 6, triole: false, toene: {}, text: "", rh: { richtung: "" }, oben: "" }); });
             akk.forEach(function (a, k) { var name = blossName(a), i = Math.floor(k * l.length / akk.length); if (name !== vor || !k) l[i].oben = name; vor = name; });
-            return l;
+            l.form = akk.form; return l;
         });
         var erster = B.akkordLesen(blossName(bars[0][0] || "")), penta = "";
         if (w.penta !== "aus" && erster) {
@@ -436,7 +437,7 @@ var BAU = (function () {
             penta = "\nspalten: 2\n" + S.quelle(new URLSearchParams({ thema: "penta", ton: ton, form: "em", sicht: w.penta, text: "zahl", noten: "" })).split("\n").filter(function (z) { return /^(griff|\s)/.test(z); }).join("\n")
                 .replace(/oben: .*/, "oben: " + (w.penta === "dur" ? S.PENTA_TON[ton][0].split(" / ")[1] : ton) + "-Pentatonik");
         }
-        return "titel: Akkordfolge\n" + B.notenZeilen(takte, { takt: w.takt, rhythmus: true, strich: true, breite: breite(m), max: m.halb ? 8 : 28, je: 60, wdh: w.wdh === "ja" }) + griffbilderDazu(w) + penta;
+        return "titel: Akkordfolge\n" + B.notenZeilen(takte, { takt: w.takt, rhythmus: true, strich: true, breite: breite(m), max: m.halb ? 8 : 28, je: 60, wdh: w.wdh === "ja" && !wieder }) + griffbilderDazu(nur) + penta;
     }
 
     // ---------- Töne einer Lage ----------
